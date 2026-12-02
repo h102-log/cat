@@ -1,9 +1,10 @@
 ﻿# 1단계 실험 항목 6: UIA 폴링을 오래 돌릴 때 폴러 CPU와 WT 메모리를 기록한다.
-# 사용: powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 [-Minutes 30] [-BaselineMinutes 5] [-IntervalMs 250] [-SampleSec 30] [-Json out.json]
+# 사용: powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 [-Minutes 30] [-BaselineMinutes 5] [-IntervalMs 250] [-SampleSec 30] [-Reuse] [-Json out.json]
 # 처음 BaselineMinutes 동안은 폴링 없이 재고, 이어서 Minutes 동안 폴링한다.
 # 폴링 1회 = 모든 WT 창의 TermControl을 FindAll로 다시 찾아 각 사각형·HelpText를 읽기. TextPattern은 쓰지 않는다.
 # -GcEvery N: 폴링 N회마다 GC를 강제해 .NET이 붙잡은 UIA 요소 참조를 놓게 한다(WT 메모리 증가가 클라이언트 쪽 참조 때문인지 가르는 용도).
-param([double]$Minutes = 30, [double]$BaselineMinutes = 5, [int]$IntervalMs = 250, [int]$SampleSec = 30, [int]$GcEvery = 0, [string]$Json)
+# -Reuse: TermControl은 처음 한 번만 찾아 두고 폴링마다 그 요소의 사각형·HelpText만 읽는다. 읽기에 실패하면 다음 회차에 다시 찾는다.
+param([double]$Minutes = 30, [double]$BaselineMinutes = 5, [int]$IntervalMs = 250, [int]$SampleSec = 30, [int]$GcEvery = 0, [switch]$Reuse, [string]$Json)
 
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 Add-Type -Namespace Nyang -Name Dpi -MemberDefinition '[DllImport("user32.dll")] public static extern bool SetProcessDpiAwarenessContext(IntPtr v);'
@@ -18,6 +19,7 @@ $wtPids = @(Get-Process WindowsTerminal | ForEach-Object Id)
 $cores = [Environment]::ProcessorCount
 $sw = [Diagnostics.Stopwatch]::StartNew()
 $script:panes = 0; $script:errors = 0; $ticks = 0
+$script:held = $null; $script:finds = 0
 $tickMs = New-Object System.Collections.Generic.List[double]
 $samples = New-Object System.Collections.Generic.List[object]
 
@@ -45,19 +47,32 @@ function Get-Sample($phase) {
 function Invoke-Poll {
     $n = 0
     try {
-        foreach ($w in $AE::RootElement.FindAll($Scope::Children, $wtCond)) {
-            foreach ($p in $w.FindAll($Scope::Descendants, $tcCond)) {
+        if ($Reuse) {
+            if (-not $script:held) {
+                $script:held = @(foreach ($w in $AE::RootElement.FindAll($Scope::Children, $wtCond)) { $w.FindAll($Scope::Descendants, $tcCond) })
+                $script:finds++
+            }
+            foreach ($p in $script:held) {
                 $c = $p.Current
                 $null = $c.BoundingRectangle
                 $null = $c.HelpText
                 $n++
             }
+        } else {
+            foreach ($w in $AE::RootElement.FindAll($Scope::Children, $wtCond)) {
+                foreach ($p in $w.FindAll($Scope::Descendants, $tcCond)) {
+                    $c = $p.Current
+                    $null = $c.BoundingRectangle
+                    $null = $c.HelpText
+                    $n++
+                }
+            }
         }
-    } catch { $script:errors++ }  # 읽는 사이 분할 창이 닫히면 이번 회차만 건너뛴다
+    } catch { $script:errors++; $script:held = $null }  # 읽는 사이 분할 창이 닫히면 이번 회차만 건너뛴다
     $script:panes = $n
 }
 
-"cores=$cores wtPids=$($wtPids -join ',') baseline=${BaselineMinutes}m polling=${Minutes}m interval=${IntervalMs}ms gcEvery=$GcEvery"
+"cores=$cores wtPids=$($wtPids -join ',') baseline=${BaselineMinutes}m polling=${Minutes}m interval=${IntervalMs}ms gcEvery=$GcEvery reuse=$Reuse"
 $baseEnd = $BaselineMinutes * 60
 $total = ($BaselineMinutes + $Minutes) * 60
 $nextSample = 0
@@ -109,8 +124,8 @@ $tick = [pscustomobject]@{
 }
 ''
 $spans | Format-Table -AutoSize | Out-String -Width 200
-"poll: count=$($tick.Count) avg=$($tick.AvgMs)ms p95=$($tick.P95Ms)ms max=$($tick.MaxMs)ms errors=$($script:errors)"
+"poll: count=$($tick.Count) avg=$($tick.AvgMs)ms p95=$($tick.P95Ms)ms max=$($tick.MaxMs)ms errors=$($script:errors) finds=$($script:finds)"
 if ($Json) {
-    [pscustomobject]@{ Cores = $cores; IntervalMs = $IntervalMs; GcEvery = $GcEvery; Spans = $spans; Poll = $tick; Samples = $all } |
+    [pscustomobject]@{ Cores = $cores; IntervalMs = $IntervalMs; GcEvery = $GcEvery; Reuse = [bool]$Reuse; Finds = $script:finds; Spans = $spans; Poll = $tick; Samples = $all } |
         ConvertTo-Json -Depth 4 | Set-Content -Encoding UTF8 $Json
 }
