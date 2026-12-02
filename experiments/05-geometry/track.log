@@ -1,0 +1,2110 @@
+﻿
+52 start unix=1796218705629 hwnd=0x21093C pid=17356 minutes=2.5
+109 pane n=4 42.263796.4.52:p1@4503,309,574,285 42.263796.4.61:p4@4503,598,574,285 42.263796.4.70:p2@5081,309,574,285 42.263796.4.79:p3@5081,598,574,285
+3303 pane n=4 42.263796.4.52:p1@4623,309,574,285 42.263796.4.61:p4@4623,598,574,285 42.263796.4.70:p2@5201,309,574,285 42.263796.4.79:p3@5201,598,574,285
+3251 win ev=0x800B hwnd=0x21093C obj=0 child=0
+3258 uia prop AutomationElementIdentifiers.BoundingRectangleProperty rid=42.2165052 new=4615,268,1168,624
+6319 pane n=4 42.263796.4.52:p1@4623,309,694,346 42.263796.4.61:p4@4623,659,694,345 42.263796.4.70:p2@5321,309,694,346 42.263796.4.79:p3@5321,659,694,345
+6265 win ev=0x800B hwnd=0x50670 obj=0 child=0
+6266 win ev=0x800B hwnd=0x21093C obj=0 child=0
+6268 win ev=0x800B hwnd=0x4066C obj=0 child=0
+6294 uia prop AutomationElementIdentifiers.BoundingRectangleProperty rid=42.2165052 new=4623,269,1392,735
+6294 uia prop AutomationElementIdentifiers.BoundingRectangleProperty rid=42.2165052 new=4615,268,1408,744
+6294 uia prop AutomationElementIdentifiers.BoundingRectangleProperty rid=42.263788 new=4943,269,1072,40
+9359 win ev=0x8004 hwnd=0x1000C obj=-4 child=0
+10868 win ev=0x8004 hwnd=0x1000C obj=-4 child=0
+11221 pane n=4 42.263796.4.52:p1@4623,309,764,346 42.263796.4.61:p4@4623,659,764,345 42.263796.4.70:p2@5391,309,624,346 42.263796.4.79:p3@5391,659,624,345
+12713 win ev=0x8004 hwnd=0x1000C obj=-4 child=0
+13060 pane n=4 42.263796.4.52:p1@4623,309,833,346 42.263796.4.61:p4@4623,659,833,345 42.263796.4.70:p2@5460,309,555,346 42.263796.4.79:p3@5460,659,555,345
+14619 pane n=4 42.263796.4.52:p1@4623,309,903,346 42.263796.4.61:p4@4623,659,903,345 42.263796.4.70:p2@5530,309,485,346 42.263796.4.79:p3@5530,659,485,345
+16098 pane n=4 42.263796.4.52:p1@4623,309,833,346 42.263796.4.61:p4@4623,659,833,345 42.263796.4.70:p2@5460,309,555,346 42.263796.4.79:p3@5460,659,555,345
+17641 pane n=4 42.263796.4.52:p1@4623,309,764,346 42.263796.4.61:p4@4623,659,764,345 42.263796.4.70:p2@5391,309,624,346 42.263796.4.79:p3@5391,659,624,345
+19123 pane n=4 42.263796.4.52:p1@4623,309,694,346 42.263796.4.61:p4@4623,659,694,345 42.263796.4.70:p2@5321,309,694,346 42.263796.4.79:p3@5321,659,694,345
+23849 pane n=5 42.263796.4.52:p1@4623,309,217,346 42.263796.4.455:p5@4971,309,346,346 42.263796.4.61:p4@4623,659,694,345 42.263796.4.70:p2@5321,309,694,346 42.263796.4.79:p3@5321,659,694,345
+23686 win ev=0x8004 hwnd=0x1000C obj=-4 child=0
+23780 win ev=0x8003 hwnd=0x40674 obj=10669 child=0
+23781 win ev=0x8001 hwnd=0x40674 obj=10669 child=0
+23781 win ev=0x8003 hwnd=0x40674 obj=10670 child=0
+23781 win ev=0x8001 hwnd=0x40674 obj=10670 child=0
+23781 win ev=0x8003 hwnd=0x40674 obj=10671 child=0
+23782 win ev=0x8001 hwnd=0x40674 obj=10671 child=0
+23782 win ev=0x8003 hwnd=0x40674 obj=10672 child=0
+23782 win ev=0x8001 hwnd=0x40674 obj=10672 child=0
+23782 win ev=0x8003 hwnd=0x40674 obj=10673 child=0
+23782 win ev=0x8001 hwnd=0x40674 obj=10673 child=0
+23782 win ev=0x8003 hwnd=0x40674 obj=10674 child=0
+23782 win ev=0x8001 hwnd=0x40674 obj=10674 child=0
+23800 win ev=0x8000 hwnd=0x40674 obj=10677 child=0
+23800 win ev=0x8002 hwnd=0x40674 obj=10677 child=0
+23800 win ev=0x8000 hwnd=0x40674 obj=10678 child=0
+23801 win ev=0x8002 hwnd=0x40674 obj=10678 child=0
+23801 win ev=0x8000 hwnd=0x40674 obj=10679 child=0
+23801 win ev=0x8002 hwnd=0x40674 obj=10679 child=0
+23964 pane n=5 42.263796.4.52:p1@4623,309,346,346 42.263796.4.455:p5@4973,309,344,346 42.263796.4.61:p4@4623,659,694,345 42.263796.4.70:p2@5321,309,694,346 42.263796.4.79:p3@5321,659,694,345
+23894 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.51 new=True
+23894 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.46 new=True
+23894 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.46 new=True
+23894 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.48 new=True
+23894 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.50 new=True
+23894 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.50 new=True
+23894 uia struct ChildRemoved rid=45
+23894 uia struct ChildRemoved rid=49
+23895 uia struct ChildRemoved rid=46
+23895 uia struct ChildRemoved rid=47
+23895 uia struct ChildRemoved rid=48
+23895 uia struct ChildRemoved rid=50
+23896 uia struct ChildAdded rid=42.1050278
+23896 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.455 new=False
+23896 uia struct ChildAdded rid=
+23896 uia struct ChildAdded rid=
+23896 uia struct ChildAdded rid=
+23898 uia struct ChildAdded rid=42.1050278
+23898 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+23898 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+23898 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+23898 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+23901 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+23904 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+23906 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+23909 uia struct ChildAdded rid=3.455
+23912 uia struct ChildAdded rid=3.455
+23916 uia struct ChildAdded rid=3.455
+23918 uia struct ChildAdded rid=3.455
+23921 uia struct ChildAdded rid=3.454
+23924 uia struct ChildAdded rid=3.454
+23955 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.454 new=False
+23962 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+30134 pane n=4 42.263796.4.52:p1@4623,309,567,346 42.263796.4.61:p4@4623,659,694,345 42.263796.4.70:p2@5321,309,694,346 42.263796.4.79:p3@5321,659,694,345
+30052 win ev=0x8000 hwnd=0x40674 obj=10689 child=0
+30052 win ev=0x8002 hwnd=0x40674 obj=10689 child=0
+30052 win ev=0x8003 hwnd=0x40674 obj=10690 child=0
+30052 win ev=0x8001 hwnd=0x40674 obj=10690 child=0
+30052 win ev=0x8003 hwnd=0x40674 obj=10691 child=0
+30052 win ev=0x8001 hwnd=0x40674 obj=10691 child=0
+30053 win ev=0x8003 hwnd=0x40674 obj=10692 child=0
+30053 win ev=0x8001 hwnd=0x40674 obj=10692 child=0
+30053 win ev=0x8003 hwnd=0x40674 obj=10693 child=0
+30053 win ev=0x8001 hwnd=0x40674 obj=10693 child=0
+30053 win ev=0x8003 hwnd=0x40674 obj=10694 child=0
+30053 win ev=0x8001 hwnd=0x40674 obj=10694 child=0
+30053 win ev=0x8003 hwnd=0x40674 obj=10695 child=0
+30053 win ev=0x8001 hwnd=0x40674 obj=10695 child=0
+30054 win ev=0x8003 hwnd=0x40674 obj=10696 child=0
+30054 win ev=0x8001 hwnd=0x40674 obj=10696 child=0
+30054 win ev=0x8003 hwnd=0x40674 obj=10697 child=0
+30054 win ev=0x8001 hwnd=0x40674 obj=10697 child=0
+30054 win ev=0x8003 hwnd=0x40674 obj=10698 child=0
+30054 win ev=0x8001 hwnd=0x40674 obj=10698 child=0
+30054 win ev=0x8003 hwnd=0x40674 obj=10699 child=0
+30054 win ev=0x8001 hwnd=0x40674 obj=10699 child=0
+30055 win ev=0x8003 hwnd=0x40674 obj=10700 child=0
+30055 win ev=0x8001 hwnd=0x40674 obj=10700 child=0
+30055 win ev=0x8003 hwnd=0x40674 obj=10701 child=0
+30055 win ev=0x8001 hwnd=0x40674 obj=10701 child=0
+30055 win ev=0x8003 hwnd=0x40674 obj=10702 child=0
+30055 win ev=0x8001 hwnd=0x40674 obj=10702 child=0
+30055 win ev=0x8003 hwnd=0x40674 obj=10703 child=0
+30055 win ev=0x8001 hwnd=0x40674 obj=10703 child=0
+30056 win ev=0x8003 hwnd=0x40674 obj=10704 child=0
+30056 win ev=0x8001 hwnd=0x40674 obj=10704 child=0
+30155 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.51 new=False
+30155 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.46 new=False
+30155 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.46 new=False
+30155 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.48 new=False
+30155 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.50 new=False
+30155 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.50 new=False
+30155 uia struct ChildAdded rid=
+30155 uia struct ChildRemoved rid=45
+30155 uia struct ChildRemoved rid=49
+30155 uia struct ChildRemoved rid=46
+30155 uia struct ChildRemoved rid=47
+30155 uia struct ChildRemoved rid=48
+30155 uia struct ChildRemoved rid=50
+30155 uia struct ChildRemoved rid=455
+30155 uia struct ChildRemoved rid=457
+30155 uia struct ChildRemoved rid=458
+30155 uia struct ChildRemoved rid=459
+30155 uia struct ChildRemoved rid=461
+30155 uia struct ChildRemoved rid=453
+30155 uia struct ChildRemoved rid=454
+30155 uia struct ChildRemoved rid=456
+30155 uia struct ChildRemoved rid=460
+30155 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+30160 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+30163 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+30168 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+30170 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+30175 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+30177 uia struct ChildAdded rid=3.31
+30182 uia struct ChildAdded rid=3.31
+30326 pane n=4 42.263796.4.52:p1@4623,309,694,346 42.263796.4.61:p4@4623,659,694,345 42.263796.4.70:p2@5321,309,694,346 42.263796.4.79:p3@5321,659,694,345
+30265 win ev=0x8003 hwnd=0x40674 obj=10705 child=0
+30265 win ev=0x8001 hwnd=0x40674 obj=10705 child=0
+30266 win ev=0x8003 hwnd=0x40674 obj=10706 child=0
+30266 win ev=0x8001 hwnd=0x40674 obj=10706 child=0
+30266 win ev=0x8003 hwnd=0x40674 obj=10707 child=0
+30266 win ev=0x8001 hwnd=0x40674 obj=10707 child=0
+30266 win ev=0x8003 hwnd=0x40674 obj=10708 child=0
+30266 win ev=0x8001 hwnd=0x40674 obj=10708 child=0
+30267 win ev=0x8003 hwnd=0x40674 obj=10709 child=0
+30267 win ev=0x8001 hwnd=0x40674 obj=10709 child=0
+30267 win ev=0x8003 hwnd=0x40674 obj=10710 child=0
+30267 win ev=0x8001 hwnd=0x40674 obj=10710 child=0
+30267 win ev=0x8003 hwnd=0x40674 obj=10711 child=0
+30267 win ev=0x8001 hwnd=0x40674 obj=10711 child=0
+30300 uia struct ChildRemoved rid=462
+30300 uia struct ChildRemoved rid=45
+30300 uia struct ChildRemoved rid=49
+30300 uia struct ChildRemoved rid=46
+30300 uia struct ChildRemoved rid=47
+30300 uia struct ChildRemoved rid=48
+30300 uia struct ChildRemoved rid=50
+32910 pane n=1 42.263796.4.470:t2@4623,309,1392,695
+32754 win ev=0x8004 hwnd=0x1000C obj=-4 child=0
+32808 win ev=0x800B hwnd=0x4066C obj=0 child=0
+32850 win ev=0x8003 hwnd=0x40674 obj=10722 child=0
+32851 win ev=0x8001 hwnd=0x40674 obj=10722 child=0
+32851 win ev=0x8003 hwnd=0x40674 obj=10723 child=0
+32851 win ev=0x8001 hwnd=0x40674 obj=10723 child=0
+32851 win ev=0x8003 hwnd=0x40674 obj=10724 child=0
+32851 win ev=0x8001 hwnd=0x40674 obj=10724 child=0
+32851 win ev=0x8003 hwnd=0x40674 obj=10725 child=0
+32851 win ev=0x8001 hwnd=0x40674 obj=10725 child=0
+32851 win ev=0x8003 hwnd=0x40674 obj=10726 child=0
+32851 win ev=0x8001 hwnd=0x40674 obj=10726 child=0
+32852 win ev=0x8003 hwnd=0x40674 obj=10727 child=0
+32852 win ev=0x8001 hwnd=0x40674 obj=10727 child=0
+32852 win ev=0x8003 hwnd=0x40674 obj=10728 child=0
+32852 win ev=0x8001 hwnd=0x40674 obj=10728 child=0
+32852 win ev=0x8003 hwnd=0x40674 obj=10729 child=0
+32852 win ev=0x8001 hwnd=0x40674 obj=10729 child=0
+32852 win ev=0x8003 hwnd=0x40674 obj=10730 child=0
+32852 win ev=0x8001 hwnd=0x40674 obj=10730 child=0
+32852 win ev=0x8003 hwnd=0x40674 obj=10731 child=0
+32853 win ev=0x8001 hwnd=0x40674 obj=10731 child=0
+32853 win ev=0x8003 hwnd=0x40674 obj=10732 child=0
+32853 win ev=0x8001 hwnd=0x40674 obj=10732 child=0
+32853 win ev=0x8003 hwnd=0x40674 obj=10733 child=0
+32853 win ev=0x8001 hwnd=0x40674 obj=10733 child=0
+32853 win ev=0x8003 hwnd=0x40674 obj=10734 child=0
+32853 win ev=0x8001 hwnd=0x40674 obj=10734 child=0
+32854 win ev=0x8003 hwnd=0x40674 obj=10735 child=0
+32854 win ev=0x8001 hwnd=0x40674 obj=10735 child=0
+32854 win ev=0x8003 hwnd=0x40674 obj=10736 child=0
+32854 win ev=0x8001 hwnd=0x40674 obj=10736 child=0
+32854 win ev=0x8003 hwnd=0x40674 obj=10737 child=0
+32854 win ev=0x8001 hwnd=0x40674 obj=10737 child=0
+32854 win ev=0x8003 hwnd=0x40674 obj=10738 child=0
+32854 win ev=0x8001 hwnd=0x40674 obj=10738 child=0
+32854 win ev=0x8003 hwnd=0x40674 obj=10739 child=0
+32855 win ev=0x8001 hwnd=0x40674 obj=10739 child=0
+32855 win ev=0x8003 hwnd=0x40674 obj=10740 child=0
+32855 win ev=0x8001 hwnd=0x40674 obj=10740 child=0
+32855 win ev=0x8003 hwnd=0x40674 obj=10741 child=0
+32855 win ev=0x8001 hwnd=0x40674 obj=10741 child=0
+32855 win ev=0x8003 hwnd=0x40674 obj=10742 child=0
+32855 win ev=0x8001 hwnd=0x40674 obj=10742 child=0
+32855 win ev=0x8003 hwnd=0x40674 obj=10743 child=0
+32856 win ev=0x8001 hwnd=0x40674 obj=10743 child=0
+32856 win ev=0x8003 hwnd=0x40674 obj=10744 child=0
+32856 win ev=0x8001 hwnd=0x40674 obj=10744 child=0
+32856 win ev=0x8003 hwnd=0x40674 obj=10745 child=0
+32856 win ev=0x8001 hwnd=0x40674 obj=10745 child=0
+32856 win ev=0x8003 hwnd=0x40674 obj=10746 child=0
+32856 win ev=0x8001 hwnd=0x40674 obj=10746 child=0
+32857 win ev=0x8003 hwnd=0x40674 obj=10747 child=0
+32857 win ev=0x8001 hwnd=0x40674 obj=10747 child=0
+32857 win ev=0x8003 hwnd=0x40674 obj=10748 child=0
+32857 win ev=0x8001 hwnd=0x40674 obj=10748 child=0
+32857 win ev=0x8003 hwnd=0x40674 obj=10749 child=0
+32857 win ev=0x8001 hwnd=0x40674 obj=10749 child=0
+32857 win ev=0x8003 hwnd=0x40674 obj=10750 child=0
+32857 win ev=0x8001 hwnd=0x40674 obj=10750 child=0
+32858 win ev=0x8003 hwnd=0x40674 obj=10751 child=0
+32858 win ev=0x8001 hwnd=0x40674 obj=10751 child=0
+32858 win ev=0x8003 hwnd=0x40674 obj=10752 child=0
+32858 win ev=0x8001 hwnd=0x40674 obj=10752 child=0
+32859 win ev=0x8003 hwnd=0x40674 obj=10753 child=0
+32859 win ev=0x8001 hwnd=0x40674 obj=10753 child=0
+32859 win ev=0x8000 hwnd=0x40674 obj=10754 child=0
+32859 win ev=0x8002 hwnd=0x40674 obj=10754 child=0
+32859 win ev=0x8003 hwnd=0x40674 obj=10755 child=0
+32859 win ev=0x8001 hwnd=0x40674 obj=10755 child=0
+32859 win ev=0x8003 hwnd=0x40674 obj=10756 child=0
+32859 win ev=0x8001 hwnd=0x40674 obj=10756 child=0
+32859 win ev=0x8003 hwnd=0x40674 obj=10757 child=0
+32859 win ev=0x8001 hwnd=0x40674 obj=10757 child=0
+32860 win ev=0x8003 hwnd=0x40674 obj=10758 child=0
+32860 win ev=0x8001 hwnd=0x40674 obj=10758 child=0
+32860 win ev=0x8000 hwnd=0x40674 obj=10759 child=0
+32860 win ev=0x8002 hwnd=0x40674 obj=10759 child=0
+32861 win ev=0x8000 hwnd=0x40674 obj=10760 child=0
+32861 win ev=0x8002 hwnd=0x40674 obj=10760 child=0
+32861 win ev=0x8000 hwnd=0x40674 obj=10761 child=0
+32861 win ev=0x8002 hwnd=0x40674 obj=10761 child=0
+32862 win ev=0x8000 hwnd=0x40674 obj=10762 child=0
+32862 win ev=0x8002 hwnd=0x40674 obj=10762 child=0
+32862 win ev=0x8000 hwnd=0x40674 obj=10763 child=0
+32862 win ev=0x8002 hwnd=0x40674 obj=10763 child=0
+32862 win ev=0x8000 hwnd=0x40674 obj=10764 child=0
+32862 win ev=0x8002 hwnd=0x40674 obj=10764 child=0
+32910 win ev=0x8000 hwnd=0x40674 obj=10766 child=0
+32910 win ev=0x8002 hwnd=0x40674 obj=10766 child=0
+33047 uia prop AutomationElementIdentifiers.BoundingRectangleProperty rid=42.263788 new=5182,269,833,40
+33047 uia struct ChildRemoved rid=45
+33047 uia struct ChildRemoved rid=49
+33047 uia struct ChildRemoved rid=46
+33048 uia struct ChildAdded rid=42.1181350
+33048 uia struct ChildRemoved rid=47
+33048 uia struct ChildRemoved rid=48
+33048 uia struct ChildRemoved rid=50
+33048 uia struct ChildRemoved rid=44
+33048 uia struct ChildAdded rid=42.1181350
+33048 uia struct ChildRemoved rid=51
+33048 uia struct ChildRemoved rid=54
+33048 uia struct ChildRemoved rid=58
+33048 uia struct ChildRemoved rid=55
+33048 uia struct ChildRemoved rid=56
+33048 uia struct ChildRemoved rid=57
+33048 uia struct ChildRemoved rid=59
+33048 uia struct ChildRemoved rid=53
+33048 uia struct ChildRemoved rid=60
+33048 uia struct ChildRemoved rid=63
+33048 uia struct ChildRemoved rid=67
+33048 uia struct ChildRemoved rid=64
+33048 uia struct ChildRemoved rid=65
+33048 uia struct ChildRemoved rid=66
+33048 uia struct ChildRemoved rid=68
+33048 uia struct ChildRemoved rid=62
+33048 uia struct ChildRemoved rid=69
+33048 uia struct ChildRemoved rid=72
+33048 uia struct ChildRemoved rid=76
+33048 uia struct ChildRemoved rid=73
+33048 uia struct ChildRemoved rid=74
+33048 uia struct ChildRemoved rid=75
+33048 uia struct ChildRemoved rid=77
+33048 uia struct ChildRemoved rid=71
+33048 uia struct ChildRemoved rid=78
+33048 uia struct ChildAdded rid=
+33048 uia struct ChildRemoved rid=52
+33048 uia struct ChildRemoved rid=61
+33048 uia struct ChildRemoved rid=70
+33048 uia struct ChildRemoved rid=79
+33048 uia struct ChildAdded rid=
+33048 uia struct ChildAdded rid=
+33048 uia struct ChildAdded rid=
+33048 uia struct ChildAdded rid=
+33048 uia struct ChildAdded rid=
+33048 uia struct ChildAdded rid=
+33048 uia struct ChildAdded rid=3.470
+33048 uia struct ChildAdded rid=3.470
+33048 uia struct ChildAdded rid=3.472
+33048 uia struct ChildAdded rid=3.472
+33048 uia struct ChildAdded rid=3.467
+33048 uia struct ChildAdded rid=3.467
+33048 uia struct ChildAdded rid=3.468
+33048 uia struct ChildAdded rid=3.468
+33048 uia struct ChildAdded rid=3.468
+33048 uia struct ChildAdded rid=3.468
+33048 uia struct ChildAdded rid=3.466
+33048 uia struct ChildAdded rid=3.466
+33048 uia struct ChildAdded rid=3.470
+33048 uia struct ChildAdded rid=3.470
+33048 uia struct ChildAdded rid=
+33049 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.473 new=False
+33052 uia struct ChildAdded rid=3.473
+33054 uia struct ChildAdded rid=3.473
+33056 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+35904 pane n=4 42.263796.4.52:p1@4623,309,694,346 42.263796.4.61:p4@4623,659,694,345 42.263796.4.70:p2@5321,309,694,346 42.263796.4.79:p3@5321,659,694,345
+35803 win ev=0x8004 hwnd=0x1000C obj=-4 child=0
+35868 win ev=0x8000 hwnd=0x40674 obj=10771 child=0
+35868 win ev=0x8002 hwnd=0x40674 obj=10771 child=0
+35868 win ev=0x8000 hwnd=0x40674 obj=10772 child=0
+35868 win ev=0x8002 hwnd=0x40674 obj=10772 child=0
+35868 win ev=0x8000 hwnd=0x40674 obj=10773 child=0
+35868 win ev=0x8002 hwnd=0x40674 obj=10773 child=0
+35868 win ev=0x8000 hwnd=0x40674 obj=10774 child=0
+35869 win ev=0x8002 hwnd=0x40674 obj=10774 child=0
+35869 win ev=0x8000 hwnd=0x40674 obj=10775 child=0
+35869 win ev=0x8002 hwnd=0x40674 obj=10775 child=0
+35869 win ev=0x8000 hwnd=0x40674 obj=10776 child=0
+35869 win ev=0x8002 hwnd=0x40674 obj=10776 child=0
+35869 win ev=0x8000 hwnd=0x40674 obj=10777 child=0
+35869 win ev=0x8002 hwnd=0x40674 obj=10777 child=0
+35869 win ev=0x8000 hwnd=0x40674 obj=10778 child=0
+35869 win ev=0x8002 hwnd=0x40674 obj=10778 child=0
+35869 win ev=0x8000 hwnd=0x40674 obj=10779 child=0
+35870 win ev=0x8002 hwnd=0x40674 obj=10779 child=0
+35870 win ev=0x8000 hwnd=0x40674 obj=10780 child=0
+35870 win ev=0x8002 hwnd=0x40674 obj=10780 child=0
+35870 win ev=0x8000 hwnd=0x40674 obj=10781 child=0
+35870 win ev=0x8002 hwnd=0x40674 obj=10781 child=0
+35870 win ev=0x8000 hwnd=0x40674 obj=10782 child=0
+35870 win ev=0x8002 hwnd=0x40674 obj=10782 child=0
+35870 win ev=0x8003 hwnd=0x40674 obj=10783 child=0
+35870 win ev=0x8001 hwnd=0x40674 obj=10783 child=0
+35870 win ev=0x8003 hwnd=0x40674 obj=10784 child=0
+35870 win ev=0x8001 hwnd=0x40674 obj=10784 child=0
+35870 win ev=0x8003 hwnd=0x40674 obj=10785 child=0
+35871 win ev=0x8001 hwnd=0x40674 obj=10785 child=0
+35871 win ev=0x8003 hwnd=0x40674 obj=10786 child=0
+35871 win ev=0x8001 hwnd=0x40674 obj=10786 child=0
+35871 win ev=0x8003 hwnd=0x40674 obj=10787 child=0
+35871 win ev=0x8001 hwnd=0x40674 obj=10787 child=0
+35871 win ev=0x8003 hwnd=0x40674 obj=10788 child=0
+35871 win ev=0x8001 hwnd=0x40674 obj=10788 child=0
+35871 win ev=0x8003 hwnd=0x40674 obj=10789 child=0
+35872 win ev=0x8001 hwnd=0x40674 obj=10789 child=0
+35872 win ev=0x8003 hwnd=0x40674 obj=10790 child=0
+35872 win ev=0x8001 hwnd=0x40674 obj=10790 child=0
+35872 win ev=0x8003 hwnd=0x40674 obj=10791 child=0
+35872 win ev=0x8001 hwnd=0x40674 obj=10791 child=0
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildAdded rid=
+35931 uia struct ChildRemoved rid=470
+35931 uia struct ChildRemoved rid=475
+35931 uia struct ChildRemoved rid=476
+35931 uia struct ChildRemoved rid=477
+35931 uia struct ChildRemoved rid=479
+35931 uia struct ChildRemoved rid=466
+35931 uia struct ChildRemoved rid=471
+35931 uia struct ChildRemoved rid=474
+35931 uia struct ChildRemoved rid=478
+35931 uia struct ChildAdded rid=3.52
+35931 uia struct ChildAdded rid=3.52
+35932 uia struct ChildAdded rid=3.51
+35933 uia struct ChildAdded rid=3.51
+35936 uia struct ChildAdded rid=3.61
+35937 uia struct ChildAdded rid=3.61
+35939 uia struct ChildAdded rid=3.60
+35941 uia struct ChildAdded rid=3.60
+35943 uia struct ChildAdded rid=3.70
+35945 uia struct ChildAdded rid=3.70
+35947 uia struct ChildAdded rid=3.69
+35948 uia struct ChildAdded rid=3.69
+35950 uia struct ChildAdded rid=3.79
+35952 uia struct ChildAdded rid=3.79
+35953 uia struct ChildAdded rid=3.78
+35955 uia struct ChildAdded rid=3.78
+35957 uia struct ChildAdded rid=3.52
+35959 uia struct ChildAdded rid=3.52
+35961 uia struct ChildAdded rid=3.61
+35963 uia struct ChildAdded rid=3.61
+35965 uia struct ChildAdded rid=3.70
+35967 uia struct ChildAdded rid=3.70
+35968 uia struct ChildAdded rid=3.79
+35970 uia struct ChildAdded rid=3.79
+48117 win ev=0x800B hwnd=0x4066C obj=0 child=0
+48119 win ev=0x8003 hwnd=0x40674 obj=10792 child=0
+48119 win ev=0x8001 hwnd=0x40674 obj=10792 child=0
+48120 win ev=0x8003 hwnd=0x40674 obj=10793 child=0
+48120 win ev=0x8001 hwnd=0x40674 obj=10793 child=0
+48120 win ev=0x8003 hwnd=0x40674 obj=10794 child=0
+48120 win ev=0x8001 hwnd=0x40674 obj=10794 child=0
+48120 win ev=0x8003 hwnd=0x40674 obj=10795 child=0
+48120 win ev=0x8001 hwnd=0x40674 obj=10795 child=0
+48120 win ev=0x8003 hwnd=0x40674 obj=10796 child=0
+48120 win ev=0x8001 hwnd=0x40674 obj=10796 child=0
+48143 uia struct ChildRemoved rid=465
+48143 uia prop AutomationElementIdentifiers.BoundingRectangleProperty rid=42.263788 new=4942,269,1073,40
+48143 uia struct ChildRemoved rid=469
+48143 uia struct ChildRemoved rid=467
+48143 uia struct ChildRemoved rid=468
+48143 uia struct ChildRemoved rid=473
+49795 win ev=0x8004 hwnd=0x1000C obj=-4 child=0
+50165 win ev=0x8000 hwnd=0x40674 obj=10815 child=0
+50165 win ev=0x8002 hwnd=0x40674 obj=10815 child=0
+50165 win ev=0x8000 hwnd=0x40674 obj=10816 child=0
+50165 win ev=0x8002 hwnd=0x40674 obj=10816 child=0
+50165 win ev=0x8000 hwnd=0x40674 obj=10817 child=0
+50165 win ev=0x8002 hwnd=0x40674 obj=10817 child=0
+50166 win ev=0x8000 hwnd=0x40674 obj=10818 child=0
+50166 win ev=0x8002 hwnd=0x40674 obj=10818 child=0
+50166 win ev=0x8000 hwnd=0x40674 obj=10819 child=0
+50166 win ev=0x8002 hwnd=0x40674 obj=10819 child=0
+50166 win ev=0x8000 hwnd=0x40674 obj=10820 child=0
+50166 win ev=0x8002 hwnd=0x40674 obj=10820 child=0
+50166 win ev=0x8000 hwnd=0x40674 obj=10821 child=0
+50166 win ev=0x8002 hwnd=0x40674 obj=10821 child=0
+50166 win ev=0x8000 hwnd=0x40674 obj=10822 child=0
+50166 win ev=0x8002 hwnd=0x40674 obj=10822 child=0
+50167 win ev=0x8000 hwnd=0x40674 obj=10823 child=0
+50167 win ev=0x8002 hwnd=0x40674 obj=10823 child=0
+50167 win ev=0x8000 hwnd=0x40674 obj=10824 child=0
+50167 win ev=0x8002 hwnd=0x40674 obj=10824 child=0
+50167 win ev=0x8000 hwnd=0x40674 obj=10825 child=0
+50167 win ev=0x8002 hwnd=0x40674 obj=10825 child=0
+50167 win ev=0x8000 hwnd=0x40674 obj=10826 child=0
+50167 win ev=0x8002 hwnd=0x40674 obj=10826 child=0
+50167 win ev=0x8000 hwnd=0x40674 obj=10827 child=0
+50167 win ev=0x8002 hwnd=0x40674 obj=10827 child=0
+50168 win ev=0x8000 hwnd=0x40674 obj=10828 child=0
+50168 win ev=0x8002 hwnd=0x40674 obj=10828 child=0
+50168 win ev=0x8000 hwnd=0x40674 obj=10829 child=0
+50168 win ev=0x8002 hwnd=0x40674 obj=10829 child=0
+50168 win ev=0x8000 hwnd=0x40674 obj=10830 child=0
+50168 win ev=0x8002 hwnd=0x40674 obj=10830 child=0
+50168 win ev=0x8000 hwnd=0x40674 obj=10831 child=0
+50168 win ev=0x8002 hwnd=0x40674 obj=10831 child=0
+50168 win ev=0x8000 hwnd=0x40674 obj=10832 child=0
+50168 win ev=0x8002 hwnd=0x40674 obj=10832 child=0
+50169 win ev=0x8000 hwnd=0x40674 obj=10833 child=0
+50169 win ev=0x8002 hwnd=0x40674 obj=10833 child=0
+50169 win ev=0x8000 hwnd=0x40674 obj=10834 child=0
+50169 win ev=0x8002 hwnd=0x40674 obj=10834 child=0
+50169 win ev=0x8000 hwnd=0x40674 obj=10835 child=0
+50169 win ev=0x8002 hwnd=0x40674 obj=10835 child=0
+50169 win ev=0x8000 hwnd=0x40674 obj=10836 child=0
+50169 win ev=0x8002 hwnd=0x40674 obj=10836 child=0
+50169 win ev=0x8000 hwnd=0x40674 obj=10837 child=0
+50169 win ev=0x8002 hwnd=0x40674 obj=10837 child=0
+50169 win ev=0x8000 hwnd=0x40674 obj=10838 child=0
+50169 win ev=0x8002 hwnd=0x40674 obj=10838 child=0
+50169 win ev=0x8000 hwnd=0x40674 obj=10839 child=0
+50170 win ev=0x8002 hwnd=0x40674 obj=10839 child=0
+50170 win ev=0x8000 hwnd=0x40674 obj=10840 child=0
+50170 win ev=0x8002 hwnd=0x40674 obj=10840 child=0
+50170 win ev=0x8000 hwnd=0x40674 obj=10841 child=0
+50170 win ev=0x8002 hwnd=0x40674 obj=10841 child=0
+50170 win ev=0x8000 hwnd=0x40674 obj=10842 child=0
+50170 win ev=0x8002 hwnd=0x40674 obj=10842 child=0
+50170 win ev=0x8000 hwnd=0x40674 obj=10843 child=0
+50170 win ev=0x8002 hwnd=0x40674 obj=10843 child=0
+50170 win ev=0x8000 hwnd=0x40674 obj=10844 child=0
+50170 win ev=0x8002 hwnd=0x40674 obj=10844 child=0
+50171 win ev=0x8000 hwnd=0x40674 obj=10845 child=0
+50171 win ev=0x8002 hwnd=0x40674 obj=10845 child=0
+50171 win ev=0x8000 hwnd=0x40674 obj=10846 child=0
+50171 win ev=0x8002 hwnd=0x40674 obj=10846 child=0
+50171 win ev=0x8000 hwnd=0x40674 obj=10847 child=0
+50171 win ev=0x8002 hwnd=0x40674 obj=10847 child=0
+50171 win ev=0x8000 hwnd=0x40674 obj=10848 child=0
+50171 win ev=0x8002 hwnd=0x40674 obj=10848 child=0
+50171 win ev=0x8000 hwnd=0x40674 obj=10849 child=0
+50171 win ev=0x8002 hwnd=0x40674 obj=10849 child=0
+50172 win ev=0x8000 hwnd=0x40674 obj=10850 child=0
+50172 win ev=0x8002 hwnd=0x40674 obj=10850 child=0
+50172 win ev=0x8000 hwnd=0x40674 obj=10851 child=0
+50172 win ev=0x8002 hwnd=0x40674 obj=10851 child=0
+50172 win ev=0x8000 hwnd=0x40674 obj=10852 child=0
+50172 win ev=0x8002 hwnd=0x40674 obj=10852 child=0
+50172 win ev=0x8000 hwnd=0x40674 obj=10853 child=0
+50172 win ev=0x8002 hwnd=0x40674 obj=10853 child=0
+50172 win ev=0x8000 hwnd=0x40674 obj=10854 child=0
+50173 win ev=0x8002 hwnd=0x40674 obj=10854 child=0
+50173 win ev=0x8000 hwnd=0x40674 obj=10855 child=0
+50173 win ev=0x8002 hwnd=0x40674 obj=10855 child=0
+50173 win ev=0x8000 hwnd=0x40674 obj=10856 child=0
+50173 win ev=0x8002 hwnd=0x40674 obj=10856 child=0
+50173 win ev=0x8000 hwnd=0x40674 obj=10857 child=0
+50173 win ev=0x8002 hwnd=0x40674 obj=10857 child=0
+50173 win ev=0x8000 hwnd=0x40674 obj=10858 child=0
+50173 win ev=0x8002 hwnd=0x40674 obj=10858 child=0
+50173 win ev=0x8000 hwnd=0x40674 obj=10859 child=0
+50173 win ev=0x8002 hwnd=0x40674 obj=10859 child=0
+50174 win ev=0x8000 hwnd=0x40674 obj=10860 child=0
+50174 win ev=0x8002 hwnd=0x40674 obj=10860 child=0
+50174 win ev=0x8000 hwnd=0x40674 obj=10861 child=0
+50174 win ev=0x8002 hwnd=0x40674 obj=10861 child=0
+50174 win ev=0x8000 hwnd=0x40674 obj=10862 child=0
+50174 win ev=0x8002 hwnd=0x40674 obj=10862 child=0
+50174 win ev=0x8000 hwnd=0x40674 obj=10863 child=0
+50174 win ev=0x8002 hwnd=0x40674 obj=10863 child=0
+50175 win ev=0x8000 hwnd=0x40674 obj=10864 child=0
+50175 win ev=0x8002 hwnd=0x40674 obj=10864 child=0
+50175 win ev=0x8000 hwnd=0x40674 obj=10865 child=0
+50175 win ev=0x8002 hwnd=0x40674 obj=10865 child=0
+50175 win ev=0x8000 hwnd=0x40674 obj=10866 child=0
+50175 win ev=0x8002 hwnd=0x40674 obj=10866 child=0
+50175 win ev=0x8000 hwnd=0x40674 obj=10867 child=0
+50175 win ev=0x8002 hwnd=0x40674 obj=10867 child=0
+50176 win ev=0x8000 hwnd=0x40674 obj=10868 child=0
+50176 win ev=0x8002 hwnd=0x40674 obj=10868 child=0
+50176 win ev=0x8000 hwnd=0x40674 obj=10869 child=0
+50176 win ev=0x8002 hwnd=0x40674 obj=10869 child=0
+50176 win ev=0x8000 hwnd=0x40674 obj=10870 child=0
+50176 win ev=0x8002 hwnd=0x40674 obj=10870 child=0
+50176 win ev=0x8000 hwnd=0x40674 obj=10871 child=0
+50176 win ev=0x8002 hwnd=0x40674 obj=10871 child=0
+50176 win ev=0x8000 hwnd=0x40674 obj=10872 child=0
+50176 win ev=0x8002 hwnd=0x40674 obj=10872 child=0
+50177 win ev=0x8000 hwnd=0x40674 obj=10873 child=0
+50177 win ev=0x8002 hwnd=0x40674 obj=10873 child=0
+50177 win ev=0x8000 hwnd=0x40674 obj=10874 child=0
+50177 win ev=0x8002 hwnd=0x40674 obj=10874 child=0
+50177 win ev=0x8000 hwnd=0x40674 obj=10875 child=0
+50177 win ev=0x8002 hwnd=0x40674 obj=10875 child=0
+50177 win ev=0x8000 hwnd=0x40674 obj=10876 child=0
+50177 win ev=0x8002 hwnd=0x40674 obj=10876 child=0
+50206 win ev=0x8003 hwnd=0x40674 obj=10877 child=0
+50206 win ev=0x8001 hwnd=0x40674 obj=10877 child=0
+50207 win ev=0x8003 hwnd=0x40674 obj=10878 child=0
+50207 win ev=0x8001 hwnd=0x40674 obj=10878 child=0
+50207 win ev=0x8003 hwnd=0x40674 obj=10879 child=0
+50207 win ev=0x8001 hwnd=0x40674 obj=10879 child=0
+50207 win ev=0x8003 hwnd=0x40674 obj=10880 child=0
+50207 win ev=0x8001 hwnd=0x40674 obj=10880 child=0
+50207 win ev=0x8003 hwnd=0x40674 obj=10881 child=0
+50207 win ev=0x8001 hwnd=0x40674 obj=10881 child=0
+50207 win ev=0x8003 hwnd=0x40674 obj=10882 child=0
+50207 win ev=0x8001 hwnd=0x40674 obj=10882 child=0
+50208 win ev=0x8003 hwnd=0x40674 obj=10883 child=0
+50208 win ev=0x8001 hwnd=0x40674 obj=10883 child=0
+50224 win ev=0x8000 hwnd=0x40674 obj=10884 child=0
+50224 win ev=0x8002 hwnd=0x40674 obj=10884 child=0
+50224 win ev=0x8000 hwnd=0x40674 obj=10885 child=0
+50224 win ev=0x8002 hwnd=0x40674 obj=10885 child=0
+50224 win ev=0x8000 hwnd=0x40674 obj=10886 child=0
+50224 win ev=0x8002 hwnd=0x40674 obj=10886 child=0
+50224 win ev=0x8000 hwnd=0x40674 obj=10887 child=0
+50224 win ev=0x8002 hwnd=0x40674 obj=10887 child=0
+50224 win ev=0x8000 hwnd=0x40674 obj=10888 child=0
+50224 win ev=0x8002 hwnd=0x40674 obj=10888 child=0
+50224 win ev=0x8000 hwnd=0x40674 obj=10889 child=0
+50225 win ev=0x8002 hwnd=0x40674 obj=10889 child=0
+50225 win ev=0x8000 hwnd=0x40674 obj=10890 child=0
+50225 win ev=0x8002 hwnd=0x40674 obj=10890 child=0
+50238 win ev=0x8000 hwnd=0x40674 obj=10891 child=0
+50238 win ev=0x8002 hwnd=0x40674 obj=10891 child=0
+50238 win ev=0x8000 hwnd=0x40674 obj=10892 child=0
+50238 win ev=0x8002 hwnd=0x40674 obj=10892 child=0
+50238 win ev=0x8000 hwnd=0x40674 obj=10893 child=0
+50238 win ev=0x8002 hwnd=0x40674 obj=10893 child=0
+50238 win ev=0x8000 hwnd=0x40674 obj=10894 child=0
+50238 win ev=0x8002 hwnd=0x40674 obj=10894 child=0
+50239 win ev=0x8000 hwnd=0x40674 obj=10895 child=0
+50239 win ev=0x8002 hwnd=0x40674 obj=10895 child=0
+50239 win ev=0x8000 hwnd=0x40674 obj=10896 child=0
+50239 win ev=0x8002 hwnd=0x40674 obj=10896 child=0
+50239 win ev=0x8000 hwnd=0x40674 obj=10897 child=0
+50239 win ev=0x8002 hwnd=0x40674 obj=10897 child=0
+50239 win ev=0x8000 hwnd=0x40674 obj=10898 child=0
+50239 win ev=0x8002 hwnd=0x40674 obj=10898 child=0
+50245 win ev=0x8000 hwnd=0x40674 obj=10899 child=0
+50246 win ev=0x8002 hwnd=0x40674 obj=10899 child=0
+50246 win ev=0x8000 hwnd=0x40674 obj=10900 child=0
+50246 win ev=0x8002 hwnd=0x40674 obj=10900 child=0
+50246 win ev=0x8000 hwnd=0x40674 obj=10901 child=0
+50246 win ev=0x8002 hwnd=0x40674 obj=10901 child=0
+50246 win ev=0x8000 hwnd=0x40674 obj=10902 child=0
+50246 win ev=0x8002 hwnd=0x40674 obj=10902 child=0
+50246 win ev=0x8000 hwnd=0x40674 obj=10903 child=0
+50246 win ev=0x8002 hwnd=0x40674 obj=10903 child=0
+50247 win ev=0x8000 hwnd=0x40674 obj=10904 child=0
+50247 win ev=0x8002 hwnd=0x40674 obj=10904 child=0
+50247 win ev=0x8000 hwnd=0x40674 obj=10905 child=0
+50247 win ev=0x8002 hwnd=0x40674 obj=10905 child=0
+50256 win ev=0x8000 hwnd=0x40674 obj=10906 child=0
+50256 win ev=0x8002 hwnd=0x40674 obj=10906 child=0
+50256 win ev=0x8000 hwnd=0x40674 obj=10907 child=0
+50256 win ev=0x8002 hwnd=0x40674 obj=10907 child=0
+50256 win ev=0x8000 hwnd=0x40674 obj=10908 child=0
+50256 win ev=0x8002 hwnd=0x40674 obj=10908 child=0
+50256 win ev=0x8000 hwnd=0x40674 obj=10909 child=0
+50256 win ev=0x8002 hwnd=0x40674 obj=10909 child=0
+50257 win ev=0x8000 hwnd=0x40674 obj=10910 child=0
+50257 win ev=0x8002 hwnd=0x40674 obj=10910 child=0
+50257 win ev=0x8000 hwnd=0x40674 obj=10911 child=0
+50257 win ev=0x8002 hwnd=0x40674 obj=10911 child=0
+50262 win ev=0x8000 hwnd=0x40674 obj=10912 child=0
+50262 win ev=0x8002 hwnd=0x40674 obj=10912 child=0
+50263 win ev=0x8000 hwnd=0x40674 obj=10913 child=0
+50263 win ev=0x8002 hwnd=0x40674 obj=10913 child=0
+50263 win ev=0x8000 hwnd=0x40674 obj=10914 child=0
+50263 win ev=0x8002 hwnd=0x40674 obj=10914 child=0
+50263 win ev=0x8000 hwnd=0x40674 obj=10915 child=0
+50263 win ev=0x8002 hwnd=0x40674 obj=10915 child=0
+50263 win ev=0x8000 hwnd=0x40674 obj=10916 child=0
+50263 win ev=0x8002 hwnd=0x40674 obj=10916 child=0
+50263 win ev=0x8000 hwnd=0x40674 obj=10917 child=0
+50263 win ev=0x8002 hwnd=0x40674 obj=10917 child=0
+50270 win ev=0x8000 hwnd=0x40674 obj=10918 child=0
+50270 win ev=0x8002 hwnd=0x40674 obj=10918 child=0
+50271 win ev=0x8000 hwnd=0x40674 obj=10919 child=0
+50271 win ev=0x8002 hwnd=0x40674 obj=10919 child=0
+50271 win ev=0x8000 hwnd=0x40674 obj=10920 child=0
+50271 win ev=0x8002 hwnd=0x40674 obj=10920 child=0
+50271 win ev=0x8000 hwnd=0x40674 obj=10921 child=0
+50271 win ev=0x8002 hwnd=0x40674 obj=10921 child=0
+50272 win ev=0x8000 hwnd=0x40674 obj=10922 child=0
+50272 win ev=0x8002 hwnd=0x40674 obj=10922 child=0
+50272 win ev=0x8000 hwnd=0x40674 obj=10923 child=0
+50272 win ev=0x8002 hwnd=0x40674 obj=10923 child=0
+50272 win ev=0x8000 hwnd=0x40674 obj=10924 child=0
+50272 win ev=0x8002 hwnd=0x40674 obj=10924 child=0
+50272 win ev=0x8000 hwnd=0x40674 obj=10925 child=0
+50272 win ev=0x8002 hwnd=0x40674 obj=10925 child=0
+50278 win ev=0x8000 hwnd=0x40674 obj=10926 child=0
+50279 win ev=0x8002 hwnd=0x40674 obj=10926 child=0
+50279 win ev=0x8000 hwnd=0x40674 obj=10927 child=0
+50279 win ev=0x8002 hwnd=0x40674 obj=10927 child=0
+50279 win ev=0x8000 hwnd=0x40674 obj=10928 child=0
+50279 win ev=0x8002 hwnd=0x40674 obj=10928 child=0
+50279 win ev=0x8000 hwnd=0x40674 obj=10929 child=0
+50279 win ev=0x8002 hwnd=0x40674 obj=10929 child=0
+50279 win ev=0x8000 hwnd=0x40674 obj=10930 child=0
+50279 win ev=0x8002 hwnd=0x40674 obj=10930 child=0
+50280 win ev=0x8000 hwnd=0x40674 obj=10931 child=0
+50280 win ev=0x8002 hwnd=0x40674 obj=10931 child=0
+50292 win ev=0x8000 hwnd=0x40674 obj=10933 child=0
+50292 win ev=0x8002 hwnd=0x40674 obj=10933 child=0
+50292 win ev=0x8000 hwnd=0x40674 obj=10934 child=0
+50292 win ev=0x8002 hwnd=0x40674 obj=10934 child=0
+50292 win ev=0x8000 hwnd=0x40674 obj=10935 child=0
+50292 win ev=0x8002 hwnd=0x40674 obj=10935 child=0
+50292 win ev=0x8000 hwnd=0x40674 obj=10936 child=0
+50292 win ev=0x8002 hwnd=0x40674 obj=10936 child=0
+50293 win ev=0x8000 hwnd=0x40674 obj=10937 child=0
+50293 win ev=0x8002 hwnd=0x40674 obj=10937 child=0
+50293 win ev=0x8000 hwnd=0x40674 obj=10938 child=0
+50293 win ev=0x8002 hwnd=0x40674 obj=10938 child=0
+50293 win ev=0x8000 hwnd=0x40674 obj=10939 child=0
+50293 win ev=0x8002 hwnd=0x40674 obj=10939 child=0
+50301 win ev=0x8000 hwnd=0x40674 obj=10940 child=0
+50301 win ev=0x8002 hwnd=0x40674 obj=10940 child=0
+50301 win ev=0x8000 hwnd=0x40674 obj=10941 child=0
+50301 win ev=0x8002 hwnd=0x40674 obj=10941 child=0
+50301 win ev=0x8000 hwnd=0x40674 obj=10942 child=0
+50301 win ev=0x8002 hwnd=0x40674 obj=10942 child=0
+50301 win ev=0x8000 hwnd=0x40674 obj=10943 child=0
+50301 win ev=0x8002 hwnd=0x40674 obj=10943 child=0
+50301 win ev=0x8000 hwnd=0x40674 obj=10944 child=0
+50301 win ev=0x8002 hwnd=0x40674 obj=10944 child=0
+50302 win ev=0x8000 hwnd=0x40674 obj=10945 child=0
+50302 win ev=0x8002 hwnd=0x40674 obj=10945 child=0
+50302 win ev=0x8000 hwnd=0x40674 obj=10946 child=0
+50302 win ev=0x8002 hwnd=0x40674 obj=10946 child=0
+50302 win ev=0x8000 hwnd=0x40674 obj=10947 child=0
+50302 win ev=0x8002 hwnd=0x40674 obj=10947 child=0
+50308 win ev=0x8000 hwnd=0x40674 obj=10948 child=0
+50309 win ev=0x8002 hwnd=0x40674 obj=10948 child=0
+50309 win ev=0x8000 hwnd=0x40674 obj=10949 child=0
+50309 win ev=0x8002 hwnd=0x40674 obj=10949 child=0
+50309 win ev=0x8000 hwnd=0x40674 obj=10950 child=0
+50309 win ev=0x8002 hwnd=0x40674 obj=10950 child=0
+50309 win ev=0x8000 hwnd=0x40674 obj=10951 child=0
+50309 win ev=0x8002 hwnd=0x40674 obj=10951 child=0
+50309 win ev=0x8000 hwnd=0x40674 obj=10952 child=0
+50309 win ev=0x8002 hwnd=0x40674 obj=10952 child=0
+50310 win ev=0x8000 hwnd=0x40674 obj=10953 child=0
+50310 win ev=0x8002 hwnd=0x40674 obj=10953 child=0
+50310 win ev=0x8000 hwnd=0x40674 obj=10954 child=0
+50310 win ev=0x8002 hwnd=0x40674 obj=10954 child=0
+50310 win ev=0x8000 hwnd=0x40674 obj=10955 child=0
+50310 win ev=0x8002 hwnd=0x40674 obj=10955 child=0
+50319 win ev=0x8000 hwnd=0x40674 obj=10956 child=0
+50319 win ev=0x8002 hwnd=0x40674 obj=10956 child=0
+50319 win ev=0x8000 hwnd=0x40674 obj=10957 child=0
+50320 win ev=0x8002 hwnd=0x40674 obj=10957 child=0
+50320 win ev=0x8000 hwnd=0x40674 obj=10958 child=0
+50320 win ev=0x8002 hwnd=0x40674 obj=10958 child=0
+50320 win ev=0x8000 hwnd=0x40674 obj=10959 child=0
+50320 win ev=0x8002 hwnd=0x40674 obj=10959 child=0
+50320 win ev=0x8000 hwnd=0x40674 obj=10960 child=0
+50320 win ev=0x8002 hwnd=0x40674 obj=10960 child=0
+50320 win ev=0x8000 hwnd=0x40674 obj=10961 child=0
+50320 win ev=0x8002 hwnd=0x40674 obj=10961 child=0
+50321 win ev=0x8000 hwnd=0x40674 obj=10962 child=0
+50321 win ev=0x8002 hwnd=0x40674 obj=10962 child=0
+50321 win ev=0x8000 hwnd=0x40674 obj=10963 child=0
+50321 win ev=0x8002 hwnd=0x40674 obj=10963 child=0
+50327 win ev=0x8000 hwnd=0x40674 obj=10964 child=0
+50327 win ev=0x8002 hwnd=0x40674 obj=10964 child=0
+50327 win ev=0x8000 hwnd=0x40674 obj=10965 child=0
+50327 win ev=0x8002 hwnd=0x40674 obj=10965 child=0
+50328 win ev=0x8000 hwnd=0x40674 obj=10966 child=0
+50328 win ev=0x8002 hwnd=0x40674 obj=10966 child=0
+50328 win ev=0x8000 hwnd=0x40674 obj=10967 child=0
+50328 win ev=0x8002 hwnd=0x40674 obj=10967 child=0
+50328 win ev=0x8000 hwnd=0x40674 obj=10968 child=0
+50328 win ev=0x8002 hwnd=0x40674 obj=10968 child=0
+50328 win ev=0x8000 hwnd=0x40674 obj=10969 child=0
+50328 win ev=0x8002 hwnd=0x40674 obj=10969 child=0
+50328 win ev=0x8000 hwnd=0x40674 obj=10970 child=0
+50328 win ev=0x8002 hwnd=0x40674 obj=10970 child=0
+50328 win ev=0x8000 hwnd=0x40674 obj=10971 child=0
+50329 win ev=0x8002 hwnd=0x40674 obj=10971 child=0
+50335 win ev=0x8000 hwnd=0x40674 obj=10972 child=0
+50335 win ev=0x8002 hwnd=0x40674 obj=10972 child=0
+50335 win ev=0x8000 hwnd=0x40674 obj=10973 child=0
+50335 win ev=0x8002 hwnd=0x40674 obj=10973 child=0
+50335 win ev=0x8000 hwnd=0x40674 obj=10974 child=0
+50335 win ev=0x8002 hwnd=0x40674 obj=10974 child=0
+50335 win ev=0x8000 hwnd=0x40674 obj=10975 child=0
+50335 win ev=0x8002 hwnd=0x40674 obj=10975 child=0
+50335 win ev=0x8000 hwnd=0x40674 obj=10976 child=0
+50336 win ev=0x8002 hwnd=0x40674 obj=10976 child=0
+50336 win ev=0x8000 hwnd=0x40674 obj=10977 child=0
+50336 win ev=0x8002 hwnd=0x40674 obj=10977 child=0
+50336 win ev=0x8000 hwnd=0x40674 obj=10978 child=0
+50336 win ev=0x8002 hwnd=0x40674 obj=10978 child=0
+50336 win ev=0x8000 hwnd=0x40674 obj=10979 child=0
+50336 win ev=0x8002 hwnd=0x40674 obj=10979 child=0
+50342 win ev=0x8000 hwnd=0x40674 obj=10980 child=0
+50342 win ev=0x8002 hwnd=0x40674 obj=10980 child=0
+50343 win ev=0x8000 hwnd=0x40674 obj=10981 child=0
+50343 win ev=0x8002 hwnd=0x40674 obj=10981 child=0
+50343 win ev=0x8000 hwnd=0x40674 obj=10982 child=0
+50343 win ev=0x8002 hwnd=0x40674 obj=10982 child=0
+50343 win ev=0x8000 hwnd=0x40674 obj=10983 child=0
+50343 win ev=0x8002 hwnd=0x40674 obj=10983 child=0
+50343 win ev=0x8000 hwnd=0x40674 obj=10984 child=0
+50343 win ev=0x8002 hwnd=0x40674 obj=10984 child=0
+50344 win ev=0x8000 hwnd=0x40674 obj=10985 child=0
+50344 win ev=0x8002 hwnd=0x40674 obj=10985 child=0
+50344 win ev=0x8000 hwnd=0x40674 obj=10986 child=0
+50344 win ev=0x8002 hwnd=0x40674 obj=10986 child=0
+50344 win ev=0x8000 hwnd=0x40674 obj=10987 child=0
+50344 win ev=0x8002 hwnd=0x40674 obj=10987 child=0
+50350 win ev=0x8000 hwnd=0x40674 obj=10988 child=0
+50351 win ev=0x8002 hwnd=0x40674 obj=10988 child=0
+50351 win ev=0x8000 hwnd=0x40674 obj=10989 child=0
+50351 win ev=0x8002 hwnd=0x40674 obj=10989 child=0
+50351 win ev=0x8000 hwnd=0x40674 obj=10990 child=0
+50351 win ev=0x8002 hwnd=0x40674 obj=10990 child=0
+50351 win ev=0x8000 hwnd=0x40674 obj=10991 child=0
+50351 win ev=0x8002 hwnd=0x40674 obj=10991 child=0
+50351 win ev=0x8000 hwnd=0x40674 obj=10992 child=0
+50351 win ev=0x8002 hwnd=0x40674 obj=10992 child=0
+50352 win ev=0x8000 hwnd=0x40674 obj=10993 child=0
+50352 win ev=0x8002 hwnd=0x40674 obj=10993 child=0
+50352 win ev=0x8000 hwnd=0x40674 obj=10994 child=0
+50352 win ev=0x8002 hwnd=0x40674 obj=10994 child=0
+50352 win ev=0x8000 hwnd=0x40674 obj=10995 child=0
+50352 win ev=0x8002 hwnd=0x40674 obj=10995 child=0
+50358 win ev=0x8000 hwnd=0x40674 obj=10996 child=0
+50358 win ev=0x8002 hwnd=0x40674 obj=10996 child=0
+50358 win ev=0x8000 hwnd=0x40674 obj=10997 child=0
+50358 win ev=0x8002 hwnd=0x40674 obj=10997 child=0
+50359 win ev=0x8000 hwnd=0x40674 obj=10998 child=0
+50359 win ev=0x8002 hwnd=0x40674 obj=10998 child=0
+50359 win ev=0x8000 hwnd=0x40674 obj=10999 child=0
+50359 win ev=0x8002 hwnd=0x40674 obj=10999 child=0
+50359 win ev=0x8000 hwnd=0x40674 obj=11000 child=0
+50359 win ev=0x8002 hwnd=0x40674 obj=11000 child=0
+50359 win ev=0x8000 hwnd=0x40674 obj=11001 child=0
+50359 win ev=0x8002 hwnd=0x40674 obj=11001 child=0
+50369 win ev=0x8000 hwnd=0x40674 obj=11002 child=0
+50369 win ev=0x8002 hwnd=0x40674 obj=11002 child=0
+50369 win ev=0x8000 hwnd=0x40674 obj=11003 child=0
+50369 win ev=0x8002 hwnd=0x40674 obj=11003 child=0
+50369 win ev=0x8000 hwnd=0x40674 obj=11004 child=0
+50370 win ev=0x8002 hwnd=0x40674 obj=11004 child=0
+50370 win ev=0x8000 hwnd=0x40674 obj=11005 child=0
+50370 win ev=0x8002 hwnd=0x40674 obj=11005 child=0
+50370 win ev=0x8000 hwnd=0x40674 obj=11006 child=0
+50370 win ev=0x8002 hwnd=0x40674 obj=11006 child=0
+50370 win ev=0x8000 hwnd=0x40674 obj=11007 child=0
+50370 win ev=0x8002 hwnd=0x40674 obj=11007 child=0
+50370 win ev=0x8000 hwnd=0x40674 obj=11008 child=0
+50370 win ev=0x8002 hwnd=0x40674 obj=11008 child=0
+50376 win ev=0x8000 hwnd=0x40674 obj=11009 child=0
+50377 win ev=0x8002 hwnd=0x40674 obj=11009 child=0
+50377 win ev=0x8000 hwnd=0x40674 obj=11010 child=0
+50377 win ev=0x8002 hwnd=0x40674 obj=11010 child=0
+50377 win ev=0x8000 hwnd=0x40674 obj=11011 child=0
+50377 win ev=0x8002 hwnd=0x40674 obj=11011 child=0
+50377 win ev=0x8000 hwnd=0x40674 obj=11012 child=0
+50377 win ev=0x8002 hwnd=0x40674 obj=11012 child=0
+50377 win ev=0x8000 hwnd=0x40674 obj=11013 child=0
+50377 win ev=0x8002 hwnd=0x40674 obj=11013 child=0
+50377 win ev=0x8000 hwnd=0x40674 obj=11014 child=0
+50377 win ev=0x8002 hwnd=0x40674 obj=11014 child=0
+50378 win ev=0x8000 hwnd=0x40674 obj=11015 child=0
+50378 win ev=0x8002 hwnd=0x40674 obj=11015 child=0
+50384 win ev=0x8000 hwnd=0x40674 obj=11016 child=0
+50384 win ev=0x8002 hwnd=0x40674 obj=11016 child=0
+50385 win ev=0x8000 hwnd=0x40674 obj=11017 child=0
+50385 win ev=0x8002 hwnd=0x40674 obj=11017 child=0
+50385 win ev=0x8000 hwnd=0x40674 obj=11018 child=0
+50385 win ev=0x8002 hwnd=0x40674 obj=11018 child=0
+50385 win ev=0x8000 hwnd=0x40674 obj=11019 child=0
+50385 win ev=0x8002 hwnd=0x40674 obj=11019 child=0
+50385 win ev=0x8000 hwnd=0x40674 obj=11020 child=0
+50385 win ev=0x8002 hwnd=0x40674 obj=11020 child=0
+50385 win ev=0x8000 hwnd=0x40674 obj=11021 child=0
+50385 win ev=0x8002 hwnd=0x40674 obj=11021 child=0
+50386 win ev=0x8000 hwnd=0x40674 obj=11022 child=0
+50386 win ev=0x8002 hwnd=0x40674 obj=11022 child=0
+50386 win ev=0x8000 hwnd=0x40674 obj=11023 child=0
+50386 win ev=0x8002 hwnd=0x40674 obj=11023 child=0
+50392 win ev=0x8000 hwnd=0x40674 obj=11024 child=0
+50392 win ev=0x8002 hwnd=0x40674 obj=11024 child=0
+50392 win ev=0x8000 hwnd=0x40674 obj=11025 child=0
+50392 win ev=0x8002 hwnd=0x40674 obj=11025 child=0
+50393 win ev=0x8000 hwnd=0x40674 obj=11026 child=0
+50393 win ev=0x8002 hwnd=0x40674 obj=11026 child=0
+50393 win ev=0x8000 hwnd=0x40674 obj=11027 child=0
+50393 win ev=0x8002 hwnd=0x40674 obj=11027 child=0
+50393 win ev=0x8000 hwnd=0x40674 obj=11028 child=0
+50393 win ev=0x8002 hwnd=0x40674 obj=11028 child=0
+50393 win ev=0x8000 hwnd=0x40674 obj=11029 child=0
+50393 win ev=0x8002 hwnd=0x40674 obj=11029 child=0
+50401 win ev=0x8000 hwnd=0x40674 obj=11030 child=0
+50401 win ev=0x8002 hwnd=0x40674 obj=11030 child=0
+50401 win ev=0x8000 hwnd=0x40674 obj=11031 child=0
+50401 win ev=0x8002 hwnd=0x40674 obj=11031 child=0
+50401 win ev=0x8000 hwnd=0x40674 obj=11032 child=0
+50402 win ev=0x8002 hwnd=0x40674 obj=11032 child=0
+50402 win ev=0x8000 hwnd=0x40674 obj=11033 child=0
+50402 win ev=0x8002 hwnd=0x40674 obj=11033 child=0
+50402 win ev=0x8000 hwnd=0x40674 obj=11034 child=0
+50402 win ev=0x8002 hwnd=0x40674 obj=11034 child=0
+50402 win ev=0x8000 hwnd=0x40674 obj=11035 child=0
+50402 win ev=0x8002 hwnd=0x40674 obj=11035 child=0
+50408 win ev=0x8000 hwnd=0x40674 obj=11036 child=0
+50408 win ev=0x8002 hwnd=0x40674 obj=11036 child=0
+50409 win ev=0x8000 hwnd=0x40674 obj=11037 child=0
+50409 win ev=0x8002 hwnd=0x40674 obj=11037 child=0
+50409 win ev=0x8000 hwnd=0x40674 obj=11038 child=0
+50409 win ev=0x8002 hwnd=0x40674 obj=11038 child=0
+50409 win ev=0x8000 hwnd=0x40674 obj=11039 child=0
+50409 win ev=0x8002 hwnd=0x40674 obj=11039 child=0
+50409 win ev=0x8000 hwnd=0x40674 obj=11040 child=0
+50409 win ev=0x8002 hwnd=0x40674 obj=11040 child=0
+50410 win ev=0x8000 hwnd=0x40674 obj=11041 child=0
+50410 win ev=0x8002 hwnd=0x40674 obj=11041 child=0
+50410 win ev=0x8000 hwnd=0x40674 obj=11042 child=0
+50410 win ev=0x8002 hwnd=0x40674 obj=11042 child=0
+50416 win ev=0x8000 hwnd=0x40674 obj=11043 child=0
+50416 win ev=0x8002 hwnd=0x40674 obj=11043 child=0
+50417 win ev=0x8000 hwnd=0x40674 obj=11044 child=0
+50417 win ev=0x8002 hwnd=0x40674 obj=11044 child=0
+50417 win ev=0x8000 hwnd=0x40674 obj=11045 child=0
+50417 win ev=0x8002 hwnd=0x40674 obj=11045 child=0
+50417 win ev=0x8000 hwnd=0x40674 obj=11046 child=0
+50417 win ev=0x8002 hwnd=0x40674 obj=11046 child=0
+50418 win ev=0x8000 hwnd=0x40674 obj=11047 child=0
+50418 win ev=0x8002 hwnd=0x40674 obj=11047 child=0
+50418 win ev=0x8000 hwnd=0x40674 obj=11048 child=0
+50418 win ev=0x8002 hwnd=0x40674 obj=11048 child=0
+50424 win ev=0x8000 hwnd=0x40674 obj=11049 child=0
+50424 win ev=0x8002 hwnd=0x40674 obj=11049 child=0
+50424 win ev=0x8000 hwnd=0x40674 obj=11050 child=0
+50425 win ev=0x8002 hwnd=0x40674 obj=11050 child=0
+50425 win ev=0x8000 hwnd=0x40674 obj=11051 child=0
+50425 win ev=0x8002 hwnd=0x40674 obj=11051 child=0
+50425 win ev=0x8000 hwnd=0x40674 obj=11052 child=0
+50425 win ev=0x8002 hwnd=0x40674 obj=11052 child=0
+50425 win ev=0x8000 hwnd=0x40674 obj=11053 child=0
+50425 win ev=0x8002 hwnd=0x40674 obj=11053 child=0
+50425 win ev=0x8000 hwnd=0x40674 obj=11054 child=0
+50425 win ev=0x8002 hwnd=0x40674 obj=11054 child=0
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=
+51112 uia struct ChildAdded rid=3.487
+51112 uia struct ChildAdded rid=3.487
+51112 uia struct ChildAdded rid=3.480
+51112 uia struct ChildAdded rid=3.480
+51112 uia struct ChildAdded rid=3.480
+51112 uia struct ChildAdded rid=3.480
+51112 uia struct ChildAdded rid=3.539
+51112 uia struct ChildAdded rid=3.539
+51112 uia struct ChildAdded rid=3.541
+51112 uia struct ChildAdded rid=3.541
+51112 uia struct ChildAdded rid=3.483
+51112 uia struct ChildAdded rid=3.483
+51112 uia struct ChildAdded rid=3.543
+51112 uia struct ChildAdded rid=3.543
+51112 uia struct ChildAdded rid=3.544
+51112 uia struct ChildAdded rid=3.544
+51112 uia struct ChildAdded rid=3.486
+51112 uia struct ChildAdded rid=3.486
+51112 uia struct ChildAdded rid=3.480
+51112 uia struct ChildAdded rid=3.480
+51112 uia struct ChildAdded rid=3.486
+51112 uia struct ChildAdded rid=3.486
+51112 uia struct ChildAdded rid=3.490
+51112 uia struct ChildAdded rid=3.490
+51112 uia struct ChildAdded rid=3.483
+51112 uia struct ChildAdded rid=3.483
+51112 uia struct ChildAdded rid=3.546
+51112 uia struct ChildAdded rid=3.546
+51112 uia struct ChildAdded rid=3.547
+51112 uia struct ChildAdded rid=3.547
+51112 uia struct ChildAdded rid=3.548
+51112 uia struct ChildAdded rid=3.548
+51112 uia struct ChildAdded rid=3.549
+51112 uia struct ChildAdded rid=3.549
+51112 uia struct ChildAdded rid=3.550
+51112 uia struct ChildAdded rid=3.550
+51112 uia struct ChildAdded rid=3.551
+51112 uia struct ChildAdded rid=3.551
+51112 uia struct ChildAdded rid=3.552
+51112 uia struct ChildAdded rid=3.552
+51112 uia struct ChildAdded rid=3.553
+51112 uia struct ChildAdded rid=3.553
+51112 uia struct ChildAdded rid=3.554
+51112 uia struct ChildAdded rid=3.554
+51112 uia struct ChildAdded rid=3.555
+51112 uia struct ChildAdded rid=3.555
+51112 uia struct ChildAdded rid=3.556
+51112 uia struct ChildAdded rid=3.556
+51112 uia struct ChildAdded rid=3.557
+51112 uia struct ChildAdded rid=3.557
+51112 uia struct ChildAdded rid=3.558
+51112 uia struct ChildAdded rid=3.558
+51112 uia struct ChildAdded rid=3.493
+51112 uia struct ChildAdded rid=3.493
+51112 uia struct ChildAdded rid=3.494
+51112 uia struct ChildAdded rid=3.494
+51112 uia struct ChildAdded rid=3.546
+51112 uia struct ChildAdded rid=3.546
+51112 uia struct ChildAdded rid=3.497
+51112 uia struct ChildAdded rid=3.497
+51112 uia struct ChildAdded rid=3.498
+51112 uia struct ChildAdded rid=3.498
+51112 uia struct ChildAdded rid=3.547
+51112 uia struct ChildAdded rid=3.547
+51112 uia struct ChildAdded rid=3.501
+51112 uia struct ChildAdded rid=3.501
+51112 uia struct ChildAdded rid=3.502
+51112 uia struct ChildAdded rid=3.502
+51112 uia struct ChildAdded rid=3.548
+51112 uia struct ChildAdded rid=3.548
+51112 uia struct ChildAdded rid=3.505
+51112 uia struct ChildAdded rid=3.505
+51112 uia struct ChildAdded rid=3.506
+51112 uia struct ChildAdded rid=3.506
+51112 uia struct ChildAdded rid=3.549
+51112 uia struct ChildAdded rid=3.549
+51112 uia struct ChildAdded rid=3.509
+51112 uia struct ChildAdded rid=3.509
+51112 uia struct ChildAdded rid=3.510
+51112 uia struct ChildAdded rid=3.510
+51112 uia struct ChildAdded rid=3.550
+51112 uia struct ChildAdded rid=3.550
+51112 uia struct ChildAdded rid=3.513
+51112 uia struct ChildAdded rid=3.513
+51112 uia struct ChildAdded rid=3.514
+51112 uia struct ChildAdded rid=3.514
+51112 uia struct ChildAdded rid=3.551
+51112 uia struct ChildAdded rid=3.551
+51112 uia struct ChildAdded rid=3.517
+51112 uia struct ChildAdded rid=3.517
+51114 uia struct ChildAdded rid=3.518
+51117 uia struct ChildAdded rid=3.518
+51119 uia struct ChildAdded rid=3.520
+51121 uia struct ChildAdded rid=3.520
+51124 uia struct ChildAdded rid=3.521
+51127 uia struct ChildAdded rid=3.521
+51129 uia struct ChildAdded rid=3.523
+51132 uia struct ChildAdded rid=3.523
+51135 uia struct ChildAdded rid=3.524
+51137 uia struct ChildAdded rid=3.524
+51140 uia struct ChildAdded rid=3.526
+51143 uia struct ChildAdded rid=3.526
+51146 uia struct ChildAdded rid=3.527
+51148 uia struct ChildAdded rid=3.527
+51151 uia struct ChildAdded rid=3.555
+51154 uia struct ChildAdded rid=3.555
+51157 uia struct ChildAdded rid=3.530
+51160 uia struct ChildAdded rid=3.530
+51162 uia struct ChildAdded rid=3.531
+51165 uia struct ChildAdded rid=3.531
+51168 uia struct ChildAdded rid=3.533
+51171 uia struct ChildAdded rid=3.533
+51174 uia struct ChildAdded rid=3.534
+51177 uia struct ChildAdded rid=3.534
+51179 uia struct ChildAdded rid=3.536
+51182 uia struct ChildAdded rid=3.536
+51185 uia struct ChildAdded rid=3.537
+51187 uia struct ChildAdded rid=3.537
+51190 uia struct ChildAdded rid=3.558
+51193 uia struct ChildAdded rid=3.558
+51195 uia struct ChildAdded rid=3.539
+51198 uia struct ChildAdded rid=3.539
+51201 uia struct ChildAdded rid=3.544
+51204 uia struct ChildAdded rid=3.544
+51205 uia struct ChildRemoved rid=539
+51207 uia struct ChildRemoved rid=541
+51208 uia struct ChildRemoved rid=542
+51210 uia struct ChildRemoved rid=543
+51211 uia struct ChildRemoved rid=544
+51213 uia struct ChildRemoved rid=540
+51214 uia struct ChildRemoved rid=545
+51216 uia struct ChildAdded rid=
+51218 uia struct ChildAdded rid=
+51219 uia struct ChildAdded rid=
+51220 uia struct ChildAdded rid=
+51221 uia struct ChildAdded rid=
+51223 uia struct ChildAdded rid=
+51224 uia struct ChildAdded rid=
+51226 uia struct ChildAdded rid=
+51227 uia struct ChildAdded rid=
+51228 uia struct ChildAdded rid=
+51230 uia struct ChildAdded rid=
+51231 uia struct ChildAdded rid=
+51233 uia struct ChildAdded rid=
+51234 uia struct ChildAdded rid=
+51236 uia struct ChildAdded rid=
+51237 uia struct ChildAdded rid=
+51238 uia struct ChildAdded rid=
+51240 uia struct ChildAdded rid=
+51241 uia struct ChildAdded rid=
+51243 uia struct ChildAdded rid=
+51244 uia struct ChildAdded rid=
+51246 uia struct ChildAdded rid=
+51249 uia struct ChildAdded rid=3.567
+51251 uia struct ChildAdded rid=3.567
+51254 uia struct ChildAdded rid=3.568
+51257 uia struct ChildAdded rid=3.568
+51260 uia struct ChildAdded rid=3.561
+51262 uia struct ChildAdded rid=3.561
+51266 uia struct ChildAdded rid=3.562
+51268 uia struct ChildAdded rid=3.562
+51271 uia struct ChildAdded rid=3.564
+51273 uia struct ChildAdded rid=3.564
+51276 uia struct ChildAdded rid=3.565
+51278 uia struct ChildAdded rid=3.565
+51281 uia struct ChildAdded rid=3.568
+51284 uia struct ChildAdded rid=3.568
+51286 uia struct ChildAdded rid=3.577
+51289 uia struct ChildAdded rid=3.577
+51292 uia struct ChildAdded rid=3.578
+51295 uia struct ChildAdded rid=3.578
+51297 uia struct ChildAdded rid=3.570
+51300 uia struct ChildAdded rid=3.570
+51303 uia struct ChildAdded rid=3.571
+51305 uia struct ChildAdded rid=3.571
+51308 uia struct ChildAdded rid=3.577
+51311 uia struct ChildAdded rid=3.577
+51313 uia struct ChildAdded rid=3.574
+51316 uia struct ChildAdded rid=3.574
+51319 uia struct ChildAdded rid=3.575
+51322 uia struct ChildAdded rid=3.575
+51325 uia struct ChildAdded rid=3.578
+51328 uia struct ChildAdded rid=3.578
+51329 uia struct ChildAdded rid=
+51331 uia struct ChildAdded rid=
+51332 uia struct ChildAdded rid=
+51334 uia struct ChildAdded rid=
+51335 uia struct ChildAdded rid=
+51337 uia struct ChildAdded rid=
+51338 uia struct ChildAdded rid=
+51339 uia struct ChildAdded rid=
+51340 uia struct ChildAdded rid=
+51342 uia struct ChildAdded rid=
+51343 uia struct ChildAdded rid=
+51344 uia struct ChildAdded rid=
+51345 uia struct ChildAdded rid=
+51347 uia struct ChildAdded rid=
+51348 uia struct ChildAdded rid=
+51349 uia struct ChildAdded rid=
+51350 uia struct ChildAdded rid=
+51352 uia struct ChildAdded rid=
+51353 uia struct ChildAdded rid=
+51355 uia struct ChildAdded rid=
+51356 uia struct ChildAdded rid=
+51357 uia struct ChildAdded rid=
+51360 uia struct ChildAdded rid=
+51361 uia struct ChildAdded rid=
+51362 uia struct ChildAdded rid=
+51364 uia struct ChildAdded rid=
+51366 uia struct ChildAdded rid=3.586
+51369 uia struct ChildAdded rid=3.586
+51371 uia struct ChildAdded rid=3.587
+51374 uia struct ChildAdded rid=3.587
+51377 uia struct ChildAdded rid=3.580
+51379 uia struct ChildAdded rid=3.580
+51382 uia struct ChildAdded rid=3.581
+51384 uia struct ChildAdded rid=3.581
+51387 uia struct ChildAdded rid=3.586
+51389 uia struct ChildAdded rid=3.586
+51391 uia struct ChildAdded rid=3.584
+51394 uia struct ChildAdded rid=3.584
+51396 uia struct ChildAdded rid=3.585
+51399 uia struct ChildAdded rid=3.585
+51401 uia struct ChildAdded rid=3.594
+51403 uia struct ChildAdded rid=3.594
+51406 uia struct ChildAdded rid=3.595
+51408 uia struct ChildAdded rid=3.595
+51411 uia struct ChildAdded rid=3.589
+51413 uia struct ChildAdded rid=3.589
+51415 uia struct ChildAdded rid=3.590
+51417 uia struct ChildAdded rid=3.590
+51419 uia struct ChildAdded rid=3.592
+51422 uia struct ChildAdded rid=3.592
+51425 uia struct ChildAdded rid=3.593
+51427 uia struct ChildAdded rid=3.593
+51430 uia struct ChildAdded rid=3.602
+51432 uia struct ChildAdded rid=3.602
+51435 uia struct ChildAdded rid=3.603
+51438 uia struct ChildAdded rid=3.603
+51440 uia struct ChildAdded rid=3.597
+51442 uia struct ChildAdded rid=3.597
+51444 uia struct ChildAdded rid=3.598
+51447 uia struct ChildAdded rid=3.598
+51449 uia struct ChildAdded rid=3.600
+51452 uia struct ChildAdded rid=3.600
+51454 uia struct ChildAdded rid=3.601
+51457 uia struct ChildAdded rid=3.601
+51460 uia struct ChildAdded rid=3.612
+51462 uia struct ChildAdded rid=3.612
+51464 uia struct ChildAdded rid=3.613
+51467 uia struct ChildAdded rid=3.613
+51469 uia struct ChildAdded rid=3.605
+51472 uia struct ChildAdded rid=3.605
+51474 uia struct ChildAdded rid=3.606
+51476 uia struct ChildAdded rid=3.606
+51479 uia struct ChildAdded rid=3.612
+51481 uia struct ChildAdded rid=3.612
+51483 uia struct ChildAdded rid=3.609
+51486 uia struct ChildAdded rid=3.609
+51489 uia struct ChildAdded rid=3.610
+51491 uia struct ChildAdded rid=3.610
+51494 uia struct ChildAdded rid=3.613
+51497 uia struct ChildAdded rid=3.613
+51498 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.483 new=True
+51499 uia struct ChildAdded rid=
+51500 uia struct ChildAdded rid=
+51502 uia struct ChildAdded rid=
+51503 uia struct ChildAdded rid=
+51504 uia struct ChildAdded rid=
+51505 uia struct ChildAdded rid=
+51506 uia struct ChildAdded rid=
+51508 uia struct ChildAdded rid=3.620
+51511 uia struct ChildAdded rid=3.620
+51513 uia struct ChildAdded rid=3.621
+51516 uia struct ChildAdded rid=3.621
+51518 uia struct ChildAdded rid=3.615
+51521 uia struct ChildAdded rid=3.615
+51523 uia struct ChildAdded rid=3.616
+51525 uia struct ChildAdded rid=3.616
+51528 uia struct ChildAdded rid=3.618
+51530 uia struct ChildAdded rid=3.618
+51533 uia struct ChildAdded rid=3.619
+51536 uia struct ChildAdded rid=3.619
+51538 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+51539 uia struct ChildAdded rid=
+51541 uia struct ChildAdded rid=
+51542 uia struct ChildAdded rid=
+51543 uia struct ChildAdded rid=
+51544 uia struct ChildAdded rid=
+51545 uia struct ChildAdded rid=
+51547 uia struct ChildAdded rid=
+51548 uia struct ChildAdded rid=
+51550 uia struct ChildAdded rid=
+51551 uia struct ChildAdded rid=
+51552 uia struct ChildAdded rid=
+51554 uia struct ChildAdded rid=
+51555 uia struct ChildAdded rid=
+51557 uia struct ChildAdded rid=
+51558 uia struct ChildAdded rid=
+51560 uia struct ChildAdded rid=
+51562 uia struct ChildAdded rid=3.629
+51565 uia struct ChildAdded rid=3.629
+51568 uia struct ChildAdded rid=3.630
+51570 uia struct ChildAdded rid=3.630
+51573 uia struct ChildAdded rid=3.623
+51576 uia struct ChildAdded rid=3.623
+51578 uia struct ChildAdded rid=3.624
+51581 uia struct ChildAdded rid=3.624
+51583 uia struct ChildAdded rid=3.626
+51586 uia struct ChildAdded rid=3.626
+51589 uia struct ChildAdded rid=3.627
+51592 uia struct ChildAdded rid=3.627
+51595 uia struct ChildAdded rid=3.630
+51598 uia struct ChildAdded rid=3.630
+51600 uia struct ChildAdded rid=3.639
+51603 uia struct ChildAdded rid=3.639
+51606 uia struct ChildAdded rid=3.640
+51608 uia struct ChildAdded rid=3.640
+51611 uia struct ChildAdded rid=3.632
+51613 uia struct ChildAdded rid=3.632
+51616 uia struct ChildAdded rid=3.633
+51618 uia struct ChildAdded rid=3.633
+51621 uia struct ChildAdded rid=3.639
+51624 uia struct ChildAdded rid=3.639
+51626 uia struct ChildAdded rid=3.636
+51629 uia struct ChildAdded rid=3.636
+51631 uia struct ChildAdded rid=3.637
+51634 uia struct ChildAdded rid=3.637
+51637 uia struct ChildAdded rid=3.640
+51639 uia struct ChildAdded rid=3.640
+51641 uia struct ChildAdded rid=
+51642 uia struct ChildAdded rid=
+51644 uia struct ChildAdded rid=
+51645 uia struct ChildAdded rid=
+51647 uia struct ChildAdded rid=
+51648 uia struct ChildAdded rid=
+51649 uia struct ChildAdded rid=
+51651 uia struct ChildAdded rid=
+51652 uia struct ChildAdded rid=
+51654 uia struct ChildAdded rid=
+51655 uia struct ChildAdded rid=
+51656 uia struct ChildAdded rid=
+51658 uia struct ChildAdded rid=
+51659 uia struct ChildAdded rid=
+51661 uia struct ChildAdded rid=
+51663 uia struct ChildAdded rid=
+51664 uia struct ChildAdded rid=
+51665 uia struct ChildAdded rid=
+51666 uia struct ChildAdded rid=
+51668 uia struct ChildAdded rid=
+51670 uia struct ChildAdded rid=
+51671 uia struct ChildAdded rid=
+51672 uia struct ChildAdded rid=
+51674 uia struct ChildAdded rid=
+51675 uia struct ChildAdded rid=
+51677 uia struct ChildAdded rid=
+51678 uia struct ChildAdded rid=
+51680 uia struct ChildAdded rid=
+51681 uia struct ChildAdded rid=
+51683 uia struct ChildAdded rid=
+51684 uia struct ChildAdded rid=
+51686 uia struct ChildAdded rid=
+51687 uia struct ChildAdded rid=
+51689 uia struct ChildAdded rid=
+51690 uia struct ChildAdded rid=
+51692 uia struct ChildAdded rid=
+51693 uia struct ChildAdded rid=
+51695 uia struct ChildAdded rid=
+51696 uia struct ChildAdded rid=
+51698 uia struct ChildAdded rid=
+51699 uia struct ChildAdded rid=
+51701 uia struct ChildAdded rid=
+51702 uia struct ChildAdded rid=
+51703 uia struct ChildAdded rid=
+51705 uia struct ChildAdded rid=
+51706 uia struct ChildAdded rid=
+51708 uia struct ChildAdded rid=
+51709 uia struct ChildAdded rid=
+51711 uia struct ChildAdded rid=
+51712 uia struct ChildAdded rid=
+51714 uia struct ChildAdded rid=
+51715 uia struct ChildAdded rid=
+51716 uia struct ChildAdded rid=
+51718 uia struct ChildAdded rid=
+51720 uia struct ChildAdded rid=
+51721 uia struct ChildAdded rid=
+51722 uia struct ChildAdded rid=
+51724 uia struct ChildAdded rid=
+51725 uia struct ChildAdded rid=
+51727 uia struct ChildAdded rid=
+51728 uia struct ChildAdded rid=
+51730 uia struct ChildAdded rid=
+51731 uia struct ChildAdded rid=
+51733 uia struct ChildAdded rid=
+51735 uia struct ChildAdded rid=
+51736 uia struct ChildAdded rid=
+51738 uia struct ChildAdded rid=
+51739 uia struct ChildAdded rid=
+51741 uia struct ChildAdded rid=
+51742 uia struct ChildAdded rid=
+51744 uia struct ChildAdded rid=
+51745 uia struct ChildAdded rid=
+51747 uia struct ChildAdded rid=
+51748 uia struct ChildAdded rid=
+51749 uia struct ChildAdded rid=
+51751 uia struct ChildAdded rid=
+51753 uia struct ChildAdded rid=
+51754 uia struct ChildAdded rid=
+51756 uia struct ChildAdded rid=
+51757 uia struct ChildAdded rid=
+51758 uia struct ChildAdded rid=
+51760 uia struct ChildAdded rid=
+51761 uia struct ChildAdded rid=
+51763 uia struct ChildAdded rid=
+51764 uia struct ChildAdded rid=
+51766 uia struct ChildAdded rid=
+51767 uia struct ChildAdded rid=
+51768 uia struct ChildAdded rid=
+51770 uia struct ChildAdded rid=
+51771 uia struct ChildAdded rid=
+51772 uia struct ChildAdded rid=
+51774 uia struct ChildAdded rid=
+51775 uia struct ChildAdded rid=
+51777 uia struct ChildAdded rid=
+51778 uia struct ChildAdded rid=
+51780 uia struct ChildAdded rid=
+51781 uia struct ChildAdded rid=
+51782 uia struct ChildAdded rid=
+51784 uia struct ChildAdded rid=
+51787 uia struct ChildAdded rid=3.650
+51789 uia struct ChildAdded rid=3.650
+51792 uia struct ChildAdded rid=3.659
+51795 uia struct ChildAdded rid=3.659
+51798 uia struct ChildAdded rid=3.660
+51801 uia struct ChildAdded rid=3.660
+51803 uia struct ChildAdded rid=3.652
+51806 uia struct ChildAdded rid=3.652
+51808 uia struct ChildAdded rid=3.653
+51811 uia struct ChildAdded rid=3.653
+51814 uia struct ChildAdded rid=3.659
+51816 uia struct ChildAdded rid=3.659
+51818 uia struct ChildAdded rid=3.656
+51821 uia struct ChildAdded rid=3.656
+51824 uia struct ChildAdded rid=3.657
+51826 uia struct ChildAdded rid=3.657
+51830 uia struct ChildAdded rid=3.660
+51833 uia struct ChildAdded rid=3.660
+51836 uia struct ChildAdded rid=3.669
+51839 uia struct ChildAdded rid=3.669
+51842 uia struct ChildAdded rid=3.670
+51845 uia struct ChildAdded rid=3.670
+51848 uia struct ChildAdded rid=3.662
+51851 uia struct ChildAdded rid=3.662
+51853 uia struct ChildAdded rid=3.663
+51856 uia struct ChildAdded rid=3.663
+51859 uia struct ChildAdded rid=3.669
+51862 uia struct ChildAdded rid=3.669
+51864 uia struct ChildAdded rid=3.666
+51867 uia struct ChildAdded rid=3.666
+51870 uia struct ChildAdded rid=3.667
+51873 uia struct ChildAdded rid=3.667
+51875 uia struct ChildAdded rid=3.670
+51878 uia struct ChildAdded rid=3.670
+51881 uia struct ChildAdded rid=3.679
+51884 uia struct ChildAdded rid=3.679
+51887 uia struct ChildAdded rid=3.680
+51890 uia struct ChildAdded rid=3.680
+51893 uia struct ChildAdded rid=3.672
+51896 uia struct ChildAdded rid=3.672
+51899 uia struct ChildAdded rid=3.673
+51902 uia struct ChildAdded rid=3.673
+51904 uia struct ChildAdded rid=3.679
+51907 uia struct ChildAdded rid=3.679
+51910 uia struct ChildAdded rid=3.676
+51913 uia struct ChildAdded rid=3.676
+51916 uia struct ChildAdded rid=3.677
+51919 uia struct ChildAdded rid=3.677
+51921 uia struct ChildAdded rid=3.680
+51924 uia struct ChildAdded rid=3.680
+51927 uia struct ChildAdded rid=3.689
+51930 uia struct ChildAdded rid=3.689
+51933 uia struct ChildAdded rid=3.690
+51936 uia struct ChildAdded rid=3.690
+51939 uia struct ChildAdded rid=3.682
+51942 uia struct ChildAdded rid=3.682
+51944 uia struct ChildAdded rid=3.683
+51947 uia struct ChildAdded rid=3.683
+51950 uia struct ChildAdded rid=3.689
+51953 uia struct ChildAdded rid=3.689
+51956 uia struct ChildAdded rid=3.686
+51958 uia struct ChildAdded rid=3.686
+51961 uia struct ChildAdded rid=3.687
+51964 uia struct ChildAdded rid=3.687
+51966 uia struct ChildAdded rid=3.690
+51969 uia struct ChildAdded rid=3.690
+51971 uia struct ChildAdded rid=3.699
+51974 uia struct ChildAdded rid=3.699
+51977 uia struct ChildAdded rid=3.700
+51980 uia struct ChildAdded rid=3.700
+51983 uia struct ChildAdded rid=3.692
+51986 uia struct ChildAdded rid=3.692
+51989 uia struct ChildAdded rid=3.693
+51991 uia struct ChildAdded rid=3.693
+51994 uia struct ChildAdded rid=3.699
+51997 uia struct ChildAdded rid=3.699
+52000 uia struct ChildAdded rid=3.696
+52003 uia struct ChildAdded rid=3.696
+52006 uia struct ChildAdded rid=3.697
+52009 uia struct ChildAdded rid=3.697
+52012 uia struct ChildAdded rid=3.700
+52014 uia struct ChildAdded rid=3.700
+52017 uia struct ChildAdded rid=3.707
+52020 uia struct ChildAdded rid=3.707
+52023 uia struct ChildAdded rid=3.708
+52026 uia struct ChildAdded rid=3.708
+52028 uia struct ChildAdded rid=3.702
+52031 uia struct ChildAdded rid=3.702
+52034 uia struct ChildAdded rid=3.703
+52036 uia struct ChildAdded rid=3.703
+52039 uia struct ChildAdded rid=3.705
+52042 uia struct ChildAdded rid=3.705
+52045 uia struct ChildAdded rid=3.706
+52048 uia struct ChildAdded rid=3.706
+52051 uia struct ChildAdded rid=3.716
+52053 uia struct ChildAdded rid=3.716
+52056 uia struct ChildAdded rid=3.717
+52059 uia struct ChildAdded rid=3.717
+52061 uia struct ChildAdded rid=3.710
+52064 uia struct ChildAdded rid=3.710
+52067 uia struct ChildAdded rid=3.711
+52069 uia struct ChildAdded rid=3.711
+52073 uia struct ChildAdded rid=3.716
+52075 uia struct ChildAdded rid=3.716
+52078 uia struct ChildAdded rid=3.714
+52080 uia struct ChildAdded rid=3.714
+52082 uia struct ChildAdded rid=3.715
+52085 uia struct ChildAdded rid=3.715
+52088 uia struct ChildAdded rid=3.725
+52091 uia struct ChildAdded rid=3.725
+52094 uia struct ChildAdded rid=3.726
+52097 uia struct ChildAdded rid=3.726
+52100 uia struct ChildAdded rid=3.719
+52103 uia struct ChildAdded rid=3.719
+52105 uia struct ChildAdded rid=3.720
+52108 uia struct ChildAdded rid=3.720
+52111 uia struct ChildAdded rid=3.725
+52114 uia struct ChildAdded rid=3.725
+52116 uia struct ChildAdded rid=3.723
+52119 uia struct ChildAdded rid=3.723
+52122 uia struct ChildAdded rid=3.724
+52124 uia struct ChildAdded rid=3.724
+52126 uia struct ChildAdded rid=3.735
+52129 uia struct ChildAdded rid=3.735
+52131 uia struct ChildAdded rid=3.736
+52134 uia struct ChildAdded rid=3.736
+52137 uia struct ChildAdded rid=3.728
+52139 uia struct ChildAdded rid=3.728
+52142 uia struct ChildAdded rid=3.729
+52145 uia struct ChildAdded rid=3.729
+52147 uia struct ChildAdded rid=3.735
+52150 uia struct ChildAdded rid=3.735
+52152 uia struct ChildAdded rid=3.732
+52155 uia struct ChildAdded rid=3.732
+52158 uia struct ChildAdded rid=3.733
+52161 uia struct ChildAdded rid=3.733
+52163 uia struct ChildAdded rid=3.736
+52166 uia struct ChildAdded rid=3.736
+52169 uia struct ChildAdded rid=3.743
+52171 uia struct ChildAdded rid=3.743
+52174 uia struct ChildAdded rid=3.744
+52177 uia struct ChildAdded rid=3.744
+52179 uia struct ChildAdded rid=3.738
+52182 uia struct ChildAdded rid=3.738
+52184 uia struct ChildAdded rid=3.739
+52187 uia struct ChildAdded rid=3.739
+52190 uia struct ChildAdded rid=3.741
+52193 uia struct ChildAdded rid=3.741
+52267 uia struct ChildAdded rid=3.742
+52270 uia struct ChildAdded rid=3.742
+52273 uia struct ChildAdded rid=3.751
+52275 uia struct ChildAdded rid=3.751
+52278 uia struct ChildAdded rid=3.752
+52280 uia struct ChildAdded rid=3.752
+52282 uia struct ChildAdded rid=3.746
+52285 uia struct ChildAdded rid=3.746
+52287 uia struct ChildAdded rid=3.747
+52290 uia struct ChildAdded rid=3.747
+52292 uia struct ChildAdded rid=3.749
+52295 uia struct ChildAdded rid=3.749
+52298 uia struct ChildAdded rid=3.750
+52300 uia struct ChildAdded rid=3.750
+52303 uia struct ChildAdded rid=3.760
+52305 uia struct ChildAdded rid=3.760
+52308 uia struct ChildAdded rid=3.761
+52310 uia struct ChildAdded rid=3.761
+52312 uia struct ChildAdded rid=3.754
+52315 uia struct ChildAdded rid=3.754
+52318 uia struct ChildAdded rid=3.755
+52320 uia struct ChildAdded rid=3.755
+52323 uia struct ChildAdded rid=3.757
+52325 uia struct ChildAdded rid=3.757
+52327 uia struct ChildAdded rid=3.758
+52330 uia struct ChildAdded rid=3.758
+52333 uia struct ChildAdded rid=3.761
+52336 uia struct ChildAdded rid=3.761
+52338 uia struct ChildAdded rid=3.768
+52341 uia struct ChildAdded rid=3.768
+52344 uia struct ChildAdded rid=3.769
+52346 uia struct ChildAdded rid=3.769
+52349 uia struct ChildAdded rid=3.763
+52352 uia struct ChildAdded rid=3.763
+52354 uia struct ChildAdded rid=3.764
+52357 uia struct ChildAdded rid=3.764
+52360 uia struct ChildAdded rid=3.766
+52363 uia struct ChildAdded rid=3.766
+52365 uia struct ChildAdded rid=3.767
+52368 uia struct ChildAdded rid=3.767
+52371 uia struct ChildAdded rid=3.776
+52373 uia struct ChildAdded rid=3.776
+52376 uia struct ChildAdded rid=3.777
+52379 uia struct ChildAdded rid=3.777
+52381 uia struct ChildAdded rid=3.771
+52384 uia struct ChildAdded rid=3.771
+52387 uia struct ChildAdded rid=3.772
+52390 uia struct ChildAdded rid=3.772
+52393 uia struct ChildAdded rid=3.774
+52396 uia struct ChildAdded rid=3.774
+52399 uia struct ChildAdded rid=3.775
+52402 uia struct ChildAdded rid=3.775
+54547 win ev=0x8004 hwnd=0x1000C obj=-4 child=0
+54878 win ev=0x8003 hwnd=0x40674 obj=11057 child=0
+54878 win ev=0x8001 hwnd=0x40674 obj=11057 child=0
+54878 win ev=0x8003 hwnd=0x40674 obj=11058 child=0
+54878 win ev=0x8001 hwnd=0x40674 obj=11058 child=0
+54878 win ev=0x8003 hwnd=0x40674 obj=11059 child=0
+54878 win ev=0x8001 hwnd=0x40674 obj=11059 child=0
+54879 win ev=0x8003 hwnd=0x40674 obj=11060 child=0
+54879 win ev=0x8001 hwnd=0x40674 obj=11060 child=0
+54879 win ev=0x8003 hwnd=0x40674 obj=11061 child=0
+54879 win ev=0x8001 hwnd=0x40674 obj=11061 child=0
+54879 win ev=0x8003 hwnd=0x40674 obj=11062 child=0
+54879 win ev=0x8001 hwnd=0x40674 obj=11062 child=0
+54879 win ev=0x8003 hwnd=0x40674 obj=11063 child=0
+54879 win ev=0x8001 hwnd=0x40674 obj=11063 child=0
+54879 win ev=0x8004 hwnd=0x40674 obj=11064 child=0
+54880 win ev=0x8003 hwnd=0x40674 obj=11065 child=0
+54880 win ev=0x8001 hwnd=0x40674 obj=11065 child=0
+54880 win ev=0x8003 hwnd=0x40674 obj=11066 child=0
+54880 win ev=0x8001 hwnd=0x40674 obj=11066 child=0
+54880 win ev=0x8003 hwnd=0x40674 obj=11067 child=0
+54880 win ev=0x8001 hwnd=0x40674 obj=11067 child=0
+54880 win ev=0x8003 hwnd=0x40674 obj=11068 child=0
+54880 win ev=0x8001 hwnd=0x40674 obj=11068 child=0
+54880 win ev=0x8003 hwnd=0x40674 obj=11069 child=0
+54880 win ev=0x8001 hwnd=0x40674 obj=11069 child=0
+54881 win ev=0x8003 hwnd=0x40674 obj=11070 child=0
+54881 win ev=0x8001 hwnd=0x40674 obj=11070 child=0
+54881 win ev=0x8003 hwnd=0x40674 obj=11071 child=0
+54881 win ev=0x8001 hwnd=0x40674 obj=11071 child=0
+54881 win ev=0x8003 hwnd=0x40674 obj=11072 child=0
+54881 win ev=0x8001 hwnd=0x40674 obj=11072 child=0
+54881 win ev=0x8003 hwnd=0x40674 obj=11073 child=0
+54881 win ev=0x8001 hwnd=0x40674 obj=11073 child=0
+54881 win ev=0x8003 hwnd=0x40674 obj=11074 child=0
+54882 win ev=0x8001 hwnd=0x40674 obj=11074 child=0
+54882 win ev=0x8003 hwnd=0x40674 obj=11075 child=0
+54882 win ev=0x8001 hwnd=0x40674 obj=11075 child=0
+54882 win ev=0x8003 hwnd=0x40674 obj=11076 child=0
+54882 win ev=0x8001 hwnd=0x40674 obj=11076 child=0
+54882 win ev=0x8003 hwnd=0x40674 obj=11077 child=0
+54882 win ev=0x8001 hwnd=0x40674 obj=11077 child=0
+54882 win ev=0x8003 hwnd=0x40674 obj=11078 child=0
+54882 win ev=0x8001 hwnd=0x40674 obj=11078 child=0
+54882 win ev=0x8003 hwnd=0x40674 obj=11079 child=0
+54882 win ev=0x8001 hwnd=0x40674 obj=11079 child=0
+54882 win ev=0x8003 hwnd=0x40674 obj=11080 child=0
+54883 win ev=0x8001 hwnd=0x40674 obj=11080 child=0
+54883 win ev=0x8003 hwnd=0x40674 obj=11081 child=0
+54883 win ev=0x8001 hwnd=0x40674 obj=11081 child=0
+54883 win ev=0x8003 hwnd=0x40674 obj=11082 child=0
+54883 win ev=0x8001 hwnd=0x40674 obj=11082 child=0
+54883 win ev=0x8003 hwnd=0x40674 obj=11083 child=0
+54883 win ev=0x8001 hwnd=0x40674 obj=11083 child=0
+54883 win ev=0x8003 hwnd=0x40674 obj=11084 child=0
+54883 win ev=0x8001 hwnd=0x40674 obj=11084 child=0
+54883 win ev=0x8003 hwnd=0x40674 obj=11085 child=0
+54884 win ev=0x8001 hwnd=0x40674 obj=11085 child=0
+54884 win ev=0x8003 hwnd=0x40674 obj=11086 child=0
+54884 win ev=0x8001 hwnd=0x40674 obj=11086 child=0
+54884 win ev=0x8003 hwnd=0x40674 obj=11087 child=0
+54884 win ev=0x8001 hwnd=0x40674 obj=11087 child=0
+54884 win ev=0x8003 hwnd=0x40674 obj=11088 child=0
+54884 win ev=0x8001 hwnd=0x40674 obj=11088 child=0
+54884 win ev=0x8003 hwnd=0x40674 obj=11089 child=0
+54884 win ev=0x8001 hwnd=0x40674 obj=11089 child=0
+54884 win ev=0x8003 hwnd=0x40674 obj=11090 child=0
+54885 win ev=0x8001 hwnd=0x40674 obj=11090 child=0
+54885 win ev=0x8003 hwnd=0x40674 obj=11091 child=0
+54885 win ev=0x8001 hwnd=0x40674 obj=11091 child=0
+54885 win ev=0x8003 hwnd=0x40674 obj=11092 child=0
+54885 win ev=0x8001 hwnd=0x40674 obj=11092 child=0
+54885 win ev=0x8003 hwnd=0x40674 obj=11093 child=0
+54885 win ev=0x8001 hwnd=0x40674 obj=11093 child=0
+54885 win ev=0x8003 hwnd=0x40674 obj=11094 child=0
+54885 win ev=0x8001 hwnd=0x40674 obj=11094 child=0
+54885 win ev=0x8003 hwnd=0x40674 obj=11095 child=0
+54885 win ev=0x8001 hwnd=0x40674 obj=11095 child=0
+54885 win ev=0x8003 hwnd=0x40674 obj=11096 child=0
+54885 win ev=0x8001 hwnd=0x40674 obj=11096 child=0
+54886 win ev=0x8003 hwnd=0x40674 obj=11097 child=0
+54886 win ev=0x8001 hwnd=0x40674 obj=11097 child=0
+54886 win ev=0x8003 hwnd=0x40674 obj=11098 child=0
+54886 win ev=0x8001 hwnd=0x40674 obj=11098 child=0
+54886 win ev=0x8003 hwnd=0x40674 obj=11099 child=0
+54886 win ev=0x8001 hwnd=0x40674 obj=11099 child=0
+54886 win ev=0x8003 hwnd=0x40674 obj=11100 child=0
+54886 win ev=0x8001 hwnd=0x40674 obj=11100 child=0
+54886 win ev=0x8003 hwnd=0x40674 obj=11101 child=0
+54886 win ev=0x8001 hwnd=0x40674 obj=11101 child=0
+54886 win ev=0x8003 hwnd=0x40674 obj=11102 child=0
+54886 win ev=0x8001 hwnd=0x40674 obj=11102 child=0
+54887 win ev=0x8003 hwnd=0x40674 obj=11103 child=0
+54887 win ev=0x8001 hwnd=0x40674 obj=11103 child=0
+54887 win ev=0x8003 hwnd=0x40674 obj=11104 child=0
+54887 win ev=0x8001 hwnd=0x40674 obj=11104 child=0
+54887 win ev=0x8003 hwnd=0x40674 obj=11105 child=0
+54887 win ev=0x8001 hwnd=0x40674 obj=11105 child=0
+54887 win ev=0x8003 hwnd=0x40674 obj=11106 child=0
+54887 win ev=0x8001 hwnd=0x40674 obj=11106 child=0
+54887 win ev=0x8003 hwnd=0x40674 obj=11107 child=0
+54887 win ev=0x8001 hwnd=0x40674 obj=11107 child=0
+54888 win ev=0x8003 hwnd=0x40674 obj=11108 child=0
+54888 win ev=0x8001 hwnd=0x40674 obj=11108 child=0
+54888 win ev=0x8003 hwnd=0x40674 obj=11109 child=0
+54888 win ev=0x8001 hwnd=0x40674 obj=11109 child=0
+54888 win ev=0x8003 hwnd=0x40674 obj=11110 child=0
+54888 win ev=0x8001 hwnd=0x40674 obj=11110 child=0
+54888 win ev=0x8003 hwnd=0x40674 obj=11111 child=0
+54888 win ev=0x8001 hwnd=0x40674 obj=11111 child=0
+54888 win ev=0x8003 hwnd=0x40674 obj=11112 child=0
+54889 win ev=0x8001 hwnd=0x40674 obj=11112 child=0
+54889 win ev=0x8003 hwnd=0x40674 obj=11113 child=0
+54889 win ev=0x8001 hwnd=0x40674 obj=11113 child=0
+54889 win ev=0x8003 hwnd=0x40674 obj=11114 child=0
+54889 win ev=0x8001 hwnd=0x40674 obj=11114 child=0
+54889 win ev=0x8003 hwnd=0x40674 obj=11115 child=0
+54889 win ev=0x8001 hwnd=0x40674 obj=11115 child=0
+54889 win ev=0x8003 hwnd=0x40674 obj=11116 child=0
+54889 win ev=0x8001 hwnd=0x40674 obj=11116 child=0
+54890 win ev=0x8003 hwnd=0x40674 obj=11117 child=0
+54890 win ev=0x8001 hwnd=0x40674 obj=11117 child=0
+54890 win ev=0x8003 hwnd=0x40674 obj=11118 child=0
+54890 win ev=0x8001 hwnd=0x40674 obj=11118 child=0
+54890 win ev=0x8003 hwnd=0x40674 obj=11119 child=0
+54890 win ev=0x8001 hwnd=0x40674 obj=11119 child=0
+54890 win ev=0x8003 hwnd=0x40674 obj=11120 child=0
+54890 win ev=0x8001 hwnd=0x40674 obj=11120 child=0
+54890 win ev=0x8003 hwnd=0x40674 obj=11121 child=0
+54890 win ev=0x8001 hwnd=0x40674 obj=11121 child=0
+54890 win ev=0x8003 hwnd=0x40674 obj=11122 child=0
+54891 win ev=0x8001 hwnd=0x40674 obj=11122 child=0
+54891 win ev=0x8003 hwnd=0x40674 obj=11123 child=0
+54891 win ev=0x8001 hwnd=0x40674 obj=11123 child=0
+54891 win ev=0x8003 hwnd=0x40674 obj=11124 child=0
+54891 win ev=0x8001 hwnd=0x40674 obj=11124 child=0
+54891 win ev=0x8003 hwnd=0x40674 obj=11125 child=0
+54891 win ev=0x8001 hwnd=0x40674 obj=11125 child=0
+54891 win ev=0x8003 hwnd=0x40674 obj=11126 child=0
+54891 win ev=0x8001 hwnd=0x40674 obj=11126 child=0
+54891 win ev=0x8003 hwnd=0x40674 obj=11127 child=0
+54892 win ev=0x8001 hwnd=0x40674 obj=11127 child=0
+54892 win ev=0x8003 hwnd=0x40674 obj=11128 child=0
+54892 win ev=0x8001 hwnd=0x40674 obj=11128 child=0
+54892 win ev=0x8003 hwnd=0x40674 obj=11129 child=0
+54892 win ev=0x8001 hwnd=0x40674 obj=11129 child=0
+54892 win ev=0x8003 hwnd=0x40674 obj=11130 child=0
+54892 win ev=0x8001 hwnd=0x40674 obj=11130 child=0
+54892 win ev=0x8003 hwnd=0x40674 obj=11131 child=0
+54892 win ev=0x8001 hwnd=0x40674 obj=11131 child=0
+54892 win ev=0x8003 hwnd=0x40674 obj=11132 child=0
+54892 win ev=0x8001 hwnd=0x40674 obj=11132 child=0
+54893 win ev=0x8003 hwnd=0x40674 obj=11133 child=0
+54893 win ev=0x8001 hwnd=0x40674 obj=11133 child=0
+54893 win ev=0x8003 hwnd=0x40674 obj=11134 child=0
+54893 win ev=0x8001 hwnd=0x40674 obj=11134 child=0
+54893 win ev=0x8003 hwnd=0x40674 obj=11135 child=0
+54893 win ev=0x8001 hwnd=0x40674 obj=11135 child=0
+54893 win ev=0x8003 hwnd=0x40674 obj=11136 child=0
+54893 win ev=0x8001 hwnd=0x40674 obj=11136 child=0
+54893 win ev=0x8003 hwnd=0x40674 obj=11137 child=0
+54894 win ev=0x8001 hwnd=0x40674 obj=11137 child=0
+54894 win ev=0x8003 hwnd=0x40674 obj=11138 child=0
+54894 win ev=0x8001 hwnd=0x40674 obj=11138 child=0
+54894 win ev=0x8003 hwnd=0x40674 obj=11139 child=0
+54894 win ev=0x8001 hwnd=0x40674 obj=11139 child=0
+54894 win ev=0x8003 hwnd=0x40674 obj=11140 child=0
+54894 win ev=0x8001 hwnd=0x40674 obj=11140 child=0
+54894 win ev=0x8003 hwnd=0x40674 obj=11141 child=0
+54894 win ev=0x8001 hwnd=0x40674 obj=11141 child=0
+54894 win ev=0x8003 hwnd=0x40674 obj=11142 child=0
+54894 win ev=0x8001 hwnd=0x40674 obj=11142 child=0
+54895 win ev=0x8003 hwnd=0x40674 obj=11143 child=0
+54895 win ev=0x8001 hwnd=0x40674 obj=11143 child=0
+54895 win ev=0x8003 hwnd=0x40674 obj=11144 child=0
+54895 win ev=0x8001 hwnd=0x40674 obj=11144 child=0
+54895 win ev=0x8003 hwnd=0x40674 obj=11145 child=0
+54895 win ev=0x8001 hwnd=0x40674 obj=11145 child=0
+54895 win ev=0x8003 hwnd=0x40674 obj=11146 child=0
+54895 win ev=0x8001 hwnd=0x40674 obj=11146 child=0
+54896 win ev=0x8003 hwnd=0x40674 obj=11147 child=0
+54896 win ev=0x8001 hwnd=0x40674 obj=11147 child=0
+54896 win ev=0x8003 hwnd=0x40674 obj=11148 child=0
+54896 win ev=0x8001 hwnd=0x40674 obj=11148 child=0
+54896 win ev=0x8003 hwnd=0x40674 obj=11149 child=0
+54896 win ev=0x8001 hwnd=0x40674 obj=11149 child=0
+54896 win ev=0x8003 hwnd=0x40674 obj=11150 child=0
+54896 win ev=0x8001 hwnd=0x40674 obj=11150 child=0
+54896 win ev=0x8003 hwnd=0x40674 obj=11151 child=0
+54896 win ev=0x8001 hwnd=0x40674 obj=11151 child=0
+54896 win ev=0x8003 hwnd=0x40674 obj=11152 child=0
+54896 win ev=0x8001 hwnd=0x40674 obj=11152 child=0
+54897 win ev=0x8003 hwnd=0x40674 obj=11153 child=0
+54897 win ev=0x8001 hwnd=0x40674 obj=11153 child=0
+54897 win ev=0x8003 hwnd=0x40674 obj=11154 child=0
+54897 win ev=0x8001 hwnd=0x40674 obj=11154 child=0
+54897 win ev=0x8003 hwnd=0x40674 obj=11155 child=0
+54897 win ev=0x8001 hwnd=0x40674 obj=11155 child=0
+54897 win ev=0x8003 hwnd=0x40674 obj=11156 child=0
+54898 win ev=0x8001 hwnd=0x40674 obj=11156 child=0
+54898 win ev=0x8003 hwnd=0x40674 obj=11157 child=0
+54898 win ev=0x8001 hwnd=0x40674 obj=11157 child=0
+54898 win ev=0x8003 hwnd=0x40674 obj=11158 child=0
+54898 win ev=0x8001 hwnd=0x40674 obj=11158 child=0
+54898 win ev=0x8003 hwnd=0x40674 obj=11159 child=0
+54898 win ev=0x8001 hwnd=0x40674 obj=11159 child=0
+54898 win ev=0x8003 hwnd=0x40674 obj=11160 child=0
+54898 win ev=0x8001 hwnd=0x40674 obj=11160 child=0
+54898 win ev=0x8003 hwnd=0x40674 obj=11161 child=0
+54898 win ev=0x8001 hwnd=0x40674 obj=11161 child=0
+54899 win ev=0x8003 hwnd=0x40674 obj=11162 child=0
+54899 win ev=0x8001 hwnd=0x40674 obj=11162 child=0
+54899 win ev=0x8003 hwnd=0x40674 obj=11163 child=0
+54899 win ev=0x8001 hwnd=0x40674 obj=11163 child=0
+54899 win ev=0x8003 hwnd=0x40674 obj=11164 child=0
+54899 win ev=0x8001 hwnd=0x40674 obj=11164 child=0
+54899 win ev=0x8003 hwnd=0x40674 obj=11165 child=0
+54899 win ev=0x8001 hwnd=0x40674 obj=11165 child=0
+54899 win ev=0x8003 hwnd=0x40674 obj=11166 child=0
+54899 win ev=0x8001 hwnd=0x40674 obj=11166 child=0
+54899 win ev=0x8003 hwnd=0x40674 obj=11167 child=0
+54900 win ev=0x8001 hwnd=0x40674 obj=11167 child=0
+54900 win ev=0x8003 hwnd=0x40674 obj=11168 child=0
+54900 win ev=0x8001 hwnd=0x40674 obj=11168 child=0
+54900 win ev=0x8003 hwnd=0x40674 obj=11169 child=0
+54900 win ev=0x8001 hwnd=0x40674 obj=11169 child=0
+54900 win ev=0x8003 hwnd=0x40674 obj=11170 child=0
+54900 win ev=0x8001 hwnd=0x40674 obj=11170 child=0
+54900 win ev=0x8003 hwnd=0x40674 obj=11171 child=0
+54900 win ev=0x8001 hwnd=0x40674 obj=11171 child=0
+54900 win ev=0x8003 hwnd=0x40674 obj=11172 child=0
+54900 win ev=0x8001 hwnd=0x40674 obj=11172 child=0
+54901 win ev=0x8003 hwnd=0x40674 obj=11173 child=0
+54901 win ev=0x8001 hwnd=0x40674 obj=11173 child=0
+54901 win ev=0x8003 hwnd=0x40674 obj=11174 child=0
+54901 win ev=0x8001 hwnd=0x40674 obj=11174 child=0
+54901 win ev=0x8003 hwnd=0x40674 obj=11175 child=0
+54901 win ev=0x8001 hwnd=0x40674 obj=11175 child=0
+54901 win ev=0x8003 hwnd=0x40674 obj=11176 child=0
+54901 win ev=0x8001 hwnd=0x40674 obj=11176 child=0
+54901 win ev=0x8003 hwnd=0x40674 obj=11177 child=0
+54901 win ev=0x8001 hwnd=0x40674 obj=11177 child=0
+54902 win ev=0x8003 hwnd=0x40674 obj=11178 child=0
+54902 win ev=0x8001 hwnd=0x40674 obj=11178 child=0
+54902 win ev=0x8003 hwnd=0x40674 obj=11179 child=0
+54902 win ev=0x8001 hwnd=0x40674 obj=11179 child=0
+54902 win ev=0x8003 hwnd=0x40674 obj=11180 child=0
+54902 win ev=0x8001 hwnd=0x40674 obj=11180 child=0
+54902 win ev=0x8003 hwnd=0x40674 obj=11181 child=0
+54902 win ev=0x8001 hwnd=0x40674 obj=11181 child=0
+54902 win ev=0x8003 hwnd=0x40674 obj=11182 child=0
+54902 win ev=0x8001 hwnd=0x40674 obj=11182 child=0
+54903 win ev=0x8003 hwnd=0x40674 obj=11183 child=0
+54903 win ev=0x8001 hwnd=0x40674 obj=11183 child=0
+54903 win ev=0x8003 hwnd=0x40674 obj=11184 child=0
+54903 win ev=0x8001 hwnd=0x40674 obj=11184 child=0
+54903 win ev=0x8003 hwnd=0x40674 obj=11185 child=0
+54903 win ev=0x8001 hwnd=0x40674 obj=11185 child=0
+54903 win ev=0x8003 hwnd=0x40674 obj=11186 child=0
+54903 win ev=0x8001 hwnd=0x40674 obj=11186 child=0
+54903 win ev=0x8003 hwnd=0x40674 obj=11187 child=0
+54903 win ev=0x8001 hwnd=0x40674 obj=11187 child=0
+54904 win ev=0x8003 hwnd=0x40674 obj=11188 child=0
+54904 win ev=0x8001 hwnd=0x40674 obj=11188 child=0
+54904 win ev=0x8003 hwnd=0x40674 obj=11189 child=0
+54904 win ev=0x8001 hwnd=0x40674 obj=11189 child=0
+54904 win ev=0x8003 hwnd=0x40674 obj=11190 child=0
+54904 win ev=0x8001 hwnd=0x40674 obj=11190 child=0
+54904 win ev=0x8003 hwnd=0x40674 obj=11191 child=0
+54904 win ev=0x8001 hwnd=0x40674 obj=11191 child=0
+54905 win ev=0x8003 hwnd=0x40674 obj=11192 child=0
+54905 win ev=0x8001 hwnd=0x40674 obj=11192 child=0
+54905 win ev=0x8003 hwnd=0x40674 obj=11193 child=0
+54905 win ev=0x8001 hwnd=0x40674 obj=11193 child=0
+54905 win ev=0x8003 hwnd=0x40674 obj=11194 child=0
+54905 win ev=0x8001 hwnd=0x40674 obj=11194 child=0
+54905 win ev=0x8003 hwnd=0x40674 obj=11195 child=0
+54905 win ev=0x8001 hwnd=0x40674 obj=11195 child=0
+54905 win ev=0x8003 hwnd=0x40674 obj=11196 child=0
+54905 win ev=0x8001 hwnd=0x40674 obj=11196 child=0
+54906 win ev=0x8003 hwnd=0x40674 obj=11197 child=0
+54906 win ev=0x8001 hwnd=0x40674 obj=11197 child=0
+54906 win ev=0x8003 hwnd=0x40674 obj=11198 child=0
+54906 win ev=0x8001 hwnd=0x40674 obj=11198 child=0
+54906 win ev=0x8003 hwnd=0x40674 obj=11199 child=0
+54906 win ev=0x8001 hwnd=0x40674 obj=11199 child=0
+54906 win ev=0x8003 hwnd=0x40674 obj=11200 child=0
+54906 win ev=0x8001 hwnd=0x40674 obj=11200 child=0
+54906 win ev=0x8003 hwnd=0x40674 obj=11201 child=0
+54906 win ev=0x8001 hwnd=0x40674 obj=11201 child=0
+54907 win ev=0x8003 hwnd=0x40674 obj=11202 child=0
+54907 win ev=0x8001 hwnd=0x40674 obj=11202 child=0
+54907 win ev=0x8003 hwnd=0x40674 obj=11203 child=0
+54907 win ev=0x8001 hwnd=0x40674 obj=11203 child=0
+54907 win ev=0x8003 hwnd=0x40674 obj=11204 child=0
+54907 win ev=0x8001 hwnd=0x40674 obj=11204 child=0
+54907 win ev=0x8003 hwnd=0x40674 obj=11205 child=0
+54907 win ev=0x8001 hwnd=0x40674 obj=11205 child=0
+54907 win ev=0x8003 hwnd=0x40674 obj=11206 child=0
+54907 win ev=0x8001 hwnd=0x40674 obj=11206 child=0
+54908 win ev=0x8003 hwnd=0x40674 obj=11207 child=0
+54908 win ev=0x8001 hwnd=0x40674 obj=11207 child=0
+54908 win ev=0x8003 hwnd=0x40674 obj=11208 child=0
+54908 win ev=0x8001 hwnd=0x40674 obj=11208 child=0
+54908 win ev=0x8003 hwnd=0x40674 obj=11209 child=0
+54908 win ev=0x8001 hwnd=0x40674 obj=11209 child=0
+54908 win ev=0x8003 hwnd=0x40674 obj=11210 child=0
+54908 win ev=0x8001 hwnd=0x40674 obj=11210 child=0
+54908 win ev=0x8003 hwnd=0x40674 obj=11211 child=0
+54909 win ev=0x8001 hwnd=0x40674 obj=11211 child=0
+54909 win ev=0x8003 hwnd=0x40674 obj=11212 child=0
+54909 win ev=0x8001 hwnd=0x40674 obj=11212 child=0
+54909 win ev=0x8003 hwnd=0x40674 obj=11213 child=0
+54909 win ev=0x8001 hwnd=0x40674 obj=11213 child=0
+54909 win ev=0x8003 hwnd=0x40674 obj=11214 child=0
+54909 win ev=0x8001 hwnd=0x40674 obj=11214 child=0
+54909 win ev=0x8003 hwnd=0x40674 obj=11215 child=0
+54909 win ev=0x8001 hwnd=0x40674 obj=11215 child=0
+54910 win ev=0x8003 hwnd=0x40674 obj=11216 child=0
+54910 win ev=0x8001 hwnd=0x40674 obj=11216 child=0
+54910 win ev=0x8003 hwnd=0x40674 obj=11217 child=0
+54910 win ev=0x8001 hwnd=0x40674 obj=11217 child=0
+54910 win ev=0x8003 hwnd=0x40674 obj=11218 child=0
+54910 win ev=0x8001 hwnd=0x40674 obj=11218 child=0
+54910 win ev=0x8003 hwnd=0x40674 obj=11219 child=0
+54910 win ev=0x8001 hwnd=0x40674 obj=11219 child=0
+54910 win ev=0x8003 hwnd=0x40674 obj=11220 child=0
+54910 win ev=0x8001 hwnd=0x40674 obj=11220 child=0
+55344 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.487 new=True
+55344 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.486 new=True
+55344 uia struct ChildRemoved rid=487
+55344 uia struct ChildRemoved rid=488
+55344 uia struct ChildRemoved rid=489
+55344 uia struct ChildRemoved rid=491
+55344 uia struct ChildRemoved rid=480
+55344 uia struct ChildRemoved rid=486
+55344 uia struct ChildRemoved rid=490
+55344 uia struct ChildrenBulkRemoved rid=
+55344 uia struct ChildRemoved rid=493
+55344 uia struct ChildRemoved rid=494
+55344 uia struct ChildRemoved rid=495
+55344 uia struct ChildRemoved rid=497
+55344 uia struct ChildRemoved rid=498
+55344 uia struct ChildRemoved rid=499
+55344 uia struct ChildRemoved rid=501
+55344 uia struct ChildRemoved rid=502
+55344 uia struct ChildRemoved rid=503
+55344 uia struct ChildRemoved rid=505
+55344 uia struct ChildRemoved rid=506
+55344 uia struct ChildRemoved rid=507
+55344 uia struct ChildRemoved rid=509
+55344 uia struct ChildRemoved rid=510
+55344 uia struct ChildRemoved rid=511
+55344 uia struct ChildRemoved rid=513
+55344 uia struct ChildRemoved rid=514
+55344 uia struct ChildRemoved rid=515
+55344 uia struct ChildRemoved rid=517
+55344 uia struct ChildRemoved rid=518
+55344 uia struct ChildRemoved rid=520
+55344 uia struct ChildRemoved rid=521
+55344 uia struct ChildRemoved rid=523
+55344 uia struct ChildRemoved rid=524
+55344 uia struct ChildRemoved rid=526
+55344 uia struct ChildRemoved rid=527
+55344 uia struct ChildRemoved rid=528
+55344 uia struct ChildRemoved rid=530
+55344 uia struct ChildRemoved rid=531
+55344 uia struct ChildRemoved rid=533
+55344 uia struct ChildRemoved rid=534
+55344 uia struct ChildRemoved rid=536
+55344 uia struct ChildRemoved rid=537
+55344 uia struct ChildRemoved rid=538
+55344 uia struct ChildRemoved rid=561
+55344 uia struct ChildRemoved rid=562
+55344 uia struct ChildRemoved rid=564
+55344 uia struct ChildRemoved rid=565
+55344 uia struct ChildRemoved rid=566
+55344 uia struct ChildRemoved rid=570
+55344 uia struct ChildRemoved rid=571
+55344 uia struct ChildRemoved rid=572
+55344 uia struct ChildRemoved rid=574
+55344 uia struct ChildRemoved rid=575
+55344 uia struct ChildRemoved rid=576
+55344 uia struct ChildRemoved rid=580
+55344 uia struct ChildRemoved rid=581
+55344 uia struct ChildRemoved rid=582
+55344 uia struct ChildRemoved rid=584
+55344 uia struct ChildRemoved rid=585
+55344 uia struct ChildRemoved rid=589
+55344 uia struct ChildRemoved rid=590
+55344 uia struct ChildRemoved rid=592
+55344 uia struct ChildRemoved rid=593
+55344 uia struct ChildRemoved rid=597
+55344 uia struct ChildRemoved rid=598
+55344 uia struct ChildRemoved rid=600
+55344 uia struct ChildRemoved rid=601
+55344 uia struct ChildRemoved rid=605
+55344 uia struct ChildRemoved rid=606
+55344 uia struct ChildRemoved rid=607
+55344 uia struct ChildRemoved rid=609
+55344 uia struct ChildRemoved rid=610
+55344 uia struct ChildRemoved rid=611
+55344 uia struct ChildRemoved rid=615
+55344 uia struct ChildRemoved rid=616
+55344 uia struct ChildRemoved rid=618
+55344 uia struct ChildRemoved rid=619
+55344 uia struct ChildRemoved rid=623
+55344 uia struct ChildRemoved rid=624
+55344 uia struct ChildRemoved rid=626
+55344 uia struct ChildRemoved rid=627
+55344 uia struct ChildRemoved rid=628
+55344 uia struct ChildRemoved rid=632
+55344 uia struct ChildRemoved rid=633
+55344 uia struct ChildRemoved rid=634
+55344 uia struct ChildRemoved rid=636
+55344 uia struct ChildRemoved rid=637
+55344 uia struct ChildRemoved rid=638
+55344 uia struct ChildRemoved rid=642
+55344 uia struct ChildRemoved rid=643
+55344 uia struct ChildRemoved rid=644
+55344 uia struct ChildRemoved rid=646
+55344 uia struct ChildRemoved rid=647
+55344 uia struct ChildRemoved rid=648
+55344 uia struct ChildRemoved rid=652
+55344 uia struct ChildRemoved rid=653
+55344 uia struct ChildRemoved rid=654
+55344 uia struct ChildRemoved rid=656
+55344 uia struct ChildRemoved rid=657
+55344 uia struct ChildRemoved rid=658
+55344 uia struct ChildRemoved rid=662
+55344 uia struct ChildRemoved rid=663
+55344 uia struct ChildRemoved rid=664
+55344 uia struct ChildRemoved rid=666
+55344 uia struct ChildRemoved rid=667
+55344 uia struct ChildRemoved rid=668
+55344 uia struct ChildRemoved rid=672
+55344 uia struct ChildRemoved rid=673
+55344 uia struct ChildRemoved rid=674
+55344 uia struct ChildRemoved rid=676
+55344 uia struct ChildRemoved rid=677
+55344 uia struct ChildRemoved rid=678
+55344 uia struct ChildRemoved rid=682
+55344 uia struct ChildRemoved rid=683
+55344 uia struct ChildRemoved rid=684
+55344 uia struct ChildRemoved rid=686
+55344 uia struct ChildRemoved rid=687
+55344 uia struct ChildRemoved rid=688
+55344 uia struct ChildRemoved rid=692
+55344 uia struct ChildRemoved rid=693
+55344 uia struct ChildRemoved rid=694
+55344 uia struct ChildRemoved rid=696
+55344 uia struct ChildRemoved rid=697
+55344 uia struct ChildRemoved rid=698
+55344 uia struct ChildRemoved rid=702
+55344 uia struct ChildRemoved rid=703
+55344 uia struct ChildRemoved rid=705
+55344 uia struct ChildRemoved rid=706
+55344 uia struct ChildRemoved rid=710
+55344 uia struct ChildRemoved rid=711
+55344 uia struct ChildRemoved rid=712
+55344 uia struct ChildRemoved rid=714
+55344 uia struct ChildRemoved rid=715
+55344 uia struct ChildRemoved rid=719
+55344 uia struct ChildRemoved rid=720
+55344 uia struct ChildRemoved rid=721
+55344 uia struct ChildRemoved rid=723
+55344 uia struct ChildRemoved rid=724
+55344 uia struct ChildRemoved rid=728
+55344 uia struct ChildRemoved rid=729
+55344 uia struct ChildRemoved rid=730
+55344 uia struct ChildRemoved rid=732
+55344 uia struct ChildRemoved rid=733
+55344 uia struct ChildRemoved rid=734
+55344 uia struct ChildRemoved rid=738
+55344 uia struct ChildRemoved rid=739
+55344 uia struct ChildRemoved rid=741
+55344 uia struct ChildRemoved rid=742
+55344 uia struct ChildRemoved rid=746
+55344 uia struct ChildRemoved rid=747
+55344 uia struct ChildRemoved rid=749
+55344 uia struct ChildRemoved rid=750
+55344 uia struct ChildRemoved rid=754
+55344 uia struct ChildRemoved rid=755
+55344 uia struct ChildRemoved rid=757
+55344 uia struct ChildRemoved rid=758
+55344 uia struct ChildRemoved rid=759
+55344 uia struct ChildRemoved rid=763
+55344 uia struct ChildRemoved rid=764
+55344 uia struct ChildRemoved rid=766
+55344 uia struct ChildRemoved rid=767
+55344 uia struct ChildRemoved rid=771
+55344 uia struct ChildRemoved rid=772
+55344 uia struct ChildRemoved rid=774
+55344 uia struct ChildRemoved rid=775
+59344 pane n=4 42.263796.4.52:p1@4503,309,574,286 42.263796.4.61:p4@4503,599,574,285 42.263796.4.70:p2@5081,309,574,286 42.263796.4.79:p3@5081,599,574,285
+59299 win ev=0x800B hwnd=0x50670 obj=0 child=0
+59300 win ev=0x800B hwnd=0x21093C obj=0 child=0
+59302 win ev=0x800B hwnd=0x4066C obj=0 child=0
+59316 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.480 new=True
+59317 uia prop AutomationElementIdentifiers.BoundingRectangleProperty rid=42.2165052 new=4503,269,1152,615
+59317 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.480 new=True
+59317 uia prop AutomationElementIdentifiers.BoundingRectangleProperty rid=42.2165052 new=4495,268,1168,624
+59317 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.546 new=True
+59317 uia prop AutomationElementIdentifiers.BoundingRectangleProperty rid=42.263788 new=4822,269,833,40
+59327 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+59334 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+59338 win ev=0x8000 hwnd=0x40674 obj=11239 child=0
+59338 win ev=0x8002 hwnd=0x40674 obj=11239 child=0
+59341 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+59341 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.47 new=False
+59342 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796.4.48 new=True
+59344 uia struct ChildAdded rid=
+59354 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=False
+59356 uia prop AutomationElementIdentifiers.IsOffscreenProperty rid=42.263796 new=True
+59359 uia struct ChildAdded rid=3.51
+59361 uia struct ChildAdded rid=3.51
+150128 end

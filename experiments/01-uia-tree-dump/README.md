@@ -3,7 +3,7 @@
 [03 문서 7.1 항목 1](../../docs/03-nyang-terminal-plan-v2-revisions.md#항목-1-uia-트리-덤프)의 실험 기록입니다. Accessibility Insights 대신 PowerShell 스크립트로 UIA 트리를 읽었습니다.
 
 - **합격 기준 (제안값):** `TermControl` 4개, 사각형 오차 ±2px, 포커스 창 정확히 출력
-- **판정 (2026-12-02):** 100% 배율에서 합격. 150% 배율의 픽셀 대조는 남음(아래 "남은 확인")
+- **판정 (2026-12-02):** 합격. 100% 배율 0px, 150% 배율 최대 1px(150%는 [항목 2](../02-dpi/README.md)에서 대조)
 
 ## 환경
 
@@ -55,7 +55,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File verify-edges.ps1 -Json d.jso
 | 배율 | `TermControl` 수 | 결과 |
 | --- | --- | --- |
 | 100% (DISPLAY2) | 4 | 16개 변 모두 오차 **0px**. 사각형 안쪽 첫 픽셀이 각 구성표 배경색(`0C0C0C`·`FAFAFA`·`002B36`·`FFFFFF`)과 일치 |
-| 150% (DISPLAY1) | 4 | 픽셀 대조 못 함(아래 "주의할 점" 2). 기하는 일관됨: 네 창 모두 862×429, 창 사이 간격 6px, 창 테두리와의 간격 2px |
+| 150% (DISPLAY1) | 4 | 처음에는 픽셀 대조 못 함(아래 "주의할 점" 2). 기하는 일관됨: 네 창 모두 862×429, 창 사이 간격 6px, 창 테두리와의 간격 2px. 이후 항목 2에서 대조해 최대 1px |
 
 ### 포커스
 
@@ -87,5 +87,5 @@ powershell -NoProfile -ExecutionPolicy Bypass -File verify-edges.ps1 -Json d.jso
 
 ## 남은 확인
 
-- [ ] **150% 배율 픽셀 대조:** 테스트 창을 DISPLAY1로 옮겨 `dump.ps1` → `verify-edges.ps1`. 항목 2(DPI)와 함께 합니다.
+- [x] **150% 배율 픽셀 대조:** 항목 2에서 함께 했습니다. 144dpi 2회 모두 최대 오차 1px([항목 2 결과](../02-dpi/README.md#결과)).
 - [x] **포커스 반복 확인:** `watch-focus.ps1 -Seconds 20`을 실행하고 테스트 창의 네 창을 차례로 클릭해, 출력된 `name`이 클릭한 창과 맞는지 봅니다. (2026-12-02 확인, 위 "포커스" 참고)

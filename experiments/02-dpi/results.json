@@ -1,0 +1,68 @@
+﻿[
+    {
+        "AtSec":  1.1,
+        "Dpi":  96,
+        "State":  "dpi=96 frame=4502,268,1154,617",
+        "WorstPx":  0,
+        "NonZeroEdges":  [
+
+                         ]
+    },
+    {
+        "AtSec":  3.7,
+        "Dpi":  144,
+        "State":  "dpi=144 frame=309,300,1734,927",
+        "WorstPx":  1,
+        "NonZeroEdges":  [
+                             "  right  offset=-1   2E2E2E 2E2E2E 0C0C0C | 0C0C0C 0C0C0C 0C0C0C",
+                             "  right  offset=-1   0078D4 0078D4 FFFFFF | FFFFFF FFFFFF FFFFFF",
+                             "  left   offset=1    232323 2E2E2E 2E2E2E | 898989 FAFAFA FAFAFA",
+                             "  left   offset=1    17354C 2E2E2E 2E2E2E | 0C2127 002B36 002B36"
+                         ]
+    },
+    {
+        "AtSec":  6.3,
+        "Dpi":  96,
+        "State":  "dpi=96 frame=4307,250,1154,617",
+        "WorstPx":  0,
+        "NonZeroEdges":  [
+
+                         ]
+    },
+    {
+        "AtSec":  8.9,
+        "Dpi":  144,
+        "State":  "dpi=144 frame=809,600,1734,927",
+        "WorstPx":  1,
+        "NonZeroEdges":  [
+                             "  right  offset=-1   2E2E2E 2E2E2E 0C0C0C | 0C0C0C 0C0C0C 0C0C0C",
+                             "  right  offset=-1   0078D4 0078D4 FFFFFF | FFFFFF FFFFFF FFFFFF",
+                             "  left   offset=1    232323 2E2E2E 2E2E2E | 898989 FAFAFA FAFAFA",
+                             "  left   offset=1    17354C 2E2E2E 2E2E2E | 0C2127 002B36 002B36"
+                         ]
+    },
+    {
+        "AtSec":  11.5,
+        "Dpi":  96,
+        "State":  "dpi=96 frame=3407,300,1154,617",
+        "WorstPx":  1,
+        "NonZeroEdges":  [
+                             "  top    offset=1    2E2E2E 055593 0078D4 | AAB7C1 FFFFFF FFFFFF",
+                             "  bottom offset=-1   000000 000000 FFFFFF | FFFFFF FFFFFF FFFFFF",
+                             "  top    offset=1    2E2E2E 242424 2E2E2E | 052229 002B36 002B36",
+                             "  bottom offset=-1   000000 000000 002B36 | 002B36 002B36 002B36"
+                         ]
+    },
+    {
+        "AtSec":  14,
+        "Dpi":  96,
+        "State":  "dpi=96 frame=4502,268,1154,617",
+        "WorstPx":  1,
+        "NonZeroEdges":  [
+                             "  top    offset=1    2E2E2E 055593 0078D4 | AAB7C1 FFFFFF FFFFFF",
+                             "  bottom offset=-1   000000 000000 FFFFFF | FFFFFF FFFFFF FFFFFF",
+                             "  top    offset=1    2E2E2E 242424 2E2E2E | 052229 002B36 002B36",
+                             "  bottom offset=-1   000000 000000 002B36 | 002B36 002B36 002B36"
+                         ]
+    }
+]
