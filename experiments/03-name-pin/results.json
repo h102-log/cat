@@ -1,0 +1,161 @@
+﻿[
+    {
+        "Run":  1,
+        "Title":  "nyang:t1",
+        "FoundMs":  353,
+        "TitleChangedMs":  616,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t1",
+        "Pass":  true,
+        "KilledPids":  "2012",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "358ms name=\u0027nyang:t1\u0027 help=\u0027nyang:t1\u0027",
+                             "616ms name=\u0027nyang:t1\u0027 help=\u0027claude\u0027",
+                             "884ms name=\u0027nyang:t1\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    },
+    {
+        "Run":  2,
+        "Title":  "nyang:t2",
+        "FoundMs":  325,
+        "TitleChangedMs":  576,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t2",
+        "Pass":  true,
+        "KilledPids":  "12204",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "326ms name=\u0027nyang:t2\u0027 help=\u0027nyang:t2\u0027",
+                             "576ms name=\u0027nyang:t2\u0027 help=\u0027claude\u0027",
+                             "827ms name=\u0027nyang:t2\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    },
+    {
+        "Run":  3,
+        "Title":  "nyang:t3",
+        "FoundMs":  333,
+        "TitleChangedMs":  597,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t3",
+        "Pass":  true,
+        "KilledPids":  "12116",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "333ms name=\u0027nyang:t3\u0027 help=\u0027nyang:t3\u0027",
+                             "597ms name=\u0027nyang:t3\u0027 help=\u0027claude\u0027",
+                             "851ms name=\u0027nyang:t3\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    },
+    {
+        "Run":  4,
+        "Title":  "nyang:t4",
+        "FoundMs":  318,
+        "TitleChangedMs":  571,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t4",
+        "Pass":  true,
+        "KilledPids":  "14512",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "319ms name=\u0027nyang:t4\u0027 help=\u0027nyang:t4\u0027",
+                             "571ms name=\u0027nyang:t4\u0027 help=\u0027claude\u0027",
+                             "824ms name=\u0027nyang:t4\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    },
+    {
+        "Run":  5,
+        "Title":  "nyang:t5",
+        "FoundMs":  512,
+        "TitleChangedMs":  512,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t5",
+        "Pass":  true,
+        "KilledPids":  "3068",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "512ms name=\u0027nyang:t5\u0027 help=\u0027claude\u0027",
+                             "1032ms name=\u0027nyang:t5\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    },
+    {
+        "Run":  6,
+        "Title":  "nyang:t6",
+        "FoundMs":  320,
+        "TitleChangedMs":  571,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t6",
+        "Pass":  true,
+        "KilledPids":  "9168",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "320ms name=\u0027nyang:t6\u0027 help=\u0027nyang:t6\u0027",
+                             "571ms name=\u0027nyang:t6\u0027 help=\u0027claude\u0027",
+                             "821ms name=\u0027nyang:t6\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    },
+    {
+        "Run":  7,
+        "Title":  "nyang:t7",
+        "FoundMs":  333,
+        "TitleChangedMs":  598,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t7",
+        "Pass":  true,
+        "KilledPids":  "21180",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "333ms name=\u0027nyang:t7\u0027 help=\u0027nyang:t7\u0027",
+                             "598ms name=\u0027nyang:t7\u0027 help=\u0027claude\u0027",
+                             "848ms name=\u0027nyang:t7\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    },
+    {
+        "Run":  8,
+        "Title":  "nyang:t8",
+        "FoundMs":  327,
+        "TitleChangedMs":  592,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t8",
+        "Pass":  true,
+        "KilledPids":  "20768",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "327ms name=\u0027nyang:t8\u0027 help=\u0027nyang:t8\u0027",
+                             "592ms name=\u0027nyang:t8\u0027 help=\u0027claude\u0027",
+                             "845ms name=\u0027nyang:t8\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    },
+    {
+        "Run":  9,
+        "Title":  "nyang:t9",
+        "FoundMs":  323,
+        "TitleChangedMs":  588,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t9",
+        "Pass":  true,
+        "KilledPids":  "13696",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "323ms name=\u0027nyang:t9\u0027 help=\u0027nyang:t9\u0027",
+                             "588ms name=\u0027nyang:t9\u0027 help=\u0027claude\u0027",
+                             "841ms name=\u0027nyang:t9\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    },
+    {
+        "Run":  10,
+        "Title":  "nyang:t10",
+        "FoundMs":  316,
+        "TitleChangedMs":  569,
+        "LastHelpText":  "✳ Claude Code",
+        "Names":  "nyang:t10",
+        "Pass":  true,
+        "KilledPids":  "1920",
+        "PaneClosed":  true,
+        "Observations":  [
+                             "317ms name=\u0027nyang:t10\u0027 help=\u0027nyang:t10\u0027",
+                             "569ms name=\u0027nyang:t10\u0027 help=\u0027claude\u0027",
+                             "821ms name=\u0027nyang:t10\u0027 help=\u0027✳ Claude Code\u0027"
+                         ]
+    }
+]
