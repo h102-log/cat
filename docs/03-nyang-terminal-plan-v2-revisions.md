@@ -118,7 +118,7 @@ flowchart TB
 - **무엇인가:** 분할 창을 가진 터미널 앱입니다. 냥터미널은 WT 분할 창 정보를 주로 WT가 UIA(UI Automation)로 노출하는 요소에서 읽고, WT 창의 위치·경계는 Win32·DWM 수단(`SetWinEventHook`, `DWMWA_EXTENDED_FRAME_BOUNDS`)으로 읽습니다.
 - **UIA 요소:** 보고서 원문: "분할 창마다 XAML `TermControl`이 UIA 요소로 하나씩 있습니다. `ClassName` `"TermControl"`은 소스에 '스크린 리더가 의존하므로 바꾸지 말 것'이라는 주석이 있어 비교적 안정적인 선택자입니다."
 - **사각형:** `TermControl`의 `BoundingRectangle`이 곧 분할 창 사각형입니다.
-- **제목 두 가지:** "**`Name`**은 시작 제목(`StartingTitle`)을 우선하고, 비어 있으면 현재 제목을 씁니다. **`HelpText`**는 항상 현재 제목이라 OSC 0/2로 바뀝니다"([TermControlAutomationPeer.cpp](https://github.com/microsoft/terminal/blob/main/src/cascadia/TerminalControl/TermControlAutomationPeer.cpp)).
+- **제목 두 가지:** "`Name`은 시작 제목(`StartingTitle`)을 우선하고, 비어 있으면 현재 제목을 씁니다. `HelpText`는 항상 현재 제목이라 OSC 0/2로 바뀝니다"([TermControlAutomationPeer.cpp](https://github.com/microsoft/terminal/blob/main/src/cascadia/TerminalControl/TermControlAutomationPeer.cpp)).
 - **노출하지 않는 것:** 분할 창 컨테이너에는 UIA 속성이 없습니다([Pane.cpp](https://github.com/microsoft/terminal/blob/main/src/cascadia/TerminalApp/Pane.cpp)). 창 ID나 `WT_SESSION`도 노출하지 않습니다.
 - **기본 경로:** "`CASCADIA_HOSTING_WINDOW_CLASS` 창 아래 `TermControl`을 모두 찾고 `BoundingRectangle`을 읽는 것이 기본 경로입니다."
 - **제목 변경 이벤트:** "제목 변경 이벤트는 코드에서 찾지 못해 제목 표시는 **폴링**해야 합니다."
