@@ -1,0 +1,18 @@
+﻿
+1796218705794 start hwnd=0x21093C rect=4495,268,1168,624
+1796218708816 window-move +120px x
+1796218711832 window-resize +240x+120
+1796218714857 focus-pane wt focus-pane -t 0
+1796218716761 pane-resize-right sent
+1796218718613 pane-resize-right sent
+1796218720123 pane-resize-right sent
+1796218721633 pane-resize-left sent
+1796218723147 pane-resize-left sent
+1796218724660 pane-resize-left sent
+1796218729180 split-create p5, exits after 6s
+1796218738256 tab-new t2, exits after 15s
+1796218741316 tab-focus-0 wt focus-tab -t 0
+1796218757108 zoom-on palette enter
+1796218761853 zoom-off palette enter
+1796218764867 window-restore original rect
+1796218767881 end 
