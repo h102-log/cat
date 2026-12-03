@@ -30,7 +30,7 @@ npm run build      # 오버레이 실행 파일에 내장할 웹뷰 페이지(di
 | `src/timing.ts` | 동작별 프레임당 재생 시간과 공유 타이머 빈도. 사용자가 2026-12-04에 플레이그라운드에서 보고 확정한 값입니다 |
 | `src/tuning.ts` | 문서에 수치가 없어 놓은 값(이웃 간격, 우다다 속도, 점프 높이, 한 번만 재생하는 연출의 길이, 단발 오류 `!`의 길이). 사용자가 2026-12-04에 플레이그라운드에서 보고 확정했습니다 |
 | `index.html`, `playground/` | 플레이그라운드. 불러오기, 타이머, 조작부를 맡습니다. `playground/timeline.ts`는 가짜 방과 가짜 브로커 메시지를 시간 순서로 적은 것입니다 |
-| `overlay.html`, `overlay/` | WT 오버레이의 웹뷰 페이지. 주소의 `port`·`token`·`window`로 브로커 ws에 붙어 자기 WT 창의 방 목록(`rooms`)과 세션 상태를 받고, 투명 캔버스에 그립니다. 끊기면 1초마다 다시 붙습니다. `overlay/route.ts`는 메시지 전달·지우고 그리기·배율(`round(2 × devicePixelRatio)`)의 순수 로직입니다 |
+| `overlay.html`, `overlay/` | WT 오버레이의 웹뷰 페이지. 주소의 `port`·`token`·`window`로 브로커 ws에 붙어 자기 WT 창의 방 목록(`rooms`)과 세션 상태를 받고, 투명 캔버스에 그립니다. 끊기면 1초마다 다시 붙습니다. `overlay/route.ts`는 메시지 전달·지우고 그리기·배율(`round(1 × devicePixelRatio)`)의 순수 로직입니다 |
 | `tests/` | 스펙의 완료 조건. 파일마다 첫머리에 스펙 경로와 지키는 조건을 적었습니다 |
 
 ## 상황

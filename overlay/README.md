@@ -54,7 +54,7 @@ nyang-overlay hook <port> <token>        # SessionStart command hook. Claude Cod
 - **숨김:** WT가 최소화됐거나 다른 가상 데스크톱에 있으면(`DWMWA_CLOAKED`) 방을 비웁니다. 탭을 바꾸면 그 탭의 분할 창이 UIA에서 사라져 방 목록에서 빠지고, 돌아오면 같은 `RuntimeId`로 돌아옵니다.
 - **cloak 복구:** WT가 보이는데 오버레이 창이 cloak 상태(`DWMWA_CLOAKED` ≠ 0)면 `DwmSetWindowAttribute(DWMWA_CLOAK, FALSE)`로 풉니다(03 문서 4.13). WT가 숨은 동안에는 건드리지 않습니다(견고성 스펙 D5). 주기마다 확인하고, cloak 값이 바뀔 때만 추적 로그에 적습니다.
 - **짝짓기:** `HelpText`가 `nyang:`으로 시작하는 분할 창을 표식 목록으로 브로커에 넘깁니다. 규칙은 [broker README](../broker/README.md#방-목록-오버레이가-넣을-때만)에 있습니다.
-- **배율과 자리:** 도트 하나는 `round(2 × devicePixelRatio)` 장치 px이고(100%에서 2, 150%에서 3), 고양이는 방 아랫변 가운데에 놓입니다. 둘 다 시작값입니다(스펙 D9, 04 문서 10.2 결정 5는 열려 있습니다).
+- **배율과 자리:** 도트 하나는 `round(1 × devicePixelRatio)` 장치 px이고(100%에서 1, 150%에서 2. [배율 스펙](../specs/2026-12-04-overlay-cat-scale.md) D1), 고양이는 방 아랫변 가운데에 놓입니다. 자리는 시작값입니다(스펙 D9). 04 문서 10.2 결정 5는 열려 있습니다.
 
 ## 검증
 
@@ -65,6 +65,7 @@ nyang-overlay hook <port> <token>        # SessionStart command hook. Claude Cod
 - **추종(A10):** `MoveWindow`로 옮기며 크기를 바꾼 뒤 2회 모두 첫 확인(7ms 뒤)에서 오버레이 경계가 WT 경계와 같았습니다. 다른 탭에 다녀오자 같은 `RuntimeId` 5개가 돌아왔고, 방마다 고양이 팔레트가 전과 같았으며 상자 색은 한 프레임도 없었습니다.
 - **창 성질(A11):** 확장 스타일 `0x080801B0`(`TOOLWINDOW` 있음, `APPWINDOW`·`TOPMOST` 없음), 작업 표시줄 버튼 16개 가운데 이 창의 것은 없었습니다. 고양이 픽셀 위의 hit-test는 WT 창을 가리켰고, 그 자리를 클릭하자 WT가 전경이 되고 클릭한 분할 창으로 포커스가 옮겨졌습니다. 다른 창으로 덮자 z-order가 덮은 창 > 오버레이 > WT였고 고양이 자리의 화면 픽셀은 덮은 창의 색이었습니다. Alt+Tab은 직접 눌러 보지 않고 스타일로만 판단했습니다.
 - **실제 세션(A8·A12):** `claude --settings <오버레이가 쓴 파일>`로 띄운 세션이 이 실행 파일의 hook으로 등록됐고, 5회 중 5회 분할 창과 짝지어졌습니다(`SessionStart` 수신부터 343–495ms). 프롬프트를 보내자 브로커 로그는 `idle → thinking → working → thinking → idle`이었고, 그 분할 창의 고양이는 Idle 자세에서 말풍선이 달린 Thinking 자세로 바뀌었다가 Idle로 돌아왔습니다. 세션이 없는 방의 고양이는 계속 잤습니다.
+- **배율을 줄인 뒤:** 위 기록은 배율이 `round(2 × devicePixelRatio)`(150%에서 3)일 때의 것입니다. `round(1 × devicePixelRatio)`로 줄인 뒤에는 자동 테스트만 돌렸고 실제 창은 다시 확인하지 않았습니다([배율 스펙](../specs/2026-12-04-overlay-cat-scale.md) A2).
 
 ### 유휴 비용 (A13)
 

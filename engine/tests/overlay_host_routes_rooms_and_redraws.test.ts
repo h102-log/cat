@@ -2,9 +2,8 @@
 // A5 오버레이 호스트는 자기 창의 `rooms`만 방으로 쓰고, 재접속한 스냅숏의 방·세션으로 다시 맞추며,
 //    그리기 전에 캔버스를 투명으로 지운다
 // D5 방 목록은 브로커 ws의 새 메시지 `rooms`(WT 창별, 그 창 왼쪽 위 기준 물리 px)와 스냅숏으로 보낸다
-// D9 배율은 도트 1개 = round(2 × devicePixelRatio) 장치 px로 시작한다
 import { expect, it, vi } from "vitest";
-import { params, redraw, route, scaleFor } from "../overlay/route";
+import { params, redraw, route } from "../overlay/route";
 import type { SheetImages } from "../src/draw";
 import { oneShotMs } from "../src/situation";
 import { FRAME_MS } from "../src/timing";
@@ -88,10 +87,4 @@ it("그리기 전에 캔버스를 투명으로 지우고 배경을 칠하지 않
 
 it("주소의 port·token·window를 읽는다", () => {
   expect(params("?port=51234&token=abc123&window=3408686")).toEqual({ port: 51234, token: "abc123", window: 3408686 });
-});
-
-// 04 문서 10.2 결정 5가 정해지지 않아, 이 PC의 두 모니터(100%, 150%)에서 쓰는 값만 지킨다.
-it("배율은 100%에서 2, 150%에서 3이다", () => {
-  expect(scaleFor(1)).toBe(2);
-  expect(scaleFor(1.5)).toBe(3);
 });
