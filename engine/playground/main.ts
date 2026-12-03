@@ -1,13 +1,18 @@
-// 동작 12종을 어두운 배경과 밝은 배경에서 함께 재생하는 플레이그라운드.
+// 플레이그라운드. 위쪽은 가짜 2×2 방에 가짜 이벤트 타임라인을 재생하는 무대이고,
+// 아래쪽은 동작 12종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다.
 // 파일 불러오기, 타이머, DOM은 여기서 맡고 엔진(../src)은 그리기만 한다 (스펙 D4).
 import atlasJson from "../../sprites/actions/atlas.json";
 import atlasUrl from "../../sprites/actions/atlas.png";
-import type { AtlasManifest } from "../src/atlas";
-import { drawFrame } from "../src/draw";
+import type { SceneAtlas } from "../src/atlas";
+import { drawFrame, drawSprites, type SheetImages } from "../src/draw";
+import { paintProps, paintSheet, type Bitmap } from "../src/paint";
 import { frameAt } from "../src/player";
-import { FRAME_MS } from "../src/timing";
+import type { Situation } from "../src/situation";
+import { FRAME_MS, SHARED_FPS } from "../src/timing";
+import { World, type Frame, type Room } from "../src/world";
+import { STAGE, TIMELINE } from "./timeline";
 
-const atlas: AtlasManifest = atlasJson;
+const atlas: SceneAtlas = atlasJson;
 const names = Object.keys(atlas.actions);
 const frameMs: Record<string, number> = { ...FRAME_MS };
 let scale = 1;
@@ -25,6 +30,54 @@ const info = document.querySelector<HTMLOutputElement>("#scale-info")!;
 const image = new Image();
 image.src = atlasUrl;
 await image.decode();
+
+function toImage(bitmap: Bitmap): Promise<ImageBitmap> {
+  return createImageBitmap(new ImageData(bitmap.data, bitmap.width, bitmap.height));
+}
+
+// 기준 품종은 atlas.png를 그대로 쓰고, 나머지 품종과 소품은 격자를 한 번 칠해 둔다 (2·3번 조각 스펙 D2)
+const images: SheetImages = { cats: { ginger_white: image }, props: await toImage(paintProps(atlas)) };
+for (const breed of Object.keys(atlas.palettes)) {
+  if (!(breed in images.cats)) images.cats[breed] = await toImage(paintSheet(atlas, breed));
+}
+
+// sprites/actions/README.md 3장 표의 상황 이름
+const SITUATIONS: Record<Situation, string> = {
+  A1: "Claude 없는 방",
+  A2: "Idle",
+  A3: "Thinking",
+  A4: "조용한 작업",
+  A5: "Tool Call 연속",
+  A6: "Permission 대기",
+  A7: "Permission 지연",
+  A9: "Error 루프",
+  B1: "옆방이 시끄러움",
+  B2: "옆방 컵 낙하",
+  B3: "옆방 Error 루프",
+  C1: "새 방 입주",
+  C2: "내 방이 좁아짐",
+  E1: "턴 완료 순간",
+};
+
+const roomsCanvas = document.querySelector<HTMLCanvasElement>("#rooms")!;
+const roomsCtx = roomsCanvas.getContext("2d")!;
+const stepInfo = document.querySelector<HTMLOutputElement>("#step")!;
+const playButton = document.querySelector<HTMLButtonElement>("#play")!;
+
+// [의도] 임시 품종 4종을 한 화면에서 보려고, 새 방의 품종을 무작위로 뽑지 않고 차례로 돌려 준다
+// [이유] 계획서는 무작위 배정이지만(01 문서 2.4), 그대로 두면 방 4개에 4종이 모두 나오는 경우가 드물다
+let picked = 0;
+const breedCount = Object.keys(atlas.palettes).length;
+const nextBreed = () => (picked++ % breedCount) / breedCount;
+
+let world = new World(atlas, frameMs, nextBreed);
+let stageRooms: Room[] = [];
+let clock = 0; // 타임라인 시각(ms). 일시정지하면 멈춘다
+let nextStep = 0;
+let playing = true;
+let lastTick = performance.now();
+let shownRooms = "";
+let stale = true; // 캔버스 크기가 바뀌어 그릴 목록이 그대로여도 다시 그려야 하는지
 
 // 아래 값은 모두 장치 픽셀이다. 캔버스의 픽셀 수를 장치 픽셀 수와 같게 두어야 도트가 번지지 않는다 (스펙 D5)
 let dpr = 0;
@@ -45,6 +98,11 @@ function layout(): void {
   canvas.style.width = `${canvas.width / dpr}px`;
   canvas.style.height = `${canvas.height / dpr}px`;
   info.textContent = `devicePixelRatio ${dpr} · 고양이 칸 ${sprite}×${sprite} 장치 픽셀 (${+(sprite / dpr).toFixed(1)} CSS px)`;
+  roomsCanvas.width = STAGE.width;
+  roomsCanvas.height = BANDS.length * STAGE.height;
+  roomsCanvas.style.width = `${roomsCanvas.width / dpr}px`;
+  roomsCanvas.style.height = `${roomsCanvas.height / dpr}px`;
+  stale = true;
 }
 
 function draw(now: number): void {
@@ -69,6 +127,66 @@ function draw(now: number): void {
   });
   requestAnimationFrame(draw);
 }
+
+/** 무대를 어두운 배경과 밝은 배경으로 한 번씩 그린다. 방의 사각형은 타임라인이 준 장치 픽셀 그대로다. */
+function drawRooms(frame: Frame): void {
+  roomsCtx.font = `${Math.round(11 * dpr)}px system-ui, sans-serif`;
+  roomsCtx.textAlign = "left";
+  roomsCtx.textBaseline = "top";
+  BANDS.forEach((band, b) => {
+    roomsCtx.save();
+    roomsCtx.translate(0, b * STAGE.height);
+    roomsCtx.fillStyle = band.background;
+    roomsCtx.fillRect(0, 0, STAGE.width, STAGE.height);
+    roomsCtx.strokeStyle = band.text;
+    for (const { rect } of stageRooms) roomsCtx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w - 1, rect.h - 1);
+    drawSprites(roomsCtx, images, atlas, frame.sprites, scale);
+    roomsCtx.fillStyle = band.text;
+    for (const room of frame.rooms) {
+      const { rect } = stageRooms.find((r) => r.runtime_id === room.runtime_id)!;
+      // 화면 배율이 높으면 글자가 방보다 길어지므로 방 너비 안으로 눌러 쓴다
+      roomsCtx.fillText(`${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]} · ${room.palette}`, rect.x + pad, rect.y + pad, rect.w - 2 * pad);
+    }
+    roomsCtx.restore();
+  });
+}
+
+// [의도] 무대의 고양이는 모두 이 타이머 하나로 표본한다
+// [이유] 03 문서 4.14의 프레임 예산("6–12fps 공유 타이머")을 그대로 재현해, 그릴 목록이 바뀔 때만 다시 그린다.
+//        아래쪽 견본은 동작별 재생 시간을 정하는 용도라 화면 주사율로 그리는 1번 조각의 방식을 그대로 둔다
+function tick(): void {
+  const now = performance.now();
+  if (playing) clock += now - lastTick;
+  lastTick = now;
+  for (; nextStep < TIMELINE.length && TIMELINE[nextStep].at <= clock; nextStep++) {
+    const step = TIMELINE[nextStep];
+    if (step.rooms) {
+      stageRooms = step.rooms;
+      world.setRooms(step.rooms, clock);
+    }
+    if (step.msg) world.apply(step.msg);
+    stepInfo.textContent = `${nextStep + 1}/${TIMELINE.length} · ${step.at / 1000}초 · ${step.label}`;
+  }
+  const frame = world.frame(clock, scale);
+  const rooms = JSON.stringify(frame.rooms);
+  if (frame.changed || rooms !== shownRooms || stale) drawRooms(frame);
+  shownRooms = rooms;
+  stale = false;
+}
+
+playButton.addEventListener("click", () => {
+  playing = !playing;
+  playButton.textContent = playing ? "일시정지" : "재생";
+});
+
+document.querySelector<HTMLButtonElement>("#restart")!.addEventListener("click", () => {
+  picked = 0;
+  world = new World(atlas, frameMs, nextBreed);
+  stageRooms = [];
+  clock = 0;
+  nextStep = 0;
+  stale = true;
+});
 
 for (const radio of document.querySelectorAll<HTMLInputElement>("input[name=scale]")) {
   radio.addEventListener("change", () => {
@@ -105,3 +223,4 @@ all.addEventListener("input", () => {
 
 layout();
 requestAnimationFrame(draw);
+setInterval(tick, 1000 / SHARED_FPS);

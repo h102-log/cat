@@ -1,0 +1,164 @@
+// 세션 모습에서 상황을 고르고, 상황마다 무엇을 그릴지 정한다.
+// 상황 번호와 동작·소품은 sprites/actions/README.md 3장 표를 따른다.
+import type { SceneAtlas } from "./atlas";
+import { frameAt } from "./player";
+import { TUNING } from "./tuning";
+
+export type Phase = "idle" | "thinking" | "working" | "permission_wait" | "permission_late";
+
+/** 브로커가 내보내는 세션 모습(`broker/src/state.rs`의 `View`) 가운데 엔진이 읽는 값. */
+export interface SessionView {
+  session_id: string;
+  phase: Phase;
+  /** 본인 소음 30 이상 */
+  zoomies: boolean;
+  /** 이웃에게서 받은 소음으로 짜증 상태 */
+  annoyed: boolean;
+  error_loop: boolean;
+  /** 세션이 도는 분할 창. 창과 짝지어지지 않았으면 null이다 */
+  pane: { runtime_id: string } | null;
+}
+
+export type Situation = "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "A7" | "A9" | "B1" | "B2" | "B3" | "C1" | "C2" | "E1";
+
+// [의도] 한 세션에 여러 신호가 겹치면 아래 순서에서 앞선 것을 그린다
+// [이유] 권한 지연 > 권한 대기 > Error 루프 > 옆방 소음 짜증 > 우다다 > 옆방 구경 > Thinking > 조용한 작업 > Idle.
+//        사용자의 행동이 필요한 상태를 맨 위에 두기로 사용자가 정했다 (03 문서 5.3,
+//        specs/2026-12-03-canvas-engine-situations-rooms.md D1). 판정은 브로커가 낸 값만 쓰고 소음 숫자는 보지 않는다
+
+/** 세션 하나만 보고 고른 상황. 세션이 없는 방은 수면(A1)이다. */
+export function ownSituation(view: SessionView | undefined): Situation {
+  if (!view) return "A1";
+  if (view.phase === "permission_late") return "A7";
+  if (view.phase === "permission_wait") return "A6";
+  if (view.error_loop) return "A9";
+  if (view.annoyed) return "B1";
+  if (view.zoomies) return "A5";
+  if (view.phase === "thinking") return "A3";
+  if (view.phase === "working") return "A4";
+  return "A2";
+}
+
+/** 이웃 방들의 상황을 더해 고른 기본 상황. Idle·Thinking·조용한 작업인 방만 옆방의 컵 낙하(B2)·Error 루프(B3)를 구경한다. */
+export function baseSituation(own: Situation, neighbors: Situation[]): Situation {
+  if (own === "A2" || own === "A3" || own === "A4") {
+    if (neighbors.includes("A7")) return "B2";
+    if (neighbors.includes("A9")) return "B3";
+  }
+  return own;
+}
+
+/** 한 번만 재생하는 연출의 길이(ms). */
+export function oneShotMs(situation: "C1" | "C2" | "E1", frameMs: Record<string, number>): number {
+  if (situation === "C1") return TUNING.boxFallMs + TUNING.boxPeekLowMs + TUNING.boxPeekMs;
+  if (situation === "C2") return TUNING.lookAroundCycles * 4 * frameMs.sit_look;
+  return TUNING.blinkFrames.length * frameMs.loaf_blink;
+}
+
+/** 그릴 것 하나. 자리는 제자리에 놓인 고양이 칸의 왼쪽 위에서 잰 도트 수다. */
+export interface Part {
+  kind: "cat" | "prop";
+  /** 동작 이름 또는 소품 이름 */
+  name: string;
+  frame: number;
+  x: number;
+  y: number;
+  flip: boolean;
+}
+
+export interface PoseInput {
+  situation: Situation;
+  /** 모든 고양이가 함께 쓰는 시계(ms). 반복 동작의 프레임을 여기서 골라야 같은 동작의 고양이들이 함께 움직인다 */
+  t: number;
+  /** 이 상황이 시작된 시각(ms). 한 번만 재생하는 연출과 이동에 쓴다 */
+  since: number;
+  /** 구경할 옆방이 왼쪽에 있는지 (B2·B3) */
+  lookLeft: boolean;
+  /** 제자리의 고양이 칸에서 방의 왼쪽·오른쪽·위쪽 벽까지 남은 도트 수 */
+  left: number;
+  right: number;
+  top: number;
+}
+
+/** 상황 하나의 한 순간에 그릴 것들. 앞에 있는 것부터 그린다(소품이 고양이를 덮는다). */
+export function pose(atlas: SceneAtlas, frameMs: Record<string, number>, input: PoseInput): Part[] {
+  const { situation, t } = input;
+  const elapsed = t - input.since;
+  const loop = (action: string, frames = atlas.actions[action].frames) => frameAt(frames, frameMs[action], t);
+  const cat = (name: string, frame: number, x = 0, y = 0, flip = false): Part => ({ kind: "cat", name, frame, x, y, flip });
+  const prop = (name: string, action: string, frame: number, x = 0, y = 0, flip = false): Part => {
+    const [ax, ay] = atlas.anchors[action][name][frame];
+    // 고양이를 뒤집을 때 함께 뒤집는 소품은 자리도 칸 안에서 좌우를 바꾼다
+    const width = atlas.props[name][0].length;
+    return { kind: "prop", name, frame: 0, x: x + (flip ? atlas.cell - ax - width : ax), y: y + ay, flip };
+  };
+  const withProp = (action: string, name: string, frame = loop(action)) => [cat(action, frame), prop(name, action, frame)];
+
+  switch (situation) {
+    case "A1":
+      return [cat("sleep_curl", loop("sleep_curl"))];
+    case "A2":
+      return [cat("idle_loaf", loop("idle_loaf"))];
+    case "A3":
+      return withProp("chatter_alert", "bubble_dots");
+    case "A4":
+      return [cat("knead_sit", loop("knead_sit"))];
+    case "A5": {
+      // 제자리에서 왼쪽으로 달리기 시작해 벽에서 돌아선다. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다
+      const span = input.left + input.right;
+      const frame = loop("zoomies_run");
+      let x = 0;
+      let flip = false;
+      if (span > 0) {
+        // 오른쪽 벽에서 왼쪽으로 간 거리. span을 넘은 만큼은 왼쪽 벽에서 되돌아온 거리다
+        const run = (input.right + (elapsed / 1000) * TUNING.zoomiesDotsPerSec) % (2 * span);
+        flip = run >= span;
+        x = Math.round(flip ? run - span : span - run) - input.left;
+      }
+      const dust = prop(frame % 2 === 0 ? "dust_1" : "dust_2", "zoomies_run", frame, x, 0, flip);
+      // 벽에서 막 돌아서면 뒤따르는 먼지의 자리가 벽 밖(옆방)이다. 그 동안은 먼지를 그리지 않는다
+      const inRoom = dust.x >= -input.left && dust.x + atlas.props[dust.name][0].length <= atlas.cell + input.right;
+      const runner = cat("zoomies_run", frame, x, 0, flip);
+      return inRoom ? [runner, dust] : [runner];
+    }
+    case "A6":
+      // 앞발을 들었다 대는 앞 두 프레임만 되풀이한다
+      return withProp("paw_push", "cup", loop("paw_push", 2));
+    case "A7": {
+      // 끝까지 한 번 밀고 나면 누운 컵을 두고 딴 데를 본다
+      const frame = Math.floor(elapsed / frameMs.paw_push);
+      if (frame < atlas.actions.paw_push.frames) return withProp("paw_push", "cup", frame);
+      return withProp("sit_look", "cup_lying", 1);
+    }
+    case "A9": {
+      const frame = loop("startle_jump");
+      const y = -TUNING.jumpDots[frame];
+      return [cat("startle_jump", frame, 0, y), prop("bubble_bang", "startle_jump", frame, 0, y)];
+    }
+    case "B1":
+      return withProp("annoyed_hiss", "bubble_anger");
+    case "B2":
+    case "B3":
+      // sit_look 1번 프레임은 오른쪽을 본다
+      return [cat("sit_look", 1, 0, 0, input.lookLeft)];
+    case "C1": {
+      if (elapsed < TUNING.boxFallMs) {
+        // 닫힌 상자가 방 위쪽 끝에서 바닥까지 곧게 떨어진다. 고양이는 상자 안에 있어 보이지 않는다
+        const [x, floorY] = atlas.anchors.box_peek.box_closed[0];
+        const y = Math.round(-input.top + (floorY + input.top) * (elapsed / TUNING.boxFallMs));
+        return [{ kind: "prop", name: "box_closed", frame: 0, x, y, flip: false }];
+      }
+      return withProp("box_peek", "box_open", elapsed < TUNING.boxFallMs + TUNING.boxPeekLowMs ? 0 : 1);
+    }
+    case "C2": {
+      // 오른쪽 → 정면 → 왼쪽 → 정면. 말풍선은 `?`가 거울상이 되지 않게 고양이를 따라 뒤집지 않는다
+      const step = Math.floor(elapsed / frameMs.sit_look) % 4;
+      const frame = step % 2 === 0 ? 1 : 0;
+      return [cat("sit_look", frame, 0, 0, step === 2), prop("bubble_question", "sit_look", frame)];
+    }
+    case "E1": {
+      const step = Math.min(Math.floor(elapsed / frameMs.loaf_blink), TUNING.blinkFrames.length - 1);
+      return [cat("loaf_blink", TUNING.blinkFrames[step])];
+    }
+  }
+}

@@ -1,0 +1,80 @@
+// 스펙: specs/2026-12-03-canvas-engine-situations-rooms.md
+// A6 상황별 동작·소품은 `sprites/actions/README.md` 3장 표와 같다.
+//    A6은 `paw_push` 1·2번 프레임만 반복하고, A7은 4번 프레임까지 간 뒤 `sit_look`과 누운 컵으로 머문다
+// D7 밀리는 컵은 `paw_push` 3·4번 프레임에서 앞발 전진(3·5도트)만큼 옮긴다
+import { expect, it } from "vitest";
+import { oneShotMs, pose, type Part, type Situation } from "../src/situation";
+import { FRAME_MS } from "../src/timing";
+import { atlas } from "./fixtures";
+
+// sprites/actions/README.md 3장 표의 고양이 동작과 소품. 엔진이 그리지 않는 줄(A8 단발 오류, C3·C4, D1·D2)은 뺐다.
+// A7은 밀리는 동안 세운 컵이 보이고(D7), C1의 상자는 닫힌 모양으로 떨어진 뒤 열린다
+const TABLE: Record<Situation, { actions: string[]; props: string[] }> = {
+  A1: { actions: ["sleep_curl"], props: [] },
+  A2: { actions: ["idle_loaf"], props: [] },
+  A3: { actions: ["chatter_alert"], props: ["bubble_dots"] },
+  A4: { actions: ["knead_sit"], props: [] },
+  A5: { actions: ["zoomies_run"], props: ["dust_1", "dust_2"] },
+  A6: { actions: ["paw_push"], props: ["cup"] },
+  A7: { actions: ["paw_push", "sit_look"], props: ["cup", "cup_lying"] },
+  A9: { actions: ["startle_jump"], props: ["bubble_bang"] },
+  B1: { actions: ["annoyed_hiss"], props: ["bubble_anger"] },
+  B2: { actions: ["sit_look"], props: [] },
+  B3: { actions: ["sit_look"], props: [] },
+  C1: { actions: ["box_peek"], props: ["box_closed", "box_open"] },
+  C2: { actions: ["sit_look"], props: ["bubble_question"] },
+  E1: { actions: ["loaf_blink"], props: [] },
+};
+
+const STEP = 25;
+
+/** 상황이 시작된 뒤 ms 동안 STEP마다 그릴 것을 모은다. */
+function play(situation: Situation, ms: number): Part[][] {
+  const out: Part[][] = [];
+  for (let t = 0; t < ms; t += STEP) {
+    out.push(pose(atlas, FRAME_MS, { situation, t, since: 0, lookLeft: false, left: 100, right: 100, top: 60 }));
+  }
+  return out;
+}
+
+function names(frames: Part[][], kind: Part["kind"]): string[] {
+  return [...new Set(frames.flat().filter((p) => p.kind === kind).map((p) => p.name))].sort();
+}
+
+it("상황마다 표에 적힌 동작과 소품만 그린다", () => {
+  for (const [situation, want] of Object.entries(TABLE) as [Situation, (typeof TABLE)[Situation]][]) {
+    const frames = play(situation, 5000);
+    expect(names(frames, "cat"), situation).toEqual([...want.actions].sort());
+    expect(names(frames, "prop"), situation).toEqual([...want.props].sort());
+  }
+});
+
+it("A6은 paw_push 1·2번 프레임만 반복하고 컵은 제자리에 있다", () => {
+  const frames = play("A6", 5000);
+  const cats = frames.flat().filter((p) => p.kind === "cat");
+  expect([...new Set(cats.map((p) => p.frame))].sort()).toEqual([0, 1]);
+  const cups = frames.flat().filter((p) => p.kind === "prop");
+  expect(new Set(cups.map((p) => `${p.x},${p.y}`)).size).toBe(1);
+});
+
+it("A7은 4번 프레임까지 한 번 밀고, 컵은 3·4번 프레임에서 3·5도트 밀린 뒤 누운 컵과 sit_look으로 머문다", () => {
+  const frames = play("A7", 5000);
+  const cat = (parts: Part[]) => parts.find((p) => p.kind === "cat")!;
+  const prop = (parts: Part[]) => parts.find((p) => p.kind === "prop")!;
+
+  const order = frames.map((parts) => `${cat(parts).name}:${cat(parts).frame}`);
+  const once = order.filter((step, i) => step !== order[i - 1]);
+  expect(once).toEqual(["paw_push:0", "paw_push:1", "paw_push:2", "paw_push:3", "sit_look:1"]);
+
+  const cupX = (frame: number) => prop(frames.find((parts) => cat(parts).name === "paw_push" && cat(parts).frame === frame)!).x;
+  expect([cupX(1) - cupX(0), cupX(1) - cupX(2), cupX(1) - cupX(3)]).toEqual([0, 3, 5]);
+
+  const last = frames.at(-1)!;
+  expect(last.map((p) => p.name)).toEqual(["sit_look", "cup_lying"]);
+});
+
+it("한 번만 재생하는 연출은 길이가 정해져 있다", () => {
+  for (const situation of ["C1", "C2", "E1"] as const) {
+    expect(oneShotMs(situation, FRAME_MS)).toBeGreaterThan(0);
+  }
+});
