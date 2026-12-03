@@ -95,6 +95,8 @@ sprites/       스프라이트 생성기와 스프라이트 시트
 | [02 벤치마킹 보고서](docs/02-nyang-terminal-benchmark-report.md) | 데스크톱·터미널 펫 7종, Claude Code hook 시각화 사례, WT 분할 창 추적 방법 조사 |
 | [03 계획서 v2 반영 사항과 다음 단계](docs/03-nyang-terminal-plan-v2-revisions.md) | 01과 02를 대조한 반영 사항 16곳, 수정 로드맵, 실험 체크리스트, 결정이 필요한 사항 |
 | [04 고양이 디자인 조사](docs/04-nyang-terminal-cat-design-research.md) | 크기·외곽선·팔레트 스왑·행동학 단서·제작 경로 조사와 스타일 결정 기록 |
+| [05 작업 계획서 (WBS)](docs/05-nyang-terminal-work-plan.md) | 완성까지의 작업 흐름: 단계별 남은 작업과 순서, 동시 세션 분담 |
+| [06 결정 원장](docs/06-nyang-terminal-decision-ledger.md) | 사용자 결정을 기다리는 항목과 이미 정한 것의 기록 |
 
 계획서 v2 원본은 아직 고치지 않았고, 바꿀 내용은 03과 04에 정리되어 있습니다.
 
