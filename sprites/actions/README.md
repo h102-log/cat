@@ -162,13 +162,15 @@
 | 파일 | 내용 |
 | --- | --- |
 | `README.md` | 이 문서 |
-| `gen_actions.py` | 동작·소품·상황 시트 생성 스크립트. `python gen_actions.py <출력 디렉터리>` |
+| `gen_actions.py` | 동작·소품·상황 시트와 엔진용 아틀라스 생성 스크립트. `python gen_actions.py <출력 디렉터리>` |
 | `check_grids_outline_parity_size.py` | 격자 점검: 전체 외곽선, `idle_loaf`와 식빵 시트의 일치, 바닥선과 칸 크기, 키포즈 크기, 함께 쓰는 몸통·머리, 프레임 수와 너비, 소품 목록과 상자 몸통·말풍선 모양 |
 | `check_motion_lift_lean_gaze.py` | 움직임 점검: `zoomies_run`의 띄움, `paw_push`의 숙임, `loaf_gaze`의 시선 폭 (7장 19~21) |
 | `<동작>.png`, `<동작>@10x.png` | 동작마다 프레임을 가로로 늘어놓은 시트와 10배 확대본 |
 | `props.png`, `props@10x.png` | 소품 시트. 칸 순서는 종이컵(세움, 누움), 상자(닫힘, 열림), 먼지 구름 2프레임, 말풍선 `...` `!` `💢` `?` `♥` |
 | `check_situations_cover_table_and_fit_scene.py` | 상황 시트 점검: 3장 표와 컷의 대조, 장면 칸 크기, 컵·상자·말풍선을 놓는 자리 (7장 26~28) |
 | `situations.png`, `situations@10x.png` | 상황 19개 미리보기 시트. 장면 칸은 64×64이고 5칸씩 4줄에 3장 표의 순서(A1~E1)로 놓임. C3은 빈 칸 |
+| `atlas.png`, `atlas.json` | Canvas 엔진([`../../engine/`](../../engine/))이 읽는 투명 배경 아틀라스와 매니페스트. 칸은 48×48이고 동작마다 한 줄(`ACTIONS` 순서). 매니페스트에는 칸 크기, 바닥선, 동작별 줄 번호와 프레임 수가 있음. 소품은 들어 있지 않음 |
+| `check_atlas_cells_manifest_and_regen.py` | 아틀라스 점검: 아틀라스 칸과 동작 시트의 일치, 매니페스트와 생성기의 일치, 커밋된 산출물이 생성기로 다시 만든 것과 같은지 |
 
 ## 7. 확인한 사항
 

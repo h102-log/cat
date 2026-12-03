@@ -27,8 +27,8 @@
 - [x] A7 세 동작의 전후 비교(어두운·밝은 배경 GIF와 프레임 시트)를 사용자가 보고 동작별 채택 여부를 정한다 → 수동: 2026-12-03 사용자가 비교 GIF와 시트를 보고 세 동작 모두 채택함
 
 ## 남은 것
-- [ ] R1 (미검증) 1배 크기와 실제 재생 속도에서 세 동작의 움직임이 읽히는지 — sprites/actions/gen_actions.py:568 4배 확대·임의 속도(0.1~0.6초) 미리보기로만 확인함. Canvas 엔진에서 1배로 재생해 본다
-- [ ] R2 (보류) `zoomies_run`의 다리 도트가 여섯 장 가운데 가장 거침 — sprites/actions/gen_actions.py:514 띄움만 더했고 다리 조각은 고치지 않음. 달릴 때 다리 윤곽이 장마다 튀어 보이면 다시 그린다
+- [x] R1 (미검증) 1배 크기와 실제 재생 속도에서 세 동작의 움직임이 읽히는지 — sprites/actions/gen_actions.py:568 4배 확대·임의 속도(0.1~0.6초) 미리보기로만 확인함. Canvas 엔진에서 1배로 재생해 본다 → specs/2026-12-03-canvas-engine-playground.md
+- [x] R2 (보류) `zoomies_run`의 다리 도트가 여섯 장 가운데 가장 거침 — sprites/actions/gen_actions.py:514 띄움만 더했고 다리 조각은 고치지 않음. 달릴 때 다리 윤곽이 장마다 튀어 보이면 다시 그린다 → 기각: 2026-12-03 사용자가 Canvas 플레이그라운드에서 달리는 모습을 보고 "무난한거같음"이라고 답해 다시 그리지 않음(specs/2026-12-03-canvas-engine-playground.md A9)
 - [x] R3 (미결) 커밋하지 않음(D5) — sprites/actions/gen_actions.py:488 변경이 `main` 작업 트리에 미커밋으로 있음. 사용자가 커밋을 요청하면 스펙·점검 스크립트·생성된 규칙을 함께 넣는다 → 기각: 결함이 아니라 상태였음. 2026-12-03 사용자 요청으로 스펙·점검 스크립트·생성된 규칙과 함께 커밋함
 
 닿는 곳: sprites/actions/gen_actions.py, sprites/actions/check_grids_outline_parity_size.py, sprites/actions/check_motion_lift_lean_gaze.py, sprites/actions/README.md, sprites/actions/zoomies_run.png, sprites/actions/zoomies_run@10x.png, sprites/actions/paw_push.png, sprites/actions/paw_push@10x.png, sprites/actions/loaf_gaze.png, sprites/actions/loaf_gaze@10x.png
