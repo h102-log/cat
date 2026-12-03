@@ -1,0 +1,81 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## 저장소 성격
+
+냥터미널(Nyang Terminal)은 Windows Terminal(WT) 분할 창마다 픽셀 고양이를 한 마리씩 살게 하고, 그 창에서 도는 Claude Code 세션의 상태를 소리 없는 연출로 보여주는 투명 오버레이 장난감입니다.
+
+**아직 제품 코드는 없습니다.** 저장소에는 계획·조사 문서(`docs/`), 로드맵 1단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)만 있습니다. 빌드·린트·테스트 체계, 패키지 매니페스트, CI가 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
+
+## 어느 문서가 기준인가
+
+- `docs/01`: 계획서 v2 원본을 그대로 옮긴 기록입니다. 원본 상태를 보존하는 문서이므로 새 결정을 01 본문(1–8장)에 반영하지 않습니다.
+- `docs/02`: 유사 사례 벤치마킹 보고서의 기록입니다.
+- `docs/03`: 01과 02를 대조한 반영안 16곳, 반영 후 상태 감지 규칙(5.1 표), 수정 로드맵(6장), 실험 체크리스트(7장), 결정이 필요한 사항(8장). **구현 방향은 03을 기준으로 합니다.** 계획서 v2 원본 자체는 아직 고쳐지지 않았습니다.
+- `docs/04`: 고양이 디자인 조사와 결정 기록(10장).
+- 실험 판정의 최신값은 각 `experiments/NN-*/README.md`의 "판정" 줄에 있습니다. 03의 7.3 체크리스트 칸은 갱신되지 않았습니다. `NN`은 03 7.1의 항목 번호와 같습니다.
+- 03 8장과 04 10.2의 "결정 필요" 항목(클릭 ♥, 실행기 사용 흐름, 오버레이 스택, 칸 크기 등)은 사용자가 정할 일입니다. 임의로 결론 내리지 않습니다.
+
+1단계 실험 현황(2026-12-03): 1 UIA 트리 덤프 합격, 2 DPI 합격, 3 `Name` 고정 합격, 4 `terminalSequence` handshake 합격(따라서 매핑 기본 방식은 handshake, 실행기 방식은 폴백), 5 기하 추적 부분 합격(zoom 미확인), 6 비용 조건부 합격(요소 재사용 방식). 항목 7(Hook 지연)과 8(중단 복구)은 2단계 합격 기준이며 아직 하지 않았습니다.
+
+## 목표 아키텍처 (03 2장, 아직 미구현)
+
+실행 파일 1개 안에 Cat-Broker(공유 코어)와 WT 오버레이(WebView2, Tauri 권장)가 들어갑니다. 세 데이터 경로가 세션-창 레지스트리(`session_id → WT_SESSION → (창, 표시 문자열, RuntimeId, 사각형)`)에서 만납니다.
+
+- **상태 경로:** Claude Code hook → Broker(상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프) → `ws://127.0.0.1:<port>` + 실행별 토큰 → TypeScript Canvas 엔진. 반영안은 대부분 `http` hook, `SessionStart`만 command hook(Node)이며, hook에서 PowerShell을 띄우지 않고 실패해도 종료 코드 0입니다.
+- **위치 경로:** WT → UIA `TermControl`의 `BoundingRectangle` → 레지스트리.
+- **handshake 경로:** `SessionStart` command hook이 출력 JSON의 `terminalSequence`로 OSC 2 제목 `nyang:<session_id 앞 8자>`를 쓰면, 오버레이가 UIA `HelpText`를 폴링해 표식을 찾고 그 `RuntimeId`에 세션을 기록합니다. 대화가 시작되면 Claude Code가 제목을 덮어쓰므로 표식은 한 번 잡아 저장해야 합니다. 참고 구현은 `experiments/04-handshake/hook.mjs`입니다.
+- Canvas 엔진은 브라우저 Canvas만 써야 합니다. 나중에 VS Code Webview에서 재사용하는 것이 설계 목표입니다.
+- 소음 수치(01 5장)는 확정값이 아니라 조정할 시작값입니다.
+
+## 실험으로 확인된 구현 제약
+
+- 분할 창은 UIA `ClassName == "TermControl"`로 찾습니다(`AutomationId`는 비어 있음). `Name`은 시작 제목(`--title`)에 고정되고, `HelpText`는 현재 제목을 따라갑니다.
+- `TextPattern`을 쓰지 않습니다(WT 메모리 증가, microsoft/terminal#19710).
+- 매 주기 `FindAll`로 분할 창을 다시 찾지 않습니다. 그렇게 하면 WT 메모리가 분당 약 1.5–1.8MB씩 일직선으로 늘었습니다. 분할 창 목록은 구조 변경 이벤트가 올 때만 다시 찾고, 주기 폴링은 이미 가진 요소의 사각형과 `HelpText`만 읽습니다.
+- 분할선 이동에는 Win32·UIA 이벤트가 전혀 오지 않으므로 사각형 폴링(약 250ms)이 필요합니다. 창 이동·크기 변경은 이벤트가 옵니다. 구조 변경 이벤트는 한꺼번에 쏟아지므로 모아서(debounce) 처리하고, 분할 생성·닫기 애니메이션(약 200–300ms) 동안 사각형을 몇 번 더 읽습니다.
+- 비활성 탭의 `TermControl`은 UIA에서 사라졌다가 같은 `RuntimeId`로 돌아옵니다. 사라진 `RuntimeId`를 바로 지우지 않아야 탭 전환을 새 분할로 오판하지 않습니다.
+- UIA를 읽는 프로세스는 UIA 호출 전에 Per-Monitor-V2 DPI 인식(`SetProcessDpiAwarenessContext(-4)`)을 켜야 합니다. 분할선 근처에서 1px 오차가 날 수 있습니다.
+- WT 창이 전경이 아니면 모든 분할 창이 `HasKeyboardFocus=False`입니다. 창을 활성화하면 마지막 포커스 창이 약 0.4초 먼저 포커스를 받습니다(1회 관찰). 포커스 배정 폴백은 짧게 머문 포커스를 무시해야 합니다.
+- `terminalSequence`는 hook 출력 JSON의 최상위 필드입니다. OSC 0/1/2/9/99/777과 BEL만 허용되고, 대화형 세션에서만 동작하며, `async` hook에서는 동작하지 않습니다.
+
+## 실험 스크립트
+
+Windows 전용입니다(Windows PowerShell 5.1, WT, 항목 3·4는 `claude`, 항목 4는 Node도 필요). Linux 컨테이너에서는 실행할 수 없으므로, 수정할 때는 PowerShell 5.1 문법을 직접 검토합니다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File <스크립트>.ps1 [매개변수]
+```
+
+- 대부분의 실험은 `experiments/01-uia-tree-dump/README.md`의 "재현" 절에 있는 2×2 테스트 창(`wt -w nyang-exp1 ...`, 분할 창 p1–p4)을 전제로 합니다. 항목별 정확한 명령은 각 README의 재현·방법 절에 있습니다.
+- 스크립트 사이 의존: `02-dpi/watch.ps1`은 `01-uia-tree-dump/dump.ps1`과 `verify-edges.ps1`을 호출합니다. `04-handshake/hook-location.ps1`은 `run.ps1`을 호출합니다. 항목 5는 `track.ps1`을 먼저 띄운 뒤 `drive.ps1`, 끝나면 `analyze.ps1` 순서입니다.
+
+새 스크립트를 쓸 때의 관례:
+
+- `.ps1`은 **UTF-8 BOM 포함**으로 저장합니다. Windows PowerShell 5.1은 BOM 없는 UTF-8을 CP949로 읽어 한글에서 구문 오류가 납니다.
+- `-w 0` 대신 전용 테스트 창 `-w nyang-exp1`을 씁니다. `-w 0`은 사용자가 쓰는 창을 쪼갤 수 있습니다.
+- 픽셀 검증은 `CopyFromScreen`이 아니라 `PrintWindow(PW_RENDERFULLCONTENT)`로 합니다(가려진 창을 찍지 않도록).
+- hook 실험은 `claude --settings <임시 파일>`로만 주입하고, 사용자 전역 `~/.claude/settings.json`은 건드리지 않습니다. 프로젝트 설정에 잠깐 둘 때는 환경 변수(예: `NYANG_EXP4_RUN`)가 있는 실험 세션에서만 동작하게 걸고, 끝나면 지웁니다.
+- `claude`는 PowerShell 래퍼로 감싸 끝난 뒤 `exit 0`합니다. 강제 종료된 claude는 종료 코드가 0이 아니라 분할 창이 닫히지 않기 때문입니다.
+- 실험 README는 합격 기준(제안값) → 판정(날짜) → 환경 → 방법 → 결과 → 범위와 한계 → 구현에 반영할 것 순서로 쓰고, 원자료(`results*.json`, `*.log`)도 커밋합니다.
+
+## 스프라이트 생성기
+
+```bash
+python sprites/breeds-loaf/gen_breeds.py <출력.png> <배율>
+```
+
+Pillow가 필요합니다. 커밋된 `breeds-3x3.png`는 배율 1, `breeds-3x3@10x.png`는 배율 10으로 만든 것이며, 다시 만들면 픽셀 단위로 같습니다.
+
+- `BASE`는 37×38 영역 글자 격자입니다(글자 뜻은 파일 위쪽 주석). 품종은 `pal`(글자 → 색) dict이고, 선택적으로 `rule(x, y, z)` 무늬 함수, `rim`(위쪽 외곽선 바로 아래 테두리 빛을 넣을 글자), `points`(도트 단위 덮어쓰기), `base`(귀 모양을 바꾼 격자)를 둡니다. `solid()`가 기본 팔레트를 만듭니다.
+- `#`과 `K`는 공통 외곽선 색 `OUT`, `W`는 흰색으로 강제됩니다. `rule`은 `#.NMKWIJ`(외곽선, 투명, 눈, 코, 입)를 덮어쓰지 않습니다.
+- `base`가 더 높아도(`ABY_TOP`은 40줄) `rule`과 `points`의 좌표는 기준 38줄 격자 기준입니다.
+- 팔레트 스왑은 색이 정확히 같아야 하므로 반투명·중간색 픽셀을 쓰지 않습니다. 스타일 레퍼런스(`docs/assets/cat-style-reference.webp`)는 잘라 쓰지 않고 도트로 새로 그립니다(04 10.1).
+- **미정 사항:** 칸 크기가 문서마다 다릅니다. 계획서 v2는 32×32, 04 결정 7은 40×40(몸 약 28도트), 현재 시트는 48×48(몸 37×38도트)입니다. 품종도 계획서는 5종(치즈태비, 턱시도, 고등어태비, 올블랙, 젖소), 시트는 9종입니다. 사용자가 정하기 전까지 한쪽으로 맞추지 않습니다.
+
+## 기타 관례
+
+- 문서는 사실과 해석을 표시로 구분합니다: 원문 인용, (해설), (추론), 제안값, 미검증, 결정 필요, 도출, (산술). 각 문서의 "표기 규칙" 절을 따릅니다.
+- 커밋 메시지는 `docs:`/`chore:`/`feat:` 접두어에 한국어 요약을 붙입니다.
+- 공개 저장소입니다. "공개 배포 금지" 라이선스 에셋(예: catset)의 원본 파일은 커밋하지 않습니다(04 7.3).
