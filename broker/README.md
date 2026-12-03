@@ -1,0 +1,133 @@
+# Cat-Broker (2단계)
+
+냥터미널의 공유 코어입니다. Claude Code hook을 받아 세션별 상태(대기, 생각 중, 도구 실행, 권한 대기, 소음)를 판별하고, 로그와 WebSocket으로 내보냅니다. [03 문서 6.2](../docs/03-nyang-terminal-plan-v2-revisions.md#62-2단계-cat-broker--hook)의 2단계 범위를 구현했습니다.
+
+- 들어 있는 것: 상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프, 세션-창 레지스트리, hook 수신과 hook 설정 생성, `SessionStart` command hook.
+- 아직 없는 것: 오버레이, UIA 추적, Canvas 엔진(3–4단계). 그래서 분할 창 짝짓기(`bind_pane`)와 이웃 지정(`set_neighbors`)은 함수만 있고 부르는 쪽이 없습니다. 실제 세션의 출력에서 `pane`은 `null`, 받은 소음(`heard`)은 0입니다.
+- Windows 전용입니다(`windows-sys`).
+
+## 빌드와 실행
+
+이 PC에는 MSVC 링커가 없어 GNU 툴체인으로만 빌드해 봤습니다. `~/.cargo/bin`과 MinGW의 `bin`이 `PATH`에 있어야 합니다.
+
+```bash
+cd broker
+cargo +stable-x86_64-pc-windows-gnu build --release
+cargo +stable-x86_64-pc-windows-gnu test
+```
+
+```
+cat-broker run [--port N] [--log-dir DIR] [--settings FILE] [--raw]
+cat-broker hook <port> <token>        # SessionStart command hook. Claude Code가 실행합니다
+```
+
+- `run`은 `127.0.0.1`에만 바인딩하고, 실행할 때마다 토큰을 새로 만들어 `{"port":…,"token":…}`을 표준 출력에 적습니다. `--port`를 주지 않으면 운영체제가 고른 포트를 씁니다.
+- `--settings FILE`을 주면 그 포트와 토큰이 들어간 hook 설정을 파일로 씁니다. 세션은 `claude --settings FILE`로 띄웁니다. 전역 설정은 건드리지 않습니다.
+- `--log-dir DIR`을 주면 `DIR\broker.jsonl`에 받은 hook과 상태 변화를 적습니다. `--raw`를 더하면 hook 본문 원문을 `DIR\raw.jsonl`에 적습니다(프롬프트와 도구 입출력이 들어가므로 공유하지 않습니다).
+- 다시 빌드하려면 돌고 있는 `cat-broker.exe`를 먼저 끝내야 합니다(실행 파일이 잠겨 있습니다).
+
+## 구조
+
+| 파일 | 역할 |
+| --- | --- |
+| `src/state.rs` | 상태 머신과 세션-창 레지스트리. 입출력이 없고 시각을 인자로 받습니다 |
+| `src/reconcile.rs` | 보정 루프의 입출력. 프로세스 핸들로 생존을 확인하고 Claude Code 상태 파일을 읽습니다 |
+| `src/server.rs` | `POST /hook`, `GET /ws`, 1초 주기 구동, 로그, hook 설정 생성 |
+| `src/hook.rs` | `SessionStart` command hook. `WT_SESSION`, Claude Code PID, WT 창 핸들, 상태 파일 경로를 붙여 브로커로 보냅니다 |
+| `src/main.rs` | 명령줄 |
+| `tests/` | 규칙별 테스트와 실제 세션 녹화(`fixtures/`)의 재생 테스트 |
+
+## Hook 설정
+
+`hook_settings`가 만드는 설정은 다음과 같습니다(03 문서 4.5).
+
+- **`SessionStart`:** command hook 하나입니다. `{"type":"command","command":"<cat-broker.exe>","args":["hook","<port>","<token>"]}` 꼴이라 셸을 거치지 않습니다. hook은 받은 입력에 `nyang: {pid, wt_session, hwnd, status_file}`을 붙여 브로커로 보내고, 브로커의 응답을 그대로 hook 출력으로 냅니다. 연결·읽기·쓰기 타임아웃은 50ms이고, 무슨 일이 있어도 종료 코드 0으로 끝납니다.
+- **그 밖의 12개 이벤트:** `http` hook입니다(`url: http://127.0.0.1:<port>/hook`, 헤더 `X-Nyang-Token`, `timeout: 1`초). `UserPromptSubmit`, `PreToolUse`, `PostToolUseFailure`, `PostToolBatch`, `PermissionRequest`, `Notification`(matcher `permission_prompt|elicitation_dialog`), `Stop`, `StopFailure`, `Interrupt`, `SubagentStart`, `SubagentStop`, `SessionEnd`.
+- 어떤 hook도 PowerShell을 띄우지 않습니다.
+- 브로커는 hook 입력에서 `session_id`, `hook_event_name`, `source`, `agent_id`, `notification_type`, `is_interrupt`, `tool_name`과 `SessionStart` hook이 붙인 `nyang`만 읽습니다. 프롬프트와 도구 입출력은 읽지 않습니다.
+
+## 상태 규칙
+
+세션 안의 주체(주 에이전트와 서브에이전트)마다 상태를 따로 두고, 세션의 `phase`는 그중 가장 급한 것을 보입니다: 권한 대기 > 도구 실행 > 생각 중 > 대기. 규칙의 출처는 03 문서 5.1 표와 01 문서 5장입니다.
+
+| 이벤트 | 동작 |
+| --- | --- |
+| `SessionStart` | 등록 정보를 저장합니다. `source`가 `startup`·`resume`·`clear`면 대기로 둡니다. 세션이 분할 창과 짝지어지지 않았으면 응답으로 `terminalSequence`(OSC 2 제목 `nyang:<session_id 앞 8자>`)를 돌려줍니다 |
+| `UserPromptSubmit` | 주 에이전트가 생각 중 |
+| `PreToolUse` | 그 주체가 도구 실행. 소음 +15, 이웃에게는 실제로 오른 양의 70% |
+| `PostToolBatch` | 그 주체가 생각 중 |
+| `PermissionRequest`, `Notification`(`permission_prompt`·`elicitation_dialog`) | 권한 대기. 15초가 지나면 `permission_late` |
+| `PostToolUseFailure` | 실패 1회로 셉니다(`is_interrupt`가 참이면 세지 않음). 권한 대기 중이던 주체는 도구 실행으로 |
+| `Stop` | 주 에이전트가 쉽니다. 서브에이전트가 남아 있으면 세션은 대기가 아닙니다 |
+| `StopFailure` | 실패 1회로 세고 주 에이전트가 쉽니다 |
+| `SubagentStart` / `SubagentStop` | 주체를 더하거나 뺍니다. 모르는 `agent_id`의 `SubagentStop`은 무시합니다 |
+| `Interrupt` | 모든 주체가 쉽니다(대기) |
+| `SessionEnd` | 모든 주체가 쉬고, 프로세스가 사라진 것을 확인하면 세션을 지웁니다. PID를 모르면 바로 지웁니다 |
+
+- **보정 루프(1초 주기):** 등록된 PID의 프로세스가 사라졌으면 세션을 지웁니다. 진행 중인 세션은 상태 파일(`~/.claude/sessions/<pid>.json`)을 읽어, 권한 대기에 들어간 뒤에 `busy`로 바뀌었으면 권한 대기를 풀고, 마지막 hook 뒤에 `idle`로 바뀌었으면 대기로 되돌립니다.
+- **시간만 흘러 바뀌는 것:** 권한 지연(15초), 소음 감쇠(초당 −5), 오류 창(60초 안에 3회 이상이면 `error_loop`).
+- 브로커보다 먼저 시작된 세션은 `UserPromptSubmit`, `PreToolUse`, `PostToolBatch`, `PermissionRequest`, `SubagentStart`가 올 때 새로 만듭니다. 끝을 알리는 이벤트로는 만들지 않습니다.
+
+## 출력
+
+`broker.jsonl`에는 두 가지 줄이 쌓입니다.
+
+```json
+{"t":1796263101708,"event":"PreToolUse","session":"f13c6023-…","agent":null,"tool":"PowerShell","source":null,"notification":null}
+{"t":1796263101250,"state":{"type":"session","session_id":"78eb7f1a-…","tag":"nyang:78eb7f1a","phase":"thinking","zoomies":false,"annoyed":false,"error_loop":false,"subagents":0,"pid":17248,"wt_session":"529e4649-…","hwnd":3408686,"status_file":"C:\\Users\\…\\.claude\\sessions\\17248.json","pane":null,"noise":0,"heard":0}}
+```
+
+- `state`는 세션의 모습이 바뀔 때만 적습니다. `phase`는 `idle`, `thinking`, `working`, `permission_wait`, `permission_late` 중 하나입니다. 세션이 없어지면 `{"type":"removed","session_id":…}`입니다.
+- `GET /ws?token=<token>`으로 붙으면 먼저 `{"type":"snapshot","sessions":[…]}`를 받고, 그 뒤로 위 `state`와 같은 객체를 변화마다 받습니다. 밀린 구독자는 끊기며, 다시 붙으면 스냅숏부터 받습니다.
+
+## 문서와 다르게 둔 곳
+
+03 문서의 반영안과 다르게 구현한 곳입니다. "결정"은 2026-12-03에 사용자가 고른 것입니다.
+
+| 항목 | 03 문서 | 여기서는 | 근거 |
+| --- | --- | --- | --- |
+| Esc 중단 감지 | transcript에서 "Request interrupted by user"를 찾음(4.3 검사 1) | `Interrupt` hook만 씀. transcript는 읽지 않음 | **결정.** Claude Code 2.1.335에서 Esc를 누르면 `Stop` 없이 `Interrupt` hook이 옵니다(`fixtures/esc-interrupt.jsonl`). 실험 항목 8에서 10회 모두 75–136ms에 대기로 돌아왔습니다. 03 문서 4.3 비고도 이 hook이 생기면 transcript 검사를 대체할 수 있다고 적었습니다 |
+| 권한 대기 해제(결정 8.4) | 다음 `PreToolUse`(5.1) | 상태 파일의 `busy`(선택지 C)와, 승인된 도구가 끝날 때의 이벤트(선택지 B)로도 해제 | **결정.** 승인한 뒤 도구가 끝날 때까지 hook이 하나도 오지 않았습니다(8초짜리 명령 2회. 승인 시각을 적어 둔 둘째 요청에서는 7.6초 동안). 그 요청에서 상태 파일은 승인 0.4초 뒤 `busy`가 됐습니다(`tests/recorded_sessions_replay.rs`의 권한 테스트 2개) |
+| 대기 시간 상한 | 새 이벤트 없이 상한보다 오래 이어지면 대기로(4.3 검사 3) | 넣지 않음 | **결정.** 상한 값은 두 문서 모두 정하지 않았습니다. PID 확인, `Interrupt`, 상태 파일로 알려진 구멍을 먼저 막고, 값은 실제 로그를 보고 정하기로 했습니다 |
+| Thinking 진입 | `PostToolUse` 후 300–500ms 안에 `PreToolUse`가 없을 때(5.1) | `PostToolBatch`가 오면 바로 생각 중 | `PostToolBatch`는 도구 묶음이 끝날 때마다(도구가 하나여도) `PostToolUse` 7–68ms 뒤에 왔습니다(녹화 15건). 타이머가 필요 없고, 병렬 호출 묶음에서도 한 번만 옵니다 |
+| 등록하지 않은 이벤트 | `PostToolUse`, `MessageDisplay`, `PostCompact`도 등록(4.5) | 등록하지 않음 | `PostToolUse`는 `PostToolBatch`와 `PostToolUseFailure`로 충분했습니다. `MessageDisplay`는 보조 신호(5.1)인데 쓰는 규칙을 만들지 않았습니다. `PostCompact` 뒤 Thinking 규칙은 **구현하지 않았습니다**(아래 "알려진 한계"). `PreCompact`는 03 문서의 목록에 없고 쓰는 규칙도 없습니다 |
+| `SessionStart` hook의 구현 | Node 단일 파일 스크립트가 후보(4.5 비고, 추론) | 브로커 실행 파일의 하위 명령(Rust) | **결정**(브로커 언어를 Rust로). Claude Code PID와 WT 창 핸들을 얻는 Win32 호출을 같은 실행 파일에서 합니다. hook이 하는 일은 7–9ms였습니다([항목 7 기록](../experiments/07-hook-latency/README.md#sessionstart-command-hook)) |
+| 서브에이전트 | 주 세션의 `Stop`으로 대기. `SubagentStop`으로는 바꾸지 않음(5.1) | 주체별로 따로 셈. 주 에이전트가 `Stop`해도 서브에이전트가 돌고 있으면 대기가 아님 | 서브에이전트는 백그라운드로 돌아서, 주 세션의 `Stop`이 먼저 오고 서브에이전트의 도구 호출이 이어졌습니다(`fixtures/background-subagent.jsonl`). 또 주 세션의 `Stop` 약 1초 뒤마다 `SubagentStart` 없는 `SubagentStop`이 왔습니다(9건, 968–1208ms 뒤, `agent_type` 빈 값) |
+| Error 루프의 끝 | 해제 조건 없음 | 60초 창 안의 실패가 3회 미만이 되면 꺼짐 | 문서에 규칙이 없어 창을 그대로 적용했습니다. 3회 미만의 단발 오류를 1초 보여 주는 반응(5.1, 추론)은 연출이 정해지지 않아(5.2) 만들지 않았습니다 |
+| 받은 소음의 감쇠 | 01 문서 5.3: 받은 소음에도 감쇠가 적용되는지 원본에 없음 | 본인 소음과 같이 초당 −5 | 감쇠가 없으면 짜증 해제(40 미만)가 일어날 수 없습니다 |
+| 이웃 전파량 | 본인 상승분의 70% | 상한(100)에 걸려 실제로 오른 양의 70% | 소음이 100에 붙어 있는 동안 이웃 소음만 계속 오르지 않게 했습니다(`state_noise.rs`) |
+| 상태가 겹칠 때(5.3) | 결정 필요 | `phase`는 권한 > 도구 > 생각 > 대기. 우다다·짜증·오류 루프는 별도 값으로 함께 내보냄 | 무엇을 먼저 그릴지는 Canvas 엔진(3단계)에서 정하도록 남겼습니다. 5.3은 여전히 결정이 필요합니다 |
+| 수신 주소 보호 | 두 문서에 없음(4.5 비고) | `POST /hook`에도 실행별 토큰을 요구 | 계획서 리스크 6(로컬 WebSocket 노출)과 같은 위험이 이 주소에도 있습니다 |
+
+만들지 않고 뒤 단계로 넘긴 것:
+
+- 랜덤 팔레트 배정(01 문서 4.2): 3단계.
+- 분할 창 사각형에서 이웃을 계산하는 일: UIA 추적이 생기는 4단계.
+- hook을 `~/.claude/settings.json`에 병합하는 설치 흐름(03 문서 4.16): 5단계. 지금은 실행할 때마다 포트와 토큰이 바뀌므로, 설치형으로 가려면 둘을 정해 두는 방법이 필요합니다(추론).
+
+## 2단계에서 로그로 확인한 것
+
+03 문서 6.2가 로그로 확인하라고 한 세 가지와 결정 8.4의 판단 자료입니다. Claude Code 2.1.335, 2026-12-03.
+
+- **서브에이전트 이벤트의 `session_id`:** 주 세션과 같은 `session_id`에 `agent_id`와 `agent_type`이 붙어 옵니다(`SubagentStart`, `SubagentStop`, `PreToolUse`, `PostToolBatch` 등 28건).
+- **http hook 실패 시 동작:** 브로커가 꺼져 있으면 1–19ms 만에 `ECONNREFUSED`로 실패하고 세션은 그대로 진행됩니다([항목 7 기록](../experiments/07-hook-latency/README.md#브로커가-꺼져-있을-때)).
+- **http 응답의 `terminalSequence`:** `UserPromptSubmit` http hook의 응답에 넣은 `terminalSequence`는 Claude Code가 받아들였지만(debug 로그의 `Hook UserPromptSubmit … success`), 분할 창 제목(`HelpText`)에는 한 번도 보이지 않았습니다. Claude Code가 `UserPromptSubmit` 19ms 뒤에 스피너 제목을 쓰고 약 1초마다 다시 쓰기 때문입니다(40ms 간격 폴링, 1회 시험). 그래서 handshake 표식은 `SessionStart` 응답에서만 보냅니다.
+- **권한 승인 뒤의 이벤트 순서:** `PreToolUse` → `PermissionRequest`(27–212ms 뒤, 3건) → `Notification`(`permission_prompt`, 약 6.0초 뒤, 2건) → 승인 → 도구가 끝날 때까지 이벤트 없음 → `PostToolBatch`.
+- **`claude agents --json`:** 일반 대화형 세션도 `kind=interactive`와 `status`(busy/idle)로 나옵니다. 한 번 부르는 데 171ms가 걸려(1회 측정) 주기적으로 부르지 않고 상태 파일을 읽습니다.
+- `Notification`(`idle_prompt`)은 `Stop` 약 60초 뒤에 왔고(2건), 권한 대기로 보지 않습니다.
+
+## 검증
+
+- **테스트 49개 통과**(2026-12-03). `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생). 파일마다 지키는 요구를 머리 주석에 적었습니다.
+- **실제 세션 2개(2단계 완료 기준):** 분할 창 2개에 세션을 동시에 띄워 로그를 확인했습니다([`two-sessions.broker.jsonl`](../experiments/07-hook-latency/two-sessions.broker.jsonl)). 한 세션은 `idle → thinking → working → thinking → idle → removed`, 권한 프롬프트가 뜬 다른 세션은 `idle → thinking → working → permission_wait → working → thinking → idle → removed`로 찍혔습니다. ws 구독자가 받은 메시지 28건도 로그의 상태 변화와 순서까지 같았습니다.
+- **Hook 지연(실험 항목 7):** 합격. http hook p95 64ms. [기록](../experiments/07-hook-latency/README.md)
+- **중단 복구(실험 항목 8):** 합격. 15회 중 15회. [기록](../experiments/08-interrupt-recovery/README.md)
+
+## 알려진 한계
+
+- **압축(compact) 흐름을 확인하지 못했습니다.** 녹화한 세션에 압축이 없었습니다. `SessionStart`의 `source`가 `compact`면 상태를 건드리지 않는다는 규칙은 테스트에만 있고, `PostCompact` 뒤 Thinking 규칙(03 문서 5.1)은 없습니다.
+- **브로커를 다시 띄우면 이미 떠 있는 세션과 끊깁니다(추론).** 포트와 토큰이 실행마다 바뀌는데, 세션은 시작할 때 읽은 설정을 계속 씁니다. 설치 방식(5단계)에서 풀 문제입니다.
+- **브로커보다 먼저 시작된 세션**은 `SessionStart` 등록이 없어 PID와 창을 모릅니다. 상태는 따라가지만 강제 종료를 알아챌 수 없고 handshake도 없습니다.
+- **상태 파일은 문서화되지 않은 내부 파일**입니다. 필요한 세 필드만 읽고, 모양이 다르면 무시합니다. 그러면 권한 대기는 도구가 끝날 때까지 남습니다.
+- **대기 시간 상한이 없습니다.** 프로세스가 살아 있고 상태 파일도 쓸 수 없는데 hook이 끊기면 되돌릴 방법이 없습니다.
+- `Interrupt` hook이 없는 Claude Code 버전에서는 Esc 복귀가 상태 파일에 달려 있습니다(항목 8의 추가 확인에서 4회 중 4회, 0.5–0.9초).

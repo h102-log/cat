@@ -1,0 +1,875 @@
+{
+ "http": [
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "UserPromptSubmit",
+   "ms": 40
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "PreToolUse",
+   "ms": 14
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "PostToolUse",
+   "ms": 10
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "PostToolBatch",
+   "ms": 7
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "MessageDisplay",
+   "ms": 26
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "Stop",
+   "ms": 23
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "UserPromptSubmit",
+   "ms": 24
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "UserPromptSubmit",
+   "ms": 14
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "MessageDisplay",
+   "ms": 19
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "MessageDisplay",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "Stop",
+   "ms": 33
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "SubagentStop",
+   "ms": 18
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "?",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "?",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "UserPromptSubmit",
+   "ms": 79
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "PreToolUse",
+   "ms": 27
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "PermissionRequest",
+   "ms": 21
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "PostToolUse",
+   "ms": 3
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "PostToolBatch",
+   "ms": 10
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "MessageDisplay",
+   "ms": 8
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "MessageDisplay",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "Stop",
+   "ms": 20
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "UserPromptSubmit",
+   "ms": 17
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "PreToolUse",
+   "ms": 24
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "PermissionRequest",
+   "ms": 15
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "PostToolUse",
+   "ms": 16
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "PostToolBatch",
+   "ms": 9
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "MessageDisplay",
+   "ms": 7
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "Stop",
+   "ms": 33
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "SubagentStop",
+   "ms": 27
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "?",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "?",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "ms": 53
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 11
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "SubagentStart",
+   "ms": 31
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUse",
+   "ms": 81
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolBatch",
+   "ms": 8
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "MessageDisplay",
+   "ms": 20
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "ms": 15
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 21
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUse",
+   "ms": 1
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolBatch",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 4
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUse",
+   "ms": 1
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolBatch",
+   "ms": 1
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 3
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUse",
+   "ms": 30
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "ms": 8
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolBatch",
+   "ms": 16
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "SubagentStop",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "MessageDisplay",
+   "ms": 32
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "ms": 14
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "SubagentStop",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "ms": 25
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUse",
+   "ms": 5
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolBatch",
+   "ms": 5
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 7
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUse",
+   "ms": 5
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolBatch",
+   "ms": 5
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 5
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUse",
+   "ms": 5
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "MessageDisplay",
+   "ms": 32
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "ms": 20
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "SubagentStop",
+   "ms": 1
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "ms": 18
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUse",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 5
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUse",
+   "ms": 3
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "MessageDisplay",
+   "ms": 31
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "ms": 19
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "SubagentStop",
+   "ms": 3
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "SessionStart",
+   "ms": 17
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "ms": 6
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 7
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 5
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUseFailure",
+   "ms": 3
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUseFailure",
+   "ms": 3
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolUseFailure",
+   "ms": 5
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PostToolBatch",
+   "ms": 7
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "MessageDisplay",
+   "ms": 40
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "ms": 25
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "SubagentStop",
+   "ms": 1
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "ms": 19
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "UserPromptSubmit",
+   "ms": 13
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "PreToolUse",
+   "ms": 18
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "PostToolUse",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "PostToolBatch",
+   "ms": 1
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "MessageDisplay",
+   "ms": 2
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "Stop",
+   "ms": 3
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "?",
+   "ms": 1
+  },
+  {
+   "file": "run1/debug-two-a.txt",
+   "event": "UserPromptSubmit",
+   "ms": 39
+  },
+  {
+   "file": "run1/debug-two-a.txt",
+   "event": "PreToolUse",
+   "ms": 13
+  },
+  {
+   "file": "run1/debug-two-a.txt",
+   "event": "PostToolBatch",
+   "ms": 12
+  },
+  {
+   "file": "run1/debug-two-a.txt",
+   "event": "Stop",
+   "ms": 13
+  },
+  {
+   "file": "run1/debug-two-a.txt",
+   "event": "?",
+   "ms": 3
+  },
+  {
+   "file": "run1/debug-two-b.txt",
+   "event": "UserPromptSubmit",
+   "ms": 39
+  },
+  {
+   "file": "run1/debug-two-b.txt",
+   "event": "PreToolUse",
+   "ms": 39
+  },
+  {
+   "file": "run1/debug-two-b.txt",
+   "event": "PermissionRequest",
+   "ms": 22
+  },
+  {
+   "file": "run1/debug-two-b.txt",
+   "event": "PostToolBatch",
+   "ms": 15
+  },
+  {
+   "file": "run1/debug-two-b.txt",
+   "event": "Stop",
+   "ms": 10
+  },
+  {
+   "file": "run1/debug-two-b.txt",
+   "event": "?",
+   "ms": 2
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 25
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 11
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 20
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "PreToolUse",
+   "ms": 19
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "?",
+   "ms": 19
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "?",
+   "ms": 6
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "?",
+   "ms": 10
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "?",
+   "ms": 1
+  },
+  {
+   "file": "trial/debug-exp8-kill1.txt",
+   "event": "UserPromptSubmit",
+   "ms": 78
+  },
+  {
+   "file": "trial/debug-exp8-kill1.txt",
+   "event": "PreToolUse",
+   "ms": 9
+  }
+ ],
+ "command": [
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 54,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 139,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 125,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 127,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 110,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s1.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 126,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 77,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 136,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 117,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 128,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s2.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 126,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 63,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 132,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 134,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 141,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 116,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 134,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 136,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 119,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 116,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 41,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 100,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 140,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug-s3.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 120,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 49,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 114,
+   "fullscreen": "on"
+  },
+  {
+   "file": "cap1/debug1.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 125,
+   "fullscreen": "on"
+  },
+  {
+   "file": "run1/debug-two-a.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 58,
+   "fullscreen": "on"
+  },
+  {
+   "file": "run1/debug-two-a.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 139,
+   "fullscreen": "on"
+  },
+  {
+   "file": "run1/debug-two-a.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 120,
+   "fullscreen": "on"
+  },
+  {
+   "file": "run1/debug-two-b.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 62,
+   "fullscreen": "on"
+  },
+  {
+   "file": "run1/debug-two-b.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 131,
+   "fullscreen": "on"
+  },
+  {
+   "file": "run1/debug-two-b.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 117,
+   "fullscreen": "on"
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 56,
+   "fullscreen": "on"
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 116,
+   "fullscreen": "on"
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 133,
+   "fullscreen": "on"
+  },
+  {
+   "file": "trial/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 129,
+   "fullscreen": "on"
+  },
+  {
+   "file": "trial/debug-exp8-kill1.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 58,
+   "fullscreen": "on"
+  },
+  {
+   "file": "trial/debug-exp8-kill1.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 127,
+   "fullscreen": "on"
+  }
+ ],
+ "failures": []
+}

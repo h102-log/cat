@@ -1,0 +1,984 @@
+{
+ "http": [
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 27
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "PreToolUse",
+   "ms": 10
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 10
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 18
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "PreToolUse",
+   "ms": 17
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 21
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 5
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "Stop",
+   "ms": 9
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "SubagentStop",
+   "ms": 14
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 16
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "ms": 18
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "Stop",
+   "ms": 12
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "SubagentStop",
+   "ms": 1
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "?",
+   "ms": 17
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "?",
+   "ms": 21
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "?",
+   "ms": 13
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "?",
+   "ms": 12
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "?",
+   "ms": 1
+  },
+  {
+   "file": "exp8b/debug-exp8-esc1.txt",
+   "event": "UserPromptSubmit",
+   "ms": 54
+  },
+  {
+   "file": "exp8b/debug-exp8-esc1.txt",
+   "event": "PreToolUse",
+   "ms": 12
+  },
+  {
+   "file": "exp8b/debug-exp8-esc1.txt",
+   "event": "?",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-esc10.txt",
+   "event": "UserPromptSubmit",
+   "ms": 44
+  },
+  {
+   "file": "exp8b/debug-exp8-esc10.txt",
+   "event": "?",
+   "ms": 12
+  },
+  {
+   "file": "exp8b/debug-exp8-esc2.txt",
+   "event": "UserPromptSubmit",
+   "ms": 62
+  },
+  {
+   "file": "exp8b/debug-exp8-esc2.txt",
+   "event": "?",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-esc3.txt",
+   "event": "UserPromptSubmit",
+   "ms": 45
+  },
+  {
+   "file": "exp8b/debug-exp8-esc3.txt",
+   "event": "PreToolUse",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-esc3.txt",
+   "event": "?",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-esc4.txt",
+   "event": "UserPromptSubmit",
+   "ms": 74
+  },
+  {
+   "file": "exp8b/debug-exp8-esc4.txt",
+   "event": "?",
+   "ms": 13
+  },
+  {
+   "file": "exp8b/debug-exp8-esc5.txt",
+   "event": "UserPromptSubmit",
+   "ms": 79
+  },
+  {
+   "file": "exp8b/debug-exp8-esc5.txt",
+   "event": "PreToolUse",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-esc5.txt",
+   "event": "?",
+   "ms": 10
+  },
+  {
+   "file": "exp8b/debug-exp8-esc6.txt",
+   "event": "UserPromptSubmit",
+   "ms": 45
+  },
+  {
+   "file": "exp8b/debug-exp8-esc6.txt",
+   "event": "?",
+   "ms": 13
+  },
+  {
+   "file": "exp8b/debug-exp8-esc7.txt",
+   "event": "UserPromptSubmit",
+   "ms": 48
+  },
+  {
+   "file": "exp8b/debug-exp8-esc7.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "exp8b/debug-exp8-esc7.txt",
+   "event": "?",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-esc8.txt",
+   "event": "UserPromptSubmit",
+   "ms": 44
+  },
+  {
+   "file": "exp8b/debug-exp8-esc8.txt",
+   "event": "?",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-esc9.txt",
+   "event": "UserPromptSubmit",
+   "ms": 61
+  },
+  {
+   "file": "exp8b/debug-exp8-esc9.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "exp8b/debug-exp8-esc9.txt",
+   "event": "?",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-kill1.txt",
+   "event": "UserPromptSubmit",
+   "ms": 53
+  },
+  {
+   "file": "exp8b/debug-exp8-kill1.txt",
+   "event": "PreToolUse",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-kill2.txt",
+   "event": "UserPromptSubmit",
+   "ms": 48
+  },
+  {
+   "file": "exp8b/debug-exp8-kill2.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "exp8b/debug-exp8-kill3.txt",
+   "event": "UserPromptSubmit",
+   "ms": 72
+  },
+  {
+   "file": "exp8b/debug-exp8-kill3.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "exp8b/debug-exp8-kill4.txt",
+   "event": "UserPromptSubmit",
+   "ms": 55
+  },
+  {
+   "file": "exp8b/debug-exp8-kill4.txt",
+   "event": "PreToolUse",
+   "ms": 11
+  },
+  {
+   "file": "exp8b/debug-exp8-kill5.txt",
+   "event": "UserPromptSubmit",
+   "ms": 63
+  },
+  {
+   "file": "exp8b/debug-exp8-kill5.txt",
+   "event": "PreToolUse",
+   "ms": 10
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc1.txt",
+   "event": "UserPromptSubmit",
+   "ms": 77
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc1.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc2.txt",
+   "event": "UserPromptSubmit",
+   "ms": 44
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc3.txt",
+   "event": "UserPromptSubmit",
+   "ms": 64
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc3.txt",
+   "event": "PreToolUse",
+   "ms": 9
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc4.txt",
+   "event": "UserPromptSubmit",
+   "ms": 63
+  },
+  {
+   "file": "extra/debug-perm-deny.txt",
+   "event": "UserPromptSubmit",
+   "ms": 54
+  },
+  {
+   "file": "extra/debug-perm-deny.txt",
+   "event": "PreToolUse",
+   "ms": 22
+  },
+  {
+   "file": "extra/debug-perm-deny.txt",
+   "event": "PermissionRequest",
+   "ms": 20
+  },
+  {
+   "file": "extra/debug-perm-deny.txt",
+   "event": "?",
+   "ms": 5
+  },
+  {
+   "file": "extra/debug-perm-deny.txt",
+   "event": "?",
+   "ms": 70
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "UserPromptSubmit",
+   "ms": 32
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 8
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 7
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 8
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 7
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 7
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 5
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 5
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 7
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 5
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "Stop",
+   "ms": 10
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "UserPromptSubmit",
+   "ms": 35
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 9
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 9
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 8
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 7
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 9
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 9
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 8
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 5
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 7
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PreToolUse",
+   "ms": 5
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "PostToolBatch",
+   "ms": 6
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "Stop",
+   "ms": 10
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "SubagentStop",
+   "ms": 1
+  }
+ ],
+ "command": [
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 339,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 113,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 121,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 128,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 123,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 125,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 118,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 144,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 139,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8/debug-exp8-esc.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 118,
+   "fullscreen": "strike"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc1.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 60,
+   "fullscreen": "on"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc1.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 132,
+   "fullscreen": "on"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc10.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 379,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc10.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 129,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc2.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 371,
+   "fullscreen": "tripped"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc2.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 144,
+   "fullscreen": "tripped"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc3.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 375,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc3.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 134,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc4.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 370,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc4.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 132,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc5.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 347,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc5.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 138,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc6.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 372,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc6.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 131,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc7.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 364,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc7.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 127,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc8.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 365,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc8.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 135,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc9.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 366,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-esc9.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 141,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill1.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 347,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill1.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 136,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill2.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 362,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill2.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 127,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill3.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 377,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill3.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 131,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill4.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 362,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill4.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 131,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill5.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 366,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "exp8b/debug-exp8-kill5.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 132,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc1.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 367,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc1.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 135,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc2.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 373,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc2.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 130,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc3.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 400,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc3.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 131,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc4.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 378,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "nointerrupt/debug-exp8-esc4.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 138,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-perm-deny.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 363,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-perm-deny.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 145,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 365,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 147,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 117,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 132,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 127,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 369,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 143,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-lat-b.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 123,
+   "fullscreen": "disabled"
+  }
+ ],
+ "failures": [
+  {
+   "file": "extra/debug-lat-a.txt",
+   "ms": 17,
+   "line": "[ERROR] Hooks: HTTP hook error: connect ECONNREFUSED 127.0.0.1:64823"
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "ms": 7,
+   "line": "[ERROR] Hooks: HTTP hook error: connect ECONNREFUSED 127.0.0.1:64823"
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "ms": 8,
+   "line": "[ERROR] Hooks: HTTP hook error: connect ECONNREFUSED 127.0.0.1:64823"
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "ms": 11,
+   "line": "[ERROR] Hooks: HTTP hook error: connect ECONNREFUSED 127.0.0.1:64823"
+  },
+  {
+   "file": "extra/debug-lat-a.txt",
+   "ms": 1,
+   "line": "[ERROR] Hooks: HTTP hook error: connect ECONNREFUSED 127.0.0.1:64823"
+  }
+ ]
+}

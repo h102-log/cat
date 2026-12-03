@@ -1,0 +1,14 @@
+{"t":1796261812574,"hook_event_name":"SessionStart","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374","source":"startup","nyang":{"pid":17276,"wt_session":"b36fbee1-a660-476b-bb66-98ca68a55296","hwnd":3408686}}
+{"t":1796261813153,"hook_event_name":"UserPromptSubmit","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374"}
+{"t":1796261814603,"hook_event_name":"PreToolUse","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374","tool_name":"PowerShell"}
+{"t":1796261814789,"hook_event_name":"PermissionRequest","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374","tool_name":"PowerShell"}
+{"t":1796261820808,"hook_event_name":"Notification","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374","notification_type":"permission_prompt"}
+{"t":1796261838431,"hook_event_name":"PostToolBatch","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374"}
+{"t":1796261839594,"hook_event_name":"Stop","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374"}
+{"t":1796261856511,"hook_event_name":"UserPromptSubmit","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374"}
+{"t":1796261857583,"hook_event_name":"PreToolUse","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374","tool_name":"PowerShell"}
+{"t":1796261857610,"hook_event_name":"PermissionRequest","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374","tool_name":"PowerShell"}
+{"t":1796261869310,"hook_event_name":"PostToolBatch","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374"}
+{"t":1796261870330,"hook_event_name":"Stop","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374"}
+{"t":1796261871307,"hook_event_name":"SubagentStop","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374","agent_id":"a7ac2aad856a6efdb"}
+{"t":1796261902047,"hook_event_name":"SessionEnd","session_id":"73dd5fac-897c-4aec-bf5c-c22b778a0374","reason":"prompt_input_exit"}

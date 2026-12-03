@@ -1,0 +1,30 @@
+﻿[
+    {
+        "Kind":  "esc",
+        "Run":  1,
+        "During":  "working",
+        "LatencyMs":  766,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  2,
+        "During":  "thinking",
+        "LatencyMs":  730,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  3,
+        "During":  "working",
+        "LatencyMs":  907,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  4,
+        "During":  "thinking",
+        "LatencyMs":  489,
+        "Pass":  true
+    }
+]

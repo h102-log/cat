@@ -1,0 +1,97 @@
+{
+ "http": [],
+ "command": [
+  {
+   "file": "run5/debug-1-rel.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 418,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-10-dbg.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 397,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-11-trel.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 375,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-12-tdbg.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 389,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-13-trel.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 438,
+   "fullscreen": "on"
+  },
+  {
+   "file": "run5/debug-2-dbg.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 918,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-3-trel.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 655,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-4-tdbg.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 923,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-5-rel.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 403,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-6-dbg.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 394,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-7-trel.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 408,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-8-tdbg.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 406,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "run5/debug-9-rel.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 398,
+   "fullscreen": "disabled"
+  }
+ ],
+ "failures": []
+}
