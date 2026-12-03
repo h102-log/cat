@@ -4,8 +4,9 @@
 - 2.1 "진한 색 1px 전체 외곽선 ... 반투명 픽셀 없음"
   -> 투명과 맞닿은 도트는 모두 외곽선(#)이고, 렌더한 칸의 알파는 0 아니면 255다.
 - 5장 2단계 "`idle_loaf` 기본 프레임의 고양이 도트가 `breeds-3x3.png`의 `ginger_white` 칸과 같음"
-- 5장 5단계 "프레임 사이에 바닥선과 몸 위치가 흔들리지 않음"
-  -> 모든 프레임의 맨 아랫줄이 FLOOR에 닿고 48x48 칸을 넘지 않는다.
+- 5장 5단계 "프레임 사이에 바닥선과 칸이 고정되고, 몸은 7장 19·20에 정해 둔 프레임에서만 움직임"
+  -> 띄움을 정해 둔 프레임(gen_actions.LIFT)은 그만큼, 나머지는 맨 아랫줄이 FLOOR에 닿고, 어느 프레임도 48x48 칸을 넘지 않는다.
+     정해 둔 띄움과 숙임의 값은 check_motion_lift_lean_gaze.py가 지킨다.
   -> 한 동작의 프레임은 너비가 같다(칸 가운데에 놓으므로 너비가 다르면 몸이 좌우로 튄다).
 - 1장 완료 기준 2 "4장 표의 모든 동작이 기준 품종 한 마리로 프레임까지 완성"
   -> 동작별 프레임 수가 4.1 표와 같다.
@@ -16,6 +17,12 @@
 - 4.1 "`chatter_alert`, `knead_sit`, `sit_look`은 앉은 몸통을 함께 씁니다", `box_peek`의 "식빵 머리 공유"
   -> 앉은 세 동작은 얼굴 줄과 꾹꾹이가 든 앞발 줄 밖이 같고, 모든 프레임에서 몸통 줄(22~33번)이 같다.
      box_peek의 머리 도트는 모든 프레임에서 식빵 격자의 머리와 같다.
+- 4.2 표 "종이컵: 세운 모양, 누운 모양 / 골판지 상자: 닫힌 모양, 열린 모양 / 먼지 구름: 2프레임 / 말풍선: `...` `!` `💢` `?` `♥`"
+  -> 소품 목록이 표와 같다.
+- 7장 23 "몸통(윗단부터 14줄)은 열린 상자와 같음"
+  -> 닫힌 상자와 열린 상자는 윗단 줄부터 아래가 같다(둘 다 칸 가운데, 같은 바닥선에 놓이므로 바꿔 끼워도 몸통이 튀지 않는다).
+- 7장 25 "말풍선 다섯 개는 같은 풍선에 기호만 바꿈"
+  -> 말풍선 다섯 개의 외곽선과 투명 자리가 빈 풍선과 같다.
 
 사용: python check_grids_outline_parity_size.py  (모두 통과하면 OK를 출력)
 """
@@ -31,6 +38,9 @@ FRAME_COUNTS = {
     "idle_loaf": 4, "sleep_curl": 2, "chatter_alert": 4, "zoomies_run": 6, "annoyed_hiss": 4, "paw_push": 4,
     "startle_jump": 4, "loaf_blink": 2, "loaf_gaze": 2, "knead_sit": 2, "sit_look": 2, "box_peek": 2,
 }
+# README 4.2 표의 소품
+PROP_NAMES = ["cup", "cup_lying", "box_closed", "box_open", "dust_1", "dust_2",
+              "bubble_dots", "bubble_bang", "bubble_anger", "bubble_question", "bubble_heart"]
 
 
 def open_edges(rows):
@@ -63,10 +73,11 @@ def check_idle_matches_breed_sheet():
 
 
 def check_floor_cell_and_alpha():
+    lifted = {f"{name}[{i}]": n for name, lifts in ga.LIFT.items() for i, n in enumerate(lifts)}
     for name, rows in GRIDS:
         assert len(rows[0]) <= ga.CELL and len(rows) <= ga.FLOOR, (name, len(rows[0]), len(rows))
         im = ga.render_frame(rows)
-        assert im.getbbox()[3] == ga.FLOOR, (name, im.getbbox())
+        assert im.getbbox()[3] == ga.FLOOR - lifted.get(name, 0), (name, im.getbbox())
         assert {v for _, v in im.getchannel("A").getcolors()} <= {0, 255}, name
 
 
@@ -103,6 +114,17 @@ def check_frame_counts_and_widths():
         assert len({len(rows[0]) for rows in frames}) == 1, name
 
 
+def check_prop_list_box_body_and_bubble_shape():
+    assert list(ga.PROPS) == PROP_NAMES
+    # 열린 상자는 날개가 양옆으로 5칸씩 더 나오고, 윗단 줄이 5번(닫힌 상자는 3번)이다
+    assert ga.BOX_OPEN[5][7:35] == ga.BOX_CLOSED[3][2:30]
+    assert [r[6:36] for r in ga.BOX_OPEN[6:]] == [r[1:31] for r in ga.BOX_CLOSED[4:]]
+    shape = lambda rows: ["".join(ch if ch in ".#" else "x" for ch in r) for r in rows]
+    for name in PROP_NAMES:
+        if name.startswith("bubble_"):
+            assert shape(ga.PROPS[name]) == shape(ga.BUBBLE), name
+
+
 if __name__ == "__main__":
     check_full_outline()
     check_idle_matches_breed_sheet()
@@ -110,4 +132,5 @@ if __name__ == "__main__":
     check_reference_sizes()
     check_shared_body_and_head()
     check_frame_counts_and_widths()
+    check_prop_list_box_body_and_bubble_shape()
     print("OK")

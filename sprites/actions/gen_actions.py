@@ -1,6 +1,7 @@
 """상황별 고양이 동작·소품 스프라이트 시트 생성기.
 
 동작마다 프레임을 가로로 늘어놓은 시트를 만든다. 칸은 48x48이고 기준 품종은 ginger_white다.
+소품 시트(props)와 상황 미리보기 시트(situations, 장면 칸 64x64)도 함께 만든다.
 영역 글자와 팔레트는 ../breeds-loaf/gen_breeds.py의 정의를 가져다 쓴다.
 사용: python gen_actions.py <출력 디렉터리>
 """
@@ -16,6 +17,7 @@ PAL = dict(GINGER["pal"])
 PAL.update({"#": OUT, "K": OUT, "W": "#FFFFFF"})
 # 식빵 격자에 없는 영역. 색은 레퍼런스(docs/assets/cat-style-reference.webp)에서 잰 값이다
 #   w 눈 흰자·컵 흰 면, y 흰자·컵 그림자, q 컵 테두리 선, G 입 안, Y 혀
+#   먼지 구름과 말풍선도 이 색을 다시 쓴다 (README 7장 24, 25)
 PAL.update({"w": "#F8F9FA", "y": "#C5C4C9", "q": "#84818A", "G": "#BE605A", "Y": "#DB8381"})
 # 상자 색은 레퍼런스에 상자가 없어 새로 정했다 (README 7장 18). B 상자 면, C 그늘·날개, E 윗단
 PAL.update({"B": "#D9A566", "C": "#B9824A", "E": "#EBC48E"})
@@ -187,7 +189,7 @@ CUP = """
 .#ywwwy#.
 ..#####..
 """.strip("\n").split("\n")
-CUP_AT = (1, 31)  # PUSH 격자 기준 컵의 왼쪽 위 (레퍼런스의 위치)
+CUP_AT = (1, 31)  # PUSH 격자 기준 컵의 왼쪽 위 (레퍼런스의 위치). paw_push 프레임에서는 x에 PUSH_PAD를 더한다
 
 # 아래 여섯 포즈는 레퍼런스에 없어, 옮겨 둔 격자의 머리·몸을 다시 짜 맞춰 새로 그렸다 (README 5장 4단계, 7장 16~18)
 
@@ -422,8 +424,91 @@ BOX_OPEN = """
 .......############################.......
 """.strip("\n").split("\n")
 
+# 아래 소품은 레퍼런스에 없어 새로 그렸다 (README 5장 6단계, 7장 22~25)
+
+# 종이컵, 누운 모양 (10x9): 세운 컵을 입구가 왼쪽으로 가게 돌리고 그늘을 아래쪽으로 옮겼다
+CUP_LYING = """
+.####.....
+#wwww####.
+#wqwwwwww#
+#wqwwwwww#
+#wqwwwwww#
+#wqwwwwww#
+#wqwwwyyy#
+#ywyy####.
+.####.....
+""".strip("\n").split("\n")
+
+# 골판지 상자, 닫힌 모양 (32x17): 열린 상자와 몸통(윗단부터 14줄)이 같고, 날개를 위에 덮었다
+BOX_CLOSED = """
+.##############################.
+#CCCCCCCCCCCCCC##CCCCCCCCCCCCCC#
+#CCCCCCCCCCCCCC##CCCCCCCCCCCCCC#
+.#EEEEEEEEEEEEEEEEEEEEEEEEEEEE#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#BBBBBBBBBBBBBBBBBBBBBBBBBBBB#.
+.#CCCCCCCCCCCCCCCCCCCCCCCCCCCC#.
+.#CCCCCCCCCCCCCCCCCCCCCCCCCCCC#.
+..############################..
+""".strip("\n").split("\n")
+
+# 먼지 구름 2프레임: 뭉친 모양 (13x8), 부푼 모양 (15x8)
+DUST_1 = """
+....###......
+...#www##....
+.##wwwwww#...
+#wwwwwwwww##.
+#wwwwwwwwwww#
+#ywwwwywwwwy#
+.#yyy##yyyy#.
+..###..####..
+""".strip("\n").split("\n")
+DUST_2 = """
+.......####....
+..###.#wwww#...
+.#www#wwwwww#..
+#wwwwwwwwwwww#.
+#wwwwwwwwwwwww#
+#ywwwwwywwwwwy#
+.#yyyy###yyyy#.
+..####...####..
+""".strip("\n").split("\n")
+
+# 말풍선 (16x15): 꼬리가 왼쪽 아래로 난다. 기호는 안쪽 14x10 자리의 가운데에 덮는다
+BUBBLE = """
+..############..
+.#wwwwwwwwwwww#.
+#wwwwwwwwwwwwww#
+#wwwwwwwwwwwwww#
+#wwwwwwwwwwwwww#
+#wwwwwwwwwwwwww#
+#wwwwwwwwwwwwww#
+#wwwwwwwwwwwwww#
+#wwwwwwwwwwwwww#
+#wwwwwwwwwwwwww#
+.#wwwwwwwwwwww#.
+..##www#######..
+....#ww#........
+....#w#.........
+....##..........
+""".strip("\n").split("\n")
+BUBBLE_DOTS = (3, 5, "KKwwKKwwKK KKwwKKwwKK")
+BUBBLE_BANG = (7, 2, "GG GG GG GG GG ww GG GG")
+BUBBLE_ANGER = (4, 2, "wwGwwGww wwGwwGww GGGwwGGG wwwwwwww wwwwwwww GGGwwGGG wwGwwGww wwGwwGww")
+BUBBLE_QUESTION = (5, 2, "wKKKKw KKwwKK wwwwKK wwwKKw wwKKww wwwwww wwKKww wwKKww")
+BUBBLE_HEART = (4, 2, "wGGwwGGw GYGGGGGG GGGGGGGG GGGGGGGG wGGGGGGw wwGGGGww wwwGGwww")
+
 # 아래는 키포즈를 프레임으로 늘리는 조각이다 (README 5장 5단계).
-# 프레임 사이에 몸이 흔들리지 않게, 키포즈에서 바뀌는 곳만 (x, y, 줄들)로 적어 patch로 덮는다
+# 프레임 사이에 몸이 흔들리지 않게, 키포즈에서 바뀌는 곳만 (x, y, 줄들)로 적어 patch로 덮는다.
+# 몸이 움직이는 프레임은 zoomies_run의 띄움과 paw_push의 숙임뿐이다 (README 7장 19, 20)
 
 # idle_loaf: 꼬리 끝을 1칸, 2칸 세운다
 IDLE_TAIL1 = (9, 31, "k####k #UUUU#")
@@ -432,18 +517,24 @@ IDLE_TAIL2 = (9, 30, "kk###k k#UUU# #UUUU#")
 # loaf_blink: 눈 윗줄을 눈꺼풀 선으로 덮어 반쯤 감는다
 BLINK_HALF = [(19, 14, "hhhh KKKK IWKK"), (30, 14, "hhhh KKKK jWKJ")]
 
-# loaf_gaze: 눈만 왼쪽, 오른쪽으로 1칸 옮긴다
-GAZE_LEFT = (18, 14, """
-    hKKhhhhhhhhhKKhh
-    IWKKhhhhhhhjWKJh
-    IKKKhhhhhhhjKKJh
-    IKKKhhhmmmmhKKJh
+# loaf_gaze: 눈·코·입을 왼쪽, 오른쪽으로 2칸 옮긴다. sit_look 옆 보기와 같은 폭이다 (README 7장 21)
+GAZE_LEFT = (13, 14, """
+    hhhhhKKhhhhhhhhhKKhhhhh
+    SSSSIWKKhhhhhhhjWKJhhhS
+    SSShIKKKhhhhhhhjKKJhhhh
+    hhhhIKKKhhmmmmhhKKJhhhh
+    SSSShhhhhmmNNNmhhhhhhhS
+    #SShhhhhhmmmNmmmmmmhhhh
+    #hhhhhmmmmMMmMMmmmmhhhS
 """)
-GAZE_RIGHT = (19, 14, """
-    hhKKhhhhhhhhhKKh
-    hIWKKhhhhhhhjWKJ
-    hIKKKhhhhhhhjKKJ
-    hIKKKhmmmmhhhKKJ
+GAZE_RIGHT = (13, 14, """
+    hhhhhhhhhKKhhhhhhhhhKKh
+    SSSShhhhIWKKhhhhhhhjWKJ
+    SSShhhhhIKKKhhhhhhhjKKJ
+    hhhhhhhhIKKKhhmmmmhhKKJ
+    SSSShhhhhhhhhmmNNNmhhhS
+    #SShhhhhhmmmmmmmNmmhhhh
+    #hhhhhmmmmmmmmMMmMMhhhS
 """)
 
 # chatter_alert: 입을 열고, 꼬리 끝을 1칸 편다
@@ -454,7 +545,8 @@ ALERT_TAIL = (0, 17, "..###.. .#ttt#. .#tttt#")
 HISS_MOUTH = (28, 16, "mMMMMM MGGGGM MYYYYM")
 HISS_TAIL = (4, 13, ".# #U #U")
 
-# paw_push: 앞발을 든 모양, 컵을 민 모양, 끝까지 뻗은 모양
+# paw_push: 앞발을 든 모양, 2칸 뻗은 모양, 3칸 뻗은 모양.
+# 뻗은 두 모양은 머리·어깨를 1칸, 2칸 숙인 격자에 덮어 앞발 끝이 키포즈보다 3칸, 5칸 앞에 온다 (README 7장 20)
 PUSH_UP = (0, 27, """
     .......####vkkk
     ......#ppvvvkcc
@@ -463,16 +555,33 @@ PUSH_UP = (0, 27, """
     ..........#####
     ...............
 """)
+PUSH_MID = (0, 30, """
+    ....###vvvvvv#c
+    ...#ppvvvvvv###
+    ....##########.
+""")
 PUSH_FAR = (0, 30, """
     ...###vvvvvvv#c
     ..#ppvvvvvvv###
     ...###########.
 """)
-PUSH_END = (0, 30, """
-    .#####vvvvvvv#c
-    #ppvvvvvvvvv###
-    .#############.
-""")
+# 숙인 머리가 들어갈 자리. 양옆에 같은 열을 덧대므로 숙이지 않은 프레임은 칸 안에서 움직이지 않는다
+PUSH_PAD = 2
+
+
+def lean_push(rows, n):
+    """컵 밀기 격자의 양옆을 PUSH_PAD열 넓히고 머리·어깨·든 앞발을 n칸 앞으로 민다.
+
+    선 다리와 엉덩이는 그대로 둔다. 한 칸 밀 때마다 이음 열의 도트를 한 번 더 놓아 벌어진 자리를 메운다.
+    """
+    g = ["." * PUSH_PAD + r + "." * PUSH_PAD for r in rows]
+    for step in range(n):
+        for y in range(33):
+            # 30번 줄까지는 등 쪽(26열, 28열)에서, 든 앞발 아랫줄(31~32번)은 선 다리 앞(14열)에서 잇는다
+            seam = PUSH_PAD + (26 + 2 * step if y <= 30 else 14)
+            g[y] = g[y][1:seam + 1] + g[y][seam] + g[y][seam + 1:]
+    return g
+
 
 # sleep_curl: 숨을 들이쉬어 등이 1칸 올라온다
 SLEEP_IN = (3, 5, """
@@ -538,6 +647,14 @@ ZOOM_LEGS = [
         ..............................#####...
     """),
 ]
+
+# 프레임을 통째로 바닥선에서 띄우는 도트 수 (README 7장 19). 여기 없는 프레임은 바닥선에 닿는다
+LIFT = {"zoomies_run": [2, 1, 0, 1, 0, 1]}
+
+
+def lift(rows, n):
+    return rows + ["." * len(rows[0])] * n
+
 
 # startle_jump: 등과 꼬리의 털만 바꾼다. 반쯤 세움, (키포즈) 다 세움, 톱니를 한 칸 어긋낸 다 세움, 반쯤 세움
 STARTLE_HALF = (26, 2, """
@@ -607,16 +724,72 @@ ACTIONS = {
     "loaf_gaze": [patch(IDLE, GAZE_LEFT), patch(IDLE, GAZE_RIGHT)],
     "chatter_alert": [ALERT, patch(ALERT, ALERT_MOUTH), patch(ALERT, ALERT_TAIL), patch(ALERT, ALERT_TAIL, ALERT_MOUTH)],
     "annoyed_hiss": [HISS, patch(HISS, HISS_MOUTH), patch(HISS, HISS_MOUTH, HISS_TAIL), patch(HISS, HISS_TAIL)],
-    "paw_push": [patch(PUSH, PUSH_UP), PUSH, patch(PUSH, PUSH_FAR), patch(PUSH, PUSH_END)],
+    "paw_push": [lean_push(patch(PUSH, PUSH_UP), 0), lean_push(PUSH, 0),
+                 lean_push(patch(PUSH, PUSH_MID), 1), lean_push(patch(PUSH, PUSH_FAR), 2)],
     "sleep_curl": [SLEEP, patch(SLEEP, SLEEP_IN)],
-    "zoomies_run": [ZOOM] + [patch(ZOOM, legs) for legs in ZOOM_LEGS],
+    "zoomies_run": [lift(rows, n) for rows, n in
+                    zip([ZOOM] + [patch(ZOOM, legs) for legs in ZOOM_LEGS], LIFT["zoomies_run"])],
     "startle_jump": [patch(STARTLE, STARTLE_HALF), STARTLE, patch(STARTLE, STARTLE_FULL_B), patch(STARTLE, STARTLE_HALF_B)],
     "knead_sit": [KNEAD, patch(KNEAD, KNEAD_PAW_R)],
     "sit_look": [SIT, SIT_SIDE],
     "box_peek": [PEEK_LOW, PEEK],
 }
 
-PROPS = {"cup": CUP, "box_open": BOX_OPEN}
+PROPS = {
+    "cup": CUP, "cup_lying": CUP_LYING, "box_closed": BOX_CLOSED, "box_open": BOX_OPEN,
+    "dust_1": DUST_1, "dust_2": DUST_2,
+    "bubble_dots": patch(BUBBLE, BUBBLE_DOTS), "bubble_bang": patch(BUBBLE, BUBBLE_BANG),
+    "bubble_anger": patch(BUBBLE, BUBBLE_ANGER), "bubble_question": patch(BUBBLE, BUBBLE_QUESTION),
+    "bubble_heart": patch(BUBBLE, BUBBLE_HEART),
+}
+
+# 상황 19개의 미리보기 한 컷: (상황, 동작, 프레임 번호, 소품). README 3장 표의 순서다 (5장 7단계, 7장 26~28).
+# 표에 동작이 하나로 정해지지 않은 줄은 대역을 세웠다: A7은 끝난 뒤의 시선 회피, A8은 조용한 작업, C4는 Idle.
+# C3은 연출 없이 사라지므로 빈 칸이다
+SITUATIONS = [
+    ("A1", "sleep_curl", 0, None),
+    ("A2", "idle_loaf", 0, None),
+    ("A3", "chatter_alert", 0, "bubble_dots"),
+    ("A4", "knead_sit", 0, None),
+    ("A5", "zoomies_run", 0, "dust_1"),
+    ("A6", "paw_push", 1, "cup"),
+    ("A7", "sit_look", 1, "cup_lying"),
+    ("A8", "knead_sit", 0, "bubble_bang"),
+    ("A9", "startle_jump", 1, "bubble_bang"),
+    ("B1", "annoyed_hiss", 0, "bubble_anger"),
+    ("B2", "sit_look", 1, None),
+    ("B3", "sit_look", 1, None),
+    ("C1", "box_peek", 1, "box_open"),
+    ("C2", "sit_look", 1, "bubble_question"),
+    ("C3", None, 0, None),
+    ("C4", "idle_loaf", 0, None),
+    ("D1", "loaf_gaze", 0, None),
+    ("D2", "loaf_blink", 1, "bubble_heart"),
+    ("E1", "loaf_blink", 1, None),
+]
+# 장면 칸. 말풍선·먼지 구름·누운 컵이 고양이 칸(48) 밖에 놓이므로 고양이 칸보다 넓다
+SCENE = 64
+SCENE_COLS = 5
+
+
+def prop_at(cat, name):
+    """고양이 격자 cat 옆에 소품을 놓을 (x, 아랫변)을 돌려준다.
+
+    x는 고양이 격자의 왼쪽 끝을 0으로, 아랫변은 바닥선을 0으로 둔 도트 자리다(아래쪽이 +).
+    """
+    prop = PROPS[name]
+    if name == "cup":
+        return CUP_AT[0] + PUSH_PAD, CUP_AT[1] + len(prop) - len(cat)
+    if name == "cup_lying":
+        return -len(prop[0]) - 2, 1
+    if name.startswith("dust"):
+        return len(cat[0]) + 1, 0
+    if name.startswith("box"):
+        # 두 격자를 고양이 칸 가운데에 겹칠 때와 같은 자리 (PEEK 주석)
+        return (CELL - len(prop[0])) // 2 - (CELL - len(cat[0])) // 2, 0
+    # 말풍선: 머리(귀·머리 털 글자)의 오른쪽 위. 풍선은 고양이보다 위에 뜨고 꼬리 끝만 귀 높이까지 내려온다
+    head = [(x, y) for y, row in enumerate(cat) for x, ch in enumerate(row) if ch in "eifhS"]
+    return max(x for x, _ in head) - 1, min(y for _, y in head) + 1 - len(cat)
 
 
 def render_frame(rows):
@@ -643,6 +816,38 @@ def sheet(frames, scale):
     return im
 
 
+def render_scene(action, frame, prop):
+    """장면 칸 한 컷. 고양이 위에 소품을 겹치고, 둘을 합친 너비를 칸 가운데에 놓는다."""
+    im = Image.new("RGBA", (SCENE, SCENE), (0, 0, 0, 0))
+    if action is None:
+        return im
+    cat = ACTIONS[action][frame]
+    layers = [(cat, 0, 0)]
+    if prop:
+        layers.append((PROPS[prop], *prop_at(cat, prop)))
+    left = min(x for _, x, _ in layers)
+    right = max(x + len(rows[0]) for rows, x, _ in layers)
+    ox = (SCENE - (right - left)) // 2 - left
+    floor = SCENE - (CELL - FLOOR)
+    px = im.load()
+    for rows, x, bottom in layers:
+        for j, row in enumerate(rows):
+            for i, ch in enumerate(row):
+                if ch != ".":
+                    px[ox + x + i, floor + bottom - len(rows) + j] = hex2rgba(PAL[ch])
+    return im
+
+
+def situation_sheet(scale):
+    im = Image.new("RGBA", (SCENE_COLS * SCENE, -(-len(SITUATIONS) // SCENE_COLS) * SCENE), hex2rgba(BG))
+    for n, (_, action, frame, prop) in enumerate(SITUATIONS):
+        im.alpha_composite(render_scene(action, frame, prop), (n % SCENE_COLS * SCENE, n // SCENE_COLS * SCENE))
+    im = im.convert("RGB")
+    if scale > 1:
+        im = im.resize((im.width * scale, im.height * scale), Image.NEAREST)
+    return im
+
+
 if __name__ == "__main__":
     sheets = dict(ACTIONS)
     if PROPS:
@@ -650,3 +855,5 @@ if __name__ == "__main__":
     for name, frames in sheets.items():
         sheet(frames, 1).save(os.path.join(sys.argv[1], name + ".png"))
         sheet(frames, 10).save(os.path.join(sys.argv[1], name + "@10x.png"))
+    situation_sheet(1).save(os.path.join(sys.argv[1], "situations.png"))
+    situation_sheet(10).save(os.path.join(sys.argv[1], "situations@10x.png"))
