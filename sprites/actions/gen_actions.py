@@ -17,7 +17,7 @@ PAL.update({"#": OUT, "K": OUT, "W": "#FFFFFF"})
 # 식빵 격자에 없는 영역. 색은 레퍼런스(docs/assets/cat-style-reference.webp)에서 잰 값이다
 #   w 눈 흰자·컵 흰 면, y 흰자·컵 그림자, q 컵 테두리 선, G 입 안, Y 혀
 PAL.update({"w": "#F8F9FA", "y": "#C5C4C9", "q": "#84818A", "G": "#BE605A", "Y": "#DB8381"})
-# 2026-12-03 시안: 레퍼런스에 상자가 없어 임시로 놓은 색이다. B 상자 면, C 그늘·날개, E 윗단
+# 상자 색은 레퍼런스에 상자가 없어 새로 정했다 (README 7장 18). B 상자 면, C 그늘·날개, E 윗단
 PAL.update({"B": "#D9A566", "C": "#B9824A", "E": "#EBC48E"})
 
 # 모든 동작이 식빵 9품종 시트와 같은 바닥선에 선다 (check_grids_outline_parity_size.py)
@@ -30,6 +30,15 @@ def with_points(rows, points):
         for pt in pts.split():
             x, y = map(int, pt.split(","))
             g[y][x] = ch
+    return ["".join(r) for r in g]
+
+
+def patch(rows, *blocks):
+    """rows에 (x, y, 줄들)을 덮어쓴 새 격자를 돌려준다. 줄들은 공백으로 나눈 문자열이다."""
+    g = [list(r) for r in rows]
+    for x, y, block in blocks:
+        for j, line in enumerate(block.split()):
+            g[y + j][x:x + len(line)] = line
     return ["".join(r) for r in g]
 
 
@@ -180,7 +189,7 @@ CUP = """
 """.strip("\n").split("\n")
 CUP_AT = (1, 31)  # PUSH 격자 기준 컵의 왼쪽 위 (레퍼런스의 위치)
 
-# 아래 여섯 포즈는 레퍼런스에 없어, 옮겨 둔 격자의 머리·몸을 다시 짜 맞춰 그린 시안이다 (README 5장 4단계)
+# 아래 여섯 포즈는 레퍼런스에 없어, 옮겨 둔 격자의 머리·몸을 다시 짜 맞춰 새로 그렸다 (README 5장 4단계, 7장 16~18)
 
 # 앉기: chatter_alert와 몸통을 함께 쓰고 얼굴 줄(11~20번)만 바꾼다. 눈·코·입은 식빵 격자의 것이다
 SIT_FACE = """
@@ -413,18 +422,198 @@ BOX_OPEN = """
 .......############################.......
 """.strip("\n").split("\n")
 
+# 아래는 키포즈를 프레임으로 늘리는 조각이다 (README 5장 5단계).
+# 프레임 사이에 몸이 흔들리지 않게, 키포즈에서 바뀌는 곳만 (x, y, 줄들)로 적어 patch로 덮는다
+
+# idle_loaf: 꼬리 끝을 1칸, 2칸 세운다
+IDLE_TAIL1 = (9, 31, "k####k #UUUU#")
+IDLE_TAIL2 = (9, 30, "kk###k k#UUU# #UUUU#")
+
+# loaf_blink: 눈 윗줄을 눈꺼풀 선으로 덮어 반쯤 감는다
+BLINK_HALF = [(19, 14, "hhhh KKKK IWKK"), (30, 14, "hhhh KKKK jWKJ")]
+
+# loaf_gaze: 눈만 왼쪽, 오른쪽으로 1칸 옮긴다
+GAZE_LEFT = (18, 14, """
+    hKKhhhhhhhhhKKhh
+    IWKKhhhhhhhjWKJh
+    IKKKhhhhhhhjKKJh
+    IKKKhhhmmmmhKKJh
+""")
+GAZE_RIGHT = (19, 14, """
+    hhKKhhhhhhhhhKKh
+    hIWKKhhhhhhhjWKJ
+    hIKKKhhhhhhhjKKJ
+    hIKKKhmmmmhhhKKJ
+""")
+
+# chatter_alert: 입을 열고, 꼬리 끝을 1칸 편다
+ALERT_MOUTH = (23, 21, "G")
+ALERT_TAIL = (0, 17, "..###.. .#ttt#. .#tttt#")
+
+# annoyed_hiss: 입을 더 벌리고, 꼬리 끝을 2칸 세운다
+HISS_MOUTH = (28, 16, "mMMMMM MGGGGM MYYYYM")
+HISS_TAIL = (4, 13, ".# #U #U")
+
+# paw_push: 앞발을 든 모양, 컵을 민 모양, 끝까지 뻗은 모양
+PUSH_UP = (0, 27, """
+    .......####vkkk
+    ......#ppvvvkcc
+    ......#vvvvv#cc
+    .......###vvv#c
+    ..........#####
+    ...............
+""")
+PUSH_FAR = (0, 30, """
+    ...###vvvvvvv#c
+    ..#ppvvvvvvv###
+    ...###########.
+""")
+PUSH_END = (0, 30, """
+    .#####vvvvvvv#c
+    #ppvvvvvvvvv###
+    .#############.
+""")
+
+# sleep_curl: 숨을 들이쉬어 등이 1칸 올라온다
+SLEEP_IN = (3, 5, """
+    ......#########
+    ....##TTTTkkkkT
+    ..##TkkTTkkkkTk
+    .##TkkTTkkkkTkk
+    .#TkkTTTkkTTkkk
+    #TTkkTTkkkTTkkk
+    #TTkkTTkkTTkkkk
+""")
+
+# zoomies_run: 다리만 바꾼다. 키포즈(쭉 뻗음) 다음에 앞발 착지, 앞발 딛기, 모으기, 뒷발 차기, 도약 순서다
+ZOOM_LEGS = [
+    (5, 33, """
+        .........#kkkkk#######vv#kkkkkk##.....
+        ........#kkkkk#.......##.##kkkkkk##...
+        .......#kkkk##.............###kkppp##.
+        ......#pppk#..................##kpppp#
+        .....#pppp#.....................#####.
+        ......####............................
+    """),
+    (5, 28, """
+        .....#vkccckkkkkkkkkkkkkkkkkkk#.......
+        ......#ccccckkkkkkkkkkkkkkkkkT#.......
+        .......#cccckkkkkkkkkkkkkkkkk#........
+        ........#cckkkkkkkkkkkkkkkkkk#........
+        ......###kkkkkkkkkkkkkkkkkkkkk#.......
+        .....#vvv#kkkkk######vv#kkkkkk#.......
+        .....#vvv#kkkkk#...#vvv#kkkkkk#.......
+        ....#vvvv#kkkk#...#vvv#pppkk##........
+        ....#vvv##pppk#....####ppppk#.........
+        ....#ppv##pppp#........#####..........
+        .....###..####........................
+    """),
+    (5, 28, """
+        .....#vkccckkkkkkkkkkkkkkkkkkk#.......
+        ......#ccccckkkkkkkkkkkkkkkkkT#.......
+        .......#cccckkkkkkkkkkkkkkkkk#........
+        ........#cckkkkkkkkkkkkkkkkkk#........
+        ........#kkkkkkkkkkkkkkkkkkkkk#.......
+        .........#kkkkk#####vv#kkkkkk#........
+        ..........#kkkkk##vvv#kkkkkk#.........
+        ...........##pppk#v##kkkkkk#..........
+        .............#pppp#pppkk###...........
+        ..............####ppppk#..............
+        ..................#####...............
+    """),
+    (5, 33, """
+        .....###kkkkkk########v#kkkkkk#.......
+        ...##pppkkk###.......#v#kkkkkk#.......
+        ..#ppppk###..........#vv#kkkkkk#......
+        ...#####.............#vv#pppkk#.......
+        ......................###ppppk#.......
+        .........................#####........
+    """),
+    (5, 33, """
+        ....###kkkkkkk########v#kkkkkkk#......
+        .###pppkkk####........#v#kkkkkk##.....
+        #ppppk####.............#.##kkkkkk##...
+        .#####...................#v##kkkppp#..
+        ..........................#..#kpppp#..
+        ..............................#####...
+    """),
+]
+
+# startle_jump: 등과 꼬리의 털만 바꾼다. 반쯤 세움, (키포즈) 다 세움, 톱니를 한 칸 어긋낸 다 세움, 반쯤 세움
+STARTLE_HALF = (26, 2, """
+    .................
+    .................
+    ...........###...
+    ..........#ttt#..
+    ..........#ttt#..
+    .........#ttttt#.
+    ..........#UUU#..
+    .........#ttttt#.
+    ..........#ttt#..
+    .........#ttttt#.
+    ........###UUU#..
+    .....#.#ktttttt#.
+    ..#.#k#Tkktttt#..
+    .#k#kkkTkktt##...
+    #kkTkkkTkk##.....
+""")
+STARTLE_FULL_B = (26, 3, """
+    .........##ttt##.
+    ........#UUUUUUU#
+    .........#ttttt#.
+    ........#ttttttt#
+    .........#ttttt#.
+    ........#UUUUUUU#
+    .........#ttttt#.
+    .......##ttttttt#
+    ....#.#T#kttttt#.
+    .#.#k#kTkkUUUUUU#
+    #k#TkkkTkkttttt#.
+    kkkTkkkTkktttttt#
+    kkkTkkkTkktt####.
+""")
+STARTLE_HALF_B = (26, 2, """
+    .................
+    .................
+    ...........###...
+    ..........#ttt#..
+    .........#ttttt#.
+    ..........#ttt#..
+    .........#UUUUU#.
+    ..........#ttt#..
+    .........#ttttt#.
+    ..........#ttt#..
+    .......#.#UUUUU#.
+    ....#.#T#ktttt#..
+    .#.#k#kTkkttttt#.
+    #k#TkkkTkktt###..
+""")
+
+# knead_sit: 왼쪽 앞발을 내리고 오른쪽 앞발을 2칸 든다
+KNEAD_PAW_R = (0, 34, """
+    ....#kkkkkkkkk#kkkk#v#ppp#.......
+    .....#kkkkkkTT#kkkk#v#pppp#......
+    .....#TkkkTTTT#pppp#v######......
+    ......#kkkkkkkk#pppp##...........
+    .......##############............
+""")
+
+# box_peek: 가려지는 몸을 6줄 줄여 머리를 내린다 (귀만 상자 위로 나온다)
+PEEK_LOW = PEEK[:27] + PEEK[33:]
+
 ACTIONS = {
-    "idle_loaf": [IDLE],
-    "loaf_blink": [BLINK],
-    "chatter_alert": [ALERT],
-    "annoyed_hiss": [HISS],
-    "paw_push": [PUSH],
-    "sleep_curl": [SLEEP],
-    "zoomies_run": [ZOOM],
-    "startle_jump": [STARTLE],
-    "knead_sit": [KNEAD],
+    "idle_loaf": [IDLE, patch(IDLE, IDLE_TAIL1), patch(IDLE, IDLE_TAIL2), patch(IDLE, IDLE_TAIL1)],
+    "loaf_blink": [patch(IDLE, *BLINK_HALF), BLINK],
+    "loaf_gaze": [patch(IDLE, GAZE_LEFT), patch(IDLE, GAZE_RIGHT)],
+    "chatter_alert": [ALERT, patch(ALERT, ALERT_MOUTH), patch(ALERT, ALERT_TAIL), patch(ALERT, ALERT_TAIL, ALERT_MOUTH)],
+    "annoyed_hiss": [HISS, patch(HISS, HISS_MOUTH), patch(HISS, HISS_MOUTH, HISS_TAIL), patch(HISS, HISS_TAIL)],
+    "paw_push": [patch(PUSH, PUSH_UP), PUSH, patch(PUSH, PUSH_FAR), patch(PUSH, PUSH_END)],
+    "sleep_curl": [SLEEP, patch(SLEEP, SLEEP_IN)],
+    "zoomies_run": [ZOOM] + [patch(ZOOM, legs) for legs in ZOOM_LEGS],
+    "startle_jump": [patch(STARTLE, STARTLE_HALF), STARTLE, patch(STARTLE, STARTLE_FULL_B), patch(STARTLE, STARTLE_HALF_B)],
+    "knead_sit": [KNEAD, patch(KNEAD, KNEAD_PAW_R)],
     "sit_look": [SIT, SIT_SIDE],
-    "box_peek": [PEEK],
+    "box_peek": [PEEK_LOW, PEEK],
 }
 
 PROPS = {"cup": CUP, "box_open": BOX_OPEN}
