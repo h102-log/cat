@@ -1,0 +1,48 @@
+{
+ "http": [],
+ "command": [
+  {
+   "file": "extra/debug-no-broker.txt",
+   "event": "SessionStart",
+   "program": "cat-broker.exe",
+   "ms": 381,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-no-broker.txt",
+   "event": "UserPromptSubmit",
+   "program": "python.exe",
+   "ms": 140,
+   "fullscreen": "disabled"
+  },
+  {
+   "file": "extra/debug-no-broker.txt",
+   "event": "Stop",
+   "program": "python.exe",
+   "ms": 127,
+   "fullscreen": "disabled"
+  }
+ ],
+ "failures": [
+  {
+   "file": "extra/debug-no-broker.txt",
+   "ms": 19,
+   "line": "[ERROR] Hooks: HTTP hook error: connect ECONNREFUSED 127.0.0.1:64823"
+  },
+  {
+   "file": "extra/debug-no-broker.txt",
+   "ms": 12,
+   "line": "[ERROR] Hooks: HTTP hook error: connect ECONNREFUSED 127.0.0.1:64823"
+  },
+  {
+   "file": "extra/debug-no-broker.txt",
+   "ms": 9,
+   "line": "[ERROR] Hooks: HTTP hook error: connect ECONNREFUSED 127.0.0.1:64823"
+  },
+  {
+   "file": "extra/debug-no-broker.txt",
+   "ms": 12,
+   "line": "[ERROR] Hooks: HTTP hook error: connect ECONNREFUSED 127.0.0.1:64823"
+  }
+ ]
+}

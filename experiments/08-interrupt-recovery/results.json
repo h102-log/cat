@@ -1,0 +1,107 @@
+﻿[
+    {
+        "Kind":  "esc",
+        "Run":  1,
+        "During":  "working",
+        "LatencyMs":  130,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  2,
+        "During":  "thinking",
+        "LatencyMs":  114,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  3,
+        "During":  "working",
+        "LatencyMs":  130,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  4,
+        "During":  "thinking",
+        "LatencyMs":  95,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  5,
+        "During":  "working",
+        "LatencyMs":  125,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  6,
+        "During":  "thinking",
+        "LatencyMs":  76,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  7,
+        "During":  "working",
+        "LatencyMs":  123,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  8,
+        "During":  "thinking",
+        "LatencyMs":  106,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  9,
+        "During":  "working",
+        "LatencyMs":  136,
+        "Pass":  true
+    },
+    {
+        "Kind":  "esc",
+        "Run":  10,
+        "During":  "thinking",
+        "LatencyMs":  75,
+        "Pass":  true
+    },
+    {
+        "Kind":  "kill",
+        "Run":  1,
+        "During":  "working",
+        "LatencyMs":  284,
+        "Pass":  true
+    },
+    {
+        "Kind":  "kill",
+        "Run":  2,
+        "During":  "working",
+        "LatencyMs":  170,
+        "Pass":  true
+    },
+    {
+        "Kind":  "kill",
+        "Run":  3,
+        "During":  "working",
+        "LatencyMs":  978,
+        "Pass":  true
+    },
+    {
+        "Kind":  "kill",
+        "Run":  4,
+        "During":  "working",
+        "LatencyMs":  702,
+        "Pass":  true
+    },
+    {
+        "Kind":  "kill",
+        "Run":  5,
+        "During":  "working",
+        "LatencyMs":  746,
+        "Pass":  true
+    }
+]

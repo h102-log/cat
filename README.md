@@ -6,7 +6,7 @@ Windows Terminal의 분할 창마다 픽셀 고양이가 한 마리씩 살면서
   <img src="sprites/breeds-loaf/breeds-3x3@10x.png" width="360" alt="식빵 자세 고양이 9품종 스프라이트 시트">
 </p>
 
-> **현재 상태:** 계획과 실험 단계입니다. 아직 실행할 수 있는 프로그램은 없습니다. 이 저장소에는 계획·조사 문서, 1단계 실험 스크립트와 결과, 스프라이트 생성기가 있습니다.
+> **현재 상태:** 실험과 초기 구현 단계입니다. 고양이를 띄우는 프로그램은 아직 없습니다. 이 저장소에는 계획·조사 문서, 1–2단계 실험 스크립트와 결과, 세션 상태를 계산하는 Cat-Broker(2단계), 스프라이트 생성기가 있습니다.
 
 ## 설계 원칙
 
@@ -56,7 +56,7 @@ flowchart LR
 | 단계 | 내용 | 상태 |
 | --- | --- | --- |
 | 1 | UIA·매핑 실험 | 진행 중 (아래 실험 결과) |
-| 2 | Cat-Broker + Hook | 예정 |
+| 2 | Cat-Broker + Hook | 구현 ([broker](broker/README.md), 아래 실험 결과) |
 | 3 | Canvas 엔진 (임시 스프라이트, 브라우저 플레이그라운드) | 예정 |
 | 4 | WT 오버레이 | 예정 |
 | 5 | 다듬기 (커서 추적, 도트 에셋 교체, 설치·제거 흐름) | 예정 |
@@ -75,7 +75,7 @@ flowchart LR
 | [5. 기하 추적](experiments/05-geometry/README.md) | 창 이동, 분할선 이동, 분할 생성·닫기, 탭 전환을 따라가는지 | 부분 합격 (24–361ms, zoom은 미확인) |
 | [6. 비용](experiments/06-cost/README.md) | 오래 폴링할 때 CPU와 WT 메모리 | 조건부 합격 (분할 창 요소를 재사용하는 방식) |
 
-Hook 지연(항목 7)과 중단 복구(항목 8)는 2단계 합격 기준으로 남아 있습니다. 합격 기준 수치는 모두 벤치마킹 보고서의 제안값입니다.
+2단계 합격 기준인 [Hook 지연(항목 7)](experiments/07-hook-latency/README.md)은 합격(http hook p95 64ms), [중단 복구(항목 8)](experiments/08-interrupt-recovery/README.md)도 합격(15회 중 15회)입니다. 합격 기준 수치는 모두 벤치마킹 보고서의 제안값입니다.
 
 실험 환경: Windows 11 (10.0.26300), Windows Terminal 1.25.3131.0, Windows PowerShell 5.1, Claude Code 2.1.332, Node v26.13.0, 100%·150% 배율 모니터.
 
@@ -83,7 +83,8 @@ Hook 지연(항목 7)과 중단 복구(항목 8)는 2단계 합격 기준으로 
 
 ```text
 docs/          계획·조사 문서
-experiments/   1단계 실험 스크립트(PowerShell)와 결과 원자료. 번호는 03 문서 7.1의 항목 번호
+broker/        Cat-Broker(Rust 크레이트): hook 수신, 상태 판별, 보정 루프
+experiments/   1–2단계 실험 스크립트(PowerShell)와 결과 원자료. 번호는 03 문서 7장의 항목 번호
 sprites/       스프라이트 생성기와 스프라이트 시트
 ```
 

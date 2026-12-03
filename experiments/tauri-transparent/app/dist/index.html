@@ -1,0 +1,38 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<title>nyang-transparent-test</title>
+<style>
+  html, body { margin: 0; height: 100%; background: transparent; overflow: hidden; }
+  canvas { display: block; width: 100vw; height: 100vh; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+// 왼쪽 1/3은 투명, 가운데 1/3은 불투명 초록, 오른쪽 1/3은 반투명 파랑(알파 0.5).
+// 가운데 띠 위쪽의 흰 사각형은 8fps로 움직여 프레임이 갱신되는지 보여 준다.
+const canvas = document.getElementById('c');
+const ctx = canvas.getContext('2d');
+let frame = 0;
+function draw() {
+  const w = Math.round(innerWidth * devicePixelRatio);
+  const h = Math.round(innerHeight * devicePixelRatio);
+  if (canvas.width !== w || canvas.height !== h) { canvas.width = w; canvas.height = h; }
+  ctx.clearRect(0, 0, w, h);
+  const a = Math.round(w / 3), b = Math.round(2 * w / 3);
+  ctx.fillStyle = 'rgb(0, 200, 83)';
+  ctx.fillRect(a, 0, b - a, h);
+  ctx.fillStyle = 'rgba(0, 0, 255, 0.5)';
+  ctx.fillRect(b, 0, w - b, h);
+  const s = Math.round(h * 0.1);
+  ctx.fillStyle = 'rgb(255, 255, 255)';
+  ctx.fillRect(a + (frame * 3) % (b - a - s), Math.round(h * 0.05), s, s);
+  frame++;
+}
+setInterval(draw, 125);
+draw();
+</script>
+</body>
+</html>

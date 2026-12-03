@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 냥터미널(Nyang Terminal)은 Windows Terminal(WT) 분할 창마다 픽셀 고양이를 한 마리씩 살게 하고, 그 창에서 도는 Claude Code 세션의 상태를 소리 없는 연출로 보여주는 투명 오버레이 장난감입니다.
 
-**아직 제품 코드는 없습니다.** 저장소에는 계획·조사 문서(`docs/`), 로드맵 1단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)만 있습니다. 빌드·린트·테스트 체계, 패키지 매니페스트, CI가 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
+**제품 코드는 2단계의 Cat-Broker(`broker/`, Rust 크레이트)까지 있습니다.** 오버레이와 Canvas 엔진은 아직 없습니다. 그 밖에 계획·조사 문서(`docs/`), 로드맵 1–2단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)가 있습니다. 빌드와 테스트 체계는 `broker/`에만 있고(명령은 `broker/README.md`), 린트 설정과 CI는 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
 
 ## 어느 문서가 기준인가
 
@@ -14,12 +14,14 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/02`: 유사 사례 벤치마킹 보고서의 기록입니다.
 - `docs/03`: 01과 02를 대조한 반영안 16곳, 반영 후 상태 감지 규칙(5.1 표), 수정 로드맵(6장), 실험 체크리스트(7장), 결정이 필요한 사항(8장). **구현 방향은 03을 기준으로 합니다.** 계획서 v2 원본 자체는 아직 고쳐지지 않았습니다.
 - `docs/04`: 고양이 디자인 조사와 결정 기록(10장).
-- 실험 판정의 최신값은 각 `experiments/NN-*/README.md`의 "판정" 줄에 있습니다. 03의 7.3 체크리스트 칸은 갱신되지 않았습니다. `NN`은 03 7.1의 항목 번호와 같습니다.
+- 실험 판정의 최신값은 각 `experiments/NN-*/README.md`의 "판정" 줄에 있습니다. 03의 7.3 체크리스트에는 그 요약을 적어 두었습니다. `NN`은 03 7.1의 항목 번호와 같습니다.
 - 03 8장과 04 10.2의 "결정 필요" 항목(클릭 ♥, 실행기 사용 흐름, 오버레이 스택, 칸 크기 등)은 사용자가 정할 일입니다. 임의로 결론 내리지 않습니다.
 
-1단계 실험 현황(2026-12-03): 1 UIA 트리 덤프 합격, 2 DPI 합격, 3 `Name` 고정 합격, 4 `terminalSequence` handshake 합격(따라서 매핑 기본 방식은 handshake, 실행기 방식은 폴백), 5 기하 추적 부분 합격(zoom 미확인), 6 비용 조건부 합격(요소 재사용 방식). 항목 7(Hook 지연)과 8(중단 복구)은 2단계 합격 기준이며 아직 하지 않았습니다.
+1단계 실험 현황(2026-12-03): 1 UIA 트리 덤프 합격, 2 DPI 합격, 3 `Name` 고정 합격, 4 `terminalSequence` handshake 합격(따라서 매핑 기본 방식은 handshake, 실행기 방식은 폴백), 5 기하 추적 부분 합격(zoom 미확인), 6 비용 조건부 합격(요소 재사용 방식). 2단계 실험 현황(2026-12-03): 7 Hook 지연 합격(http hook p95 64ms), 8 중단 복구 합격(15회 중 15회).
 
-## 목표 아키텍처 (03 2장, 아직 미구현)
+## 목표 아키텍처 (03 2장, Cat-Broker까지 구현)
+
+구현된 Cat-Broker가 03 문서와 다르게 둔 곳(`SessionStart` hook은 Node가 아니라 브로커 실행 파일의 하위 명령, Esc 중단은 `Interrupt` hook 등)은 `broker/README.md`의 "문서와 다르게 둔 곳"에 있습니다.
 
 실행 파일 1개 안에 Cat-Broker(공유 코어)와 WT 오버레이(WebView2, Tauri 권장)가 들어갑니다. 세 데이터 경로가 세션-창 레지스트리(`session_id → WT_SESSION → (창, 표시 문자열, RuntimeId, 사각형)`)에서 만납니다.
 

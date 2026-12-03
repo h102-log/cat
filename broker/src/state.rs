@@ -1,0 +1,429 @@
+//! 세션별 상태 판별과 세션-창 레지스트리. 입출력이 없고 시각은 인자로 받는다.
+//! 규칙의 출처는 docs/03 5.1 표(반영 후 상태 감지 규칙)와 docs/01 5장(소음 상태 머신)이고,
+//! 그와 다르게 둔 곳은 broker/README.md "문서와 다르게 둔 곳"에 근거와 함께 적었다.
+use std::collections::{BTreeMap, VecDeque};
+
+use serde::{Deserialize, Serialize};
+
+/// Unix epoch 밀리초. Claude Code 상태 파일의 `statusUpdatedAt`과 비교하므로 벽시계를 쓴다.
+pub type Ms = u64;
+
+// 계획서 v2(01의 3.5): "브로커 타이머: 대기 진입 후 15초 경과"
+const PERMISSION_LATE_MS: Ms = 15_000;
+// 계획서 v2(01의 3.6): "60초 안에 3회 이상"
+const ERROR_WINDOW_MS: Ms = 60_000;
+const ERROR_LOOP_COUNT: usize = 3;
+// 계획서 v2(01의 5장) 소음 값. 원문: "아래 값은 시작점이고 실제로 보며 조정합니다."
+const NOISE_MAX: f64 = 100.0;
+const NOISE_PER_TOOL: f64 = 15.0;
+const NOISE_DECAY_PER_S: f64 = 5.0;
+const NEIGHBOR_SHARE: f64 = 0.7;
+const ZOOMIES_AT: f64 = 30.0;
+const ANNOYED_ENTER: f64 = 60.0;
+const ANNOYED_EXIT: f64 = 40.0;
+
+/// hook 입력에서 브로커가 쓰는 필드만 읽는다. 프롬프트·도구 입출력은 읽지 않는다.
+#[derive(Debug, Clone, Default, Deserialize)]
+pub struct HookEvent {
+    pub session_id: String,
+    pub hook_event_name: String,
+    #[serde(default)]
+    pub source: Option<String>,
+    #[serde(default)]
+    pub agent_id: Option<String>,
+    #[serde(default)]
+    pub notification_type: Option<String>,
+    #[serde(default)]
+    pub is_interrupt: Option<bool>,
+    #[serde(default)]
+    pub tool_name: Option<String>,
+    /// SessionStart command hook(`cat-broker hook`)이 붙이는 등록 정보.
+    #[serde(default)]
+    pub nyang: Option<Registration>,
+}
+
+/// SessionStart command hook이 등록하는 값(03 문서 4.4·4.5).
+#[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
+pub struct Registration {
+    /// Claude Code 프로세스 ID. 보정 루프의 생존 확인에 쓴다.
+    pub pid: Option<u32>,
+    pub wt_session: Option<String>,
+    /// WT 최상위 창 핸들.
+    pub hwnd: Option<u64>,
+    /// Claude Code가 세션 상태를 적는 파일(`<설정 폴더>/sessions/<pid>.json`).
+    #[serde(default)]
+    pub status_file: Option<String>,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct Rect {
+    pub x: i32,
+    pub y: i32,
+    pub w: i32,
+    pub h: i32,
+}
+
+/// 세션이 도는 분할 창. 4단계의 UIA 추적이 채운다.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Pane {
+    pub runtime_id: String,
+    pub rect: Rect,
+}
+
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Phase {
+    Idle,
+    Thinking,
+    Working,
+    PermissionWait,
+    PermissionLate,
+}
+
+/// 세션 하나의 현재 모습. 이 값이 바뀔 때만 내보낸다.
+#[derive(Debug, Clone, PartialEq, Serialize)]
+pub struct View {
+    pub session_id: String,
+    /// 분할 창 제목에 쓰는 표식(`nyang:<session_id 앞 8자>`).
+    pub tag: String,
+    pub phase: Phase,
+    /// 본인 소음 30 이상(우다다).
+    pub zoomies: bool,
+    /// 이웃에게서 받은 소음으로 짜증 상태(진입 60 이상, 해제 40 미만).
+    pub annoyed: bool,
+    pub error_loop: bool,
+    /// 실행 중인 서브에이전트 수.
+    pub subagents: usize,
+    #[serde(flatten)]
+    pub reg: Registration,
+    pub pane: Option<Pane>,
+}
+
+#[derive(Debug, Clone, PartialEq, Serialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+pub enum Output {
+    Session {
+        #[serde(flatten)]
+        view: View,
+        noise: u32,
+        heard: u32,
+    },
+    Removed {
+        session_id: String,
+    },
+}
+
+/// hook 응답으로 돌려줄 것.
+#[derive(Debug, Default, PartialEq)]
+pub struct Reply {
+    /// 창과 짝지어지지 않은 세션에 쓰게 할 OSC 2 제목(handshake).
+    pub terminal_sequence: Option<String>,
+}
+
+pub fn tag(session_id: &str) -> String {
+    format!("nyang:{}", session_id.get(..8).unwrap_or(session_id))
+}
+
+#[derive(Debug, Clone, Copy, PartialEq)]
+enum Actor {
+    Thinking,
+    Working,
+    Permission,
+}
+
+/// 초당 NOISE_DECAY_PER_S씩 줄어드는 소음 값.
+#[derive(Debug, Clone, Copy, Default)]
+struct Level {
+    value: f64,
+    at: Ms,
+}
+
+impl Level {
+    fn at(&self, now: Ms) -> f64 {
+        (self.value - NOISE_DECAY_PER_S * now.saturating_sub(self.at) as f64 / 1000.0).max(0.0)
+    }
+
+    /// `by`만큼 올리고 실제로 오른 양을 돌려준다(상한 100).
+    fn raise(&mut self, now: Ms, by: f64) -> f64 {
+        let before = self.at(now);
+        let after = (before + by).min(NOISE_MAX);
+        *self = Level { value: after, at: now };
+        after - before
+    }
+}
+
+#[derive(Debug, Default)]
+struct Session {
+    /// 일하는 중인 주체. 키는 서브에이전트의 agent_id이고 주 에이전트는 빈 문자열. 없으면 쉬는 중.
+    actors: BTreeMap<String, Actor>,
+    permission_since: Option<Ms>,
+    /// 주체를 깨운 마지막 hook의 수신 시각. 상태 파일의 idle이 그보다 새것일 때만 믿는다.
+    last_activity: Ms,
+    noise: Level,
+    heard: Level,
+    annoyed: bool,
+    failures: VecDeque<Ms>,
+    ended: bool,
+    reg: Registration,
+    pane: Option<Pane>,
+    neighbors: Vec<String>,
+    shown: Option<View>,
+}
+
+impl Session {
+    fn phase(&self, now: Ms) -> Phase {
+        // 한 세션 안에서 주체들의 상태가 다르면 권한 대기 > 도구 실행 > 생각 순으로 보인다.
+        let has = |a: Actor| self.actors.values().any(|x| *x == a);
+        match self.permission_since {
+            Some(since) if now.saturating_sub(since) >= PERMISSION_LATE_MS => Phase::PermissionLate,
+            Some(_) => Phase::PermissionWait,
+            None if has(Actor::Working) => Phase::Working,
+            None if has(Actor::Thinking) => Phase::Thinking,
+            None => Phase::Idle,
+        }
+    }
+
+    fn wake(&mut self, now: Ms, agent: &str, actor: Actor) {
+        self.actors.insert(agent.to_string(), actor);
+        self.last_activity = now;
+        if actor == Actor::Permission {
+            self.permission_since.get_or_insert(now);
+        }
+    }
+
+    fn rest_all(&mut self) {
+        self.actors.clear();
+    }
+
+    /// 주체 변경 뒤 권한 타이머와 맞춘다.
+    fn settle(&mut self) {
+        if !self.actors.values().any(|a| *a == Actor::Permission) {
+            self.permission_since = None;
+        }
+    }
+
+    fn view(&mut self, id: &str, now: Ms) -> View {
+        while self.failures.front().is_some_and(|t| now.saturating_sub(*t) >= ERROR_WINDOW_MS) {
+            self.failures.pop_front();
+        }
+        let heard = self.heard.at(now);
+        if heard >= ANNOYED_ENTER {
+            self.annoyed = true;
+        } else if heard < ANNOYED_EXIT {
+            self.annoyed = false;
+        }
+        View {
+            session_id: id.to_string(),
+            tag: tag(id),
+            phase: self.phase(now),
+            zoomies: self.noise.at(now) >= ZOOMIES_AT,
+            annoyed: self.annoyed,
+            error_loop: self.failures.len() >= ERROR_LOOP_COUNT,
+            subagents: self.actors.keys().filter(|k| !k.is_empty()).count(),
+            reg: self.reg.clone(),
+            pane: self.pane.clone(),
+        }
+    }
+}
+
+#[derive(Debug, Default)]
+pub struct Core {
+    sessions: BTreeMap<String, Session>,
+}
+
+impl Core {
+    pub fn on_event(&mut self, now: Ms, ev: &HookEvent) -> (Reply, Vec<Output>) {
+        let mut out = Vec::new();
+        let id = ev.session_id.as_str();
+        let agent = ev.agent_id.as_deref().unwrap_or("");
+        let mut reply = Reply::default();
+
+        if ev.hook_event_name == "SessionStart" {
+            self.register(id, ev.nyang.as_ref(), &mut out);
+        } else if !self.sessions.contains_key(id) && !wakes_unknown_session(&ev.hook_event_name) {
+            return (reply, out);
+        }
+        let s = self.sessions.entry(id.to_string()).or_default();
+
+        match ev.hook_event_name.as_str() {
+            "SessionStart" => {
+                // compact·fork는 턴 중에도 오므로 상태를 건드리지 않는다(03 문서 5.1 Idle 행: startup/resume/clear).
+                if matches!(ev.source.as_deref(), Some("startup" | "resume" | "clear")) {
+                    s.rest_all();
+                }
+                if s.pane.is_none() {
+                    reply.terminal_sequence = Some(format!("\x1b]2;{}\x07", tag(id)));
+                }
+            }
+            "UserPromptSubmit" => s.wake(now, "", Actor::Thinking),
+            "SubagentStart" => s.wake(now, agent, Actor::Thinking),
+            "PreToolUse" => {
+                s.wake(now, agent, Actor::Working);
+                let rise = s.noise.raise(now, NOISE_PER_TOOL);
+                let neighbors = s.neighbors.clone();
+                for n in neighbors {
+                    if let Some(other) = self.sessions.get_mut(&n) {
+                        other.heard.raise(now, rise * NEIGHBOR_SHARE);
+                    }
+                }
+            }
+            "PostToolBatch" => s.wake(now, agent, Actor::Thinking),
+            "PermissionRequest" => s.wake(now, agent, Actor::Permission),
+            "Notification" => {
+                let asks = matches!(ev.notification_type.as_deref(), Some("permission_prompt" | "elicitation_dialog"));
+                if asks && s.permission_since.is_none() {
+                    s.wake(now, agent, Actor::Permission);
+                }
+            }
+            "PostToolUseFailure" => {
+                if ev.is_interrupt != Some(true) {
+                    s.failures.push_back(now);
+                }
+                // 승인된 도구가 끝났으므로 더는 권한 대기가 아니다.
+                if s.actors.get(agent) == Some(&Actor::Permission) {
+                    s.wake(now, agent, Actor::Working);
+                }
+            }
+            "Stop" => {
+                s.actors.remove("");
+            }
+            "StopFailure" => {
+                s.failures.push_back(now);
+                s.actors.remove("");
+            }
+            "SubagentStop" => {
+                s.actors.remove(agent);
+            }
+            "Interrupt" => s.rest_all(),
+            "SessionEnd" => {
+                s.rest_all();
+                s.ended = true;
+            }
+            _ => {}
+        }
+
+        let s = self.sessions.get_mut(id).expect("session exists");
+        s.settle();
+        // PID를 모르면 종료를 따로 확인할 방법이 없으므로 SessionEnd에서 바로 지운다.
+        if s.ended && s.reg.pid.is_none() {
+            self.sessions.remove(id);
+            out.push(Output::Removed { session_id: id.to_string() });
+        }
+        self.flush(now, &mut out);
+        (reply, out)
+    }
+
+    /// 시간만 흘러서 바뀌는 것(권한 지연, 소음 감쇠, 오류 창 만료)을 반영한다.
+    pub fn advance(&mut self, now: Ms) -> Vec<Output> {
+        let mut out = Vec::new();
+        self.flush(now, &mut out);
+        out
+    }
+
+    /// 보정 루프가 읽은 Claude Code 상태 파일 값을 반영한다.
+    /// `updated_at`은 파일의 `statusUpdatedAt`이다. hook보다 오래된 값은 버린다.
+    pub fn on_status(&mut self, now: Ms, session_id: &str, status: &str, updated_at: Ms) -> Vec<Output> {
+        let mut out = Vec::new();
+        let Some(s) = self.sessions.get_mut(session_id) else { return out };
+        match status {
+            // 권한 대기 진입 뒤에 busy가 됐으면 사용자가 답한 것이다(03 문서 8.4, 선택지 C).
+            "busy" if s.permission_since.is_some_and(|since| updated_at > since) => {
+                for a in s.actors.values_mut().filter(|a| **a == Actor::Permission) {
+                    *a = Actor::Working;
+                }
+            }
+            // 마지막으로 깨운 hook 뒤에 idle이 됐으면 Stop 등을 놓친 것이다.
+            "idle" if updated_at > s.last_activity => s.rest_all(),
+            _ => {}
+        }
+        s.settle();
+        self.flush(now, &mut out);
+        out
+    }
+
+    /// 프로세스가 사라진 세션을 지운다.
+    pub fn remove(&mut self, session_id: &str) -> Vec<Output> {
+        match self.sessions.remove(session_id) {
+            Some(_) => vec![Output::Removed { session_id: session_id.to_string() }],
+            None => Vec::new(),
+        }
+    }
+
+    /// 보정 루프가 볼 세션 목록: (session_id, 등록 정보, 쉬는 중인지).
+    pub fn watched(&self) -> Vec<(String, Registration, bool)> {
+        self.sessions.iter().map(|(id, s)| (id.clone(), s.reg.clone(), s.actors.is_empty())).collect()
+    }
+
+    pub fn snapshot(&mut self, now: Ms) -> Vec<Output> {
+        self.sessions.iter_mut().map(|(id, s)| session_output(s, id, now)).collect()
+    }
+
+    /// 표식(`nyang:<8자>`)으로 세션을 찾는다. handshake에서 `HelpText`를 읽은 쪽이 쓴다.
+    pub fn session_by_tag(&self, tag_text: &str) -> Option<&str> {
+        self.sessions.keys().find(|id| tag(id) == tag_text).map(String::as_str)
+    }
+
+    /// 세션과 분할 창을 짝짓거나(Some) 짝을 푼다(None).
+    pub fn bind_pane(&mut self, now: Ms, session_id: &str, pane: Option<Pane>) -> Vec<Output> {
+        let mut out = Vec::new();
+        if let Some(s) = self.sessions.get_mut(session_id) {
+            s.pane = pane;
+        }
+        self.flush(now, &mut out);
+        out
+    }
+
+    /// 화면에서 벽을 맞댄 분할 창의 세션들(01의 5장 "이웃의 정의").
+    pub fn set_neighbors(&mut self, session_id: &str, neighbors: Vec<String>) {
+        if let Some(s) = self.sessions.get_mut(session_id) {
+            s.neighbors = neighbors;
+        }
+    }
+
+    fn register(&mut self, id: &str, reg: Option<&Registration>, out: &mut Vec<Output>) {
+        let Some(reg) = reg else { return };
+        // 같은 프로세스에서 /clear·/resume으로 세션이 바뀌면 이전 세션의 창을 물려받는다.
+        let previous: Vec<String> = match reg.pid {
+            Some(pid) => self.sessions.iter().filter(|(k, s)| k.as_str() != id && s.reg.pid == Some(pid)).map(|(k, _)| k.clone()).collect(),
+            None => Vec::new(),
+        };
+        let mut inherited = None;
+        for old in previous {
+            if let Some(s) = self.sessions.remove(&old) {
+                inherited = Some((s.pane, s.neighbors));
+            }
+            for other in self.sessions.values_mut() {
+                for n in other.neighbors.iter_mut().filter(|n| **n == old) {
+                    *n = id.to_string();
+                }
+            }
+            out.push(Output::Removed { session_id: old });
+        }
+        let s = self.sessions.entry(id.to_string()).or_default();
+        s.reg = reg.clone();
+        s.ended = false;
+        if let Some((pane, neighbors)) = inherited {
+            s.pane = pane;
+            s.neighbors = neighbors;
+        }
+    }
+
+    fn flush(&mut self, now: Ms, out: &mut Vec<Output>) {
+        for (id, s) in self.sessions.iter_mut() {
+            let view = s.view(id, now);
+            if s.shown.as_ref() != Some(&view) {
+                s.shown = Some(view);
+                out.push(session_output(s, id, now));
+            }
+        }
+    }
+}
+
+fn session_output(s: &mut Session, id: &str, now: Ms) -> Output {
+    Output::Session { view: s.view(id, now), noise: s.noise.at(now).round() as u32, heard: s.heard.at(now).round() as u32 }
+}
+
+/// 브로커가 모르는 세션(브로커보다 먼저 시작된 세션)을 새로 만들 이벤트. 끝을 알리는 이벤트로는 만들지 않는다.
+fn wakes_unknown_session(event: &str) -> bool {
+    matches!(event, "UserPromptSubmit" | "PreToolUse" | "PostToolBatch" | "PermissionRequest" | "SubagentStart")
+}

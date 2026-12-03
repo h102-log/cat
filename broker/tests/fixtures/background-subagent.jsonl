@@ -1,0 +1,15 @@
+{"t":1796262139922,"hook_event_name":"SessionStart","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","source":"startup","nyang":{"pid":9316,"wt_session":"2b3a678f-bd94-4f78-938a-e6b3d111d592","hwnd":3408686}}
+{"t":1796262140486,"hook_event_name":"UserPromptSubmit","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f"}
+{"t":1796262142521,"hook_event_name":"PreToolUse","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","tool_name":"Agent"}
+{"t":1796262142797,"hook_event_name":"SubagentStart","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","agent_id":"ace34a48855fa35be","agent_type":"general-purpose"}
+{"t":1796262142888,"hook_event_name":"PostToolBatch","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f"}
+{"t":1796262143930,"hook_event_name":"Stop","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","background_tasks":[{"id":"ace34a48855fa35be","status":"running","type":"subagent"}]}
+{"t":1796262144992,"hook_event_name":"PreToolUse","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","agent_id":"ace34a48855fa35be","agent_type":"general-purpose","tool_name":"PowerShell"}
+{"t":1796262156664,"hook_event_name":"PostToolBatch","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","agent_id":"ace34a48855fa35be","agent_type":"general-purpose"}
+{"t":1796262157726,"hook_event_name":"PreToolUse","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","agent_id":"ace34a48855fa35be","agent_type":"general-purpose","tool_name":"SubagentHandback"}
+{"t":1796262158729,"hook_event_name":"PostToolBatch","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","agent_id":"ace34a48855fa35be","agent_type":"general-purpose"}
+{"t":1796262158729,"hook_event_name":"UserPromptSubmit","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f"}
+{"t":1796262158751,"hook_event_name":"SubagentStop","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","agent_id":"ace34a48855fa35be","agent_type":"general-purpose","background_tasks":[{"id":"ace34a48855fa35be","status":"running","type":"subagent"}]}
+{"t":1796262160300,"hook_event_name":"Stop","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f"}
+{"t":1796262161336,"hook_event_name":"SubagentStop","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","agent_id":"abd75532f0c5f5c1c"}
+{"t":1796262220464,"hook_event_name":"Notification","session_id":"fec346f4-7d85-4b71-bc68-0f6eda58f48f","notification_type":"idle_prompt"}

@@ -1,0 +1,209 @@
+//! hook 수신(POST /hook), 상태 송출(GET /ws), 보정 루프 구동, 2단계용 로그.
+//! 127.0.0.1에만 바인딩하고 실행 때마다 만든 토큰을 요구한다(계획서 v2 리스크 6).
+use std::collections::HashMap;
+use std::fs::File;
+use std::io::Write;
+use std::path::PathBuf;
+use std::sync::{Arc, Mutex, MutexGuard};
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
+
+use axum::Router;
+use axum::body::Bytes;
+use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
+use axum::extract::{Query, State};
+use axum::http::{HeaderMap, StatusCode};
+use axum::response::{IntoResponse, Json, Response};
+use axum::routing::{get, post};
+use serde_json::{Value, json};
+use tokio::sync::broadcast;
+
+use crate::reconcile::Reconciler;
+use crate::state::{Core, HookEvent, Ms, Output};
+
+// [의도] 시간만 흘러 바뀌는 상태(권한 지연, 소음 감쇠)와 보정 루프를 한 주기로 돌린다.
+// [이유] 실험 항목 8의 합격 기준이 "5초 안에 대기 또는 수면으로 복귀"(03 문서 7.2, 제안값)이므로 그보다 충분히 짧게 둔다.
+const TICK: Duration = Duration::from_secs(1);
+
+pub struct Options {
+    pub port: u16,
+    pub log_dir: Option<PathBuf>,
+    pub settings: Option<PathBuf>,
+    pub raw: bool,
+}
+
+pub struct App {
+    token: String,
+    core: Mutex<Core>,
+    tx: broadcast::Sender<String>,
+    log: Option<Mutex<File>>,
+    raw_log: Option<Mutex<File>>,
+}
+
+impl App {
+    pub fn new(token: String, log: Option<File>, raw_log: Option<File>) -> Arc<App> {
+        Arc::new(App { token, core: Mutex::default(), tx: broadcast::channel(256).0, log: log.map(Mutex::new), raw_log: raw_log.map(Mutex::new) })
+    }
+
+    /// 상태 변화를 로그와 ws 구독자에게 내보낸다. 순서가 뒤바뀌지 않도록 core 잠금을 쥔 채로 부른다.
+    fn publish(&self, _core: &MutexGuard<Core>, now: Ms, outputs: &[Output]) {
+        for output in outputs {
+            let text = serde_json::to_string(output).expect("serialize output");
+            self.write_log(&format!("{{\"t\":{now},\"state\":{text}}}"));
+            let _ = self.tx.send(text);
+        }
+    }
+
+    fn write_log(&self, line: &str) {
+        if let Some(log) = &self.log {
+            let _ = writeln!(log.lock().unwrap(), "{line}");
+        }
+    }
+}
+
+fn unix_ms() -> Ms {
+    SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as Ms).unwrap_or(0)
+}
+
+fn new_token() -> String {
+    let mut bytes = [0u8; 16];
+    getrandom::fill(&mut bytes).expect("os random");
+    bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+pub fn router(app: Arc<App>) -> Router {
+    Router::new().route("/hook", post(hook)).route("/ws", get(ws)).with_state(app)
+}
+
+pub async fn run(opts: Options) {
+    let token = new_token();
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", opts.port)).await.expect("bind 127.0.0.1");
+    let port = listener.local_addr().expect("local addr").port();
+
+    let open = |name: &str| {
+        let dir = opts.log_dir.as_ref()?;
+        std::fs::create_dir_all(dir).expect("log dir");
+        Some(File::options().create(true).append(true).open(dir.join(name)).expect("log file"))
+    };
+    let app = App::new(token.clone(), open("broker.jsonl"), if opts.raw { open("raw.jsonl") } else { None });
+    if let Some(path) = &opts.settings {
+        let exe = std::env::current_exe().expect("current exe");
+        std::fs::write(path, hook_settings(&exe.to_string_lossy(), port, &token).to_string()).expect("write settings");
+    }
+    println!("{}", json!({ "port": port, "token": token }));
+
+    tokio::spawn(tick(app.clone()));
+    axum::serve(listener, router(app)).await.expect("serve");
+}
+
+async fn tick(app: Arc<App>) {
+    let mut reconciler = Reconciler::default();
+    let mut interval = tokio::time::interval(TICK);
+    loop {
+        interval.tick().await;
+        let now = unix_ms();
+        let mut core = app.core.lock().unwrap();
+        let mut outputs = reconciler.run(&mut core, now);
+        outputs.extend(core.advance(now));
+        app.publish(&core, now, &outputs);
+    }
+}
+
+async fn hook(State(app): State<Arc<App>>, headers: HeaderMap, body: Bytes) -> Response {
+    if headers.get("x-nyang-token").and_then(|v| v.to_str().ok()) != Some(app.token.as_str()) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let Ok(event) = serde_json::from_slice::<HookEvent>(&body) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    let now = unix_ms();
+    if let Some(raw) = &app.raw_log {
+        let _ = writeln!(raw.lock().unwrap(), "{{\"t\":{now},\"payload\":{}}}", String::from_utf8_lossy(&body));
+    }
+    app.write_log(
+        &json!({ "t": now, "event": event.hook_event_name, "session": event.session_id, "agent": event.agent_id, "tool": event.tool_name, "source": event.source, "notification": event.notification_type })
+            .to_string(),
+    );
+    let mut core = app.core.lock().unwrap();
+    let (reply, outputs) = core.on_event(now, &event);
+    app.publish(&core, now, &outputs);
+    drop(core);
+
+    let mut out = serde_json::Map::new();
+    if let Some(sequence) = reply.terminal_sequence {
+        out.insert("terminalSequence".into(), Value::String(sequence));
+    }
+    Json(Value::Object(out)).into_response()
+}
+
+async fn ws(State(app): State<Arc<App>>, Query(query): Query<HashMap<String, String>>, upgrade: WebSocketUpgrade) -> Response {
+    if query.get("token") != Some(&app.token) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    upgrade.on_upgrade(move |socket| serve_ws(app, socket))
+}
+
+async fn serve_ws(app: Arc<App>, mut socket: WebSocket) {
+    // 스냅숏과 구독을 같은 잠금 안에서 잡아 그 사이의 변화를 놓치지 않는다. 메시지는 세션의 전체 모습이라 중복돼도 된다.
+    let (snapshot, mut rx) = {
+        let mut core = app.core.lock().unwrap();
+        (core.snapshot(unix_ms()), app.tx.subscribe())
+    };
+    let hello = json!({ "type": "snapshot", "sessions": snapshot }).to_string();
+    if socket.send(Message::Text(hello.into())).await.is_err() {
+        return;
+    }
+    loop {
+        tokio::select! {
+            change = rx.recv() => match change {
+                Ok(text) => {
+                    if socket.send(Message::Text(text.into())).await.is_err() {
+                        return;
+                    }
+                }
+                // 밀린 구독자는 끊는다. 다시 붙으면 스냅숏부터 받는다.
+                Err(_) => return,
+            },
+            incoming = socket.recv() => {
+                if !matches!(incoming, Some(Ok(_))) {
+                    return;
+                }
+            }
+        }
+    }
+}
+
+/// `claude --settings <파일>`로 넘길 hook 설정. SessionStart만 command hook이고 나머지는 http hook이다(03 문서 4.5).
+pub fn hook_settings(exe: &str, port: u16, token: &str) -> Value {
+    // (이벤트, matcher). MessageDisplay·PostToolUse·PreCompact·PostCompact를 넣지 않은 이유는 broker/README.md에 있다.
+    const HTTP_EVENTS: &[(&str, Option<&str>)] = &[
+        ("UserPromptSubmit", None),
+        ("PreToolUse", None),
+        ("PostToolUseFailure", None),
+        ("PostToolBatch", None),
+        ("PermissionRequest", None),
+        ("Notification", Some("permission_prompt|elicitation_dialog")),
+        ("Stop", None),
+        ("StopFailure", None),
+        ("Interrupt", None),
+        ("SubagentStart", None),
+        ("SubagentStop", None),
+        ("SessionEnd", None),
+    ];
+    let mut hooks = serde_json::Map::new();
+    // args를 주면 셸 없이 실행 파일을 바로 띄운다(hooks 문서의 exec form). PowerShell을 거치지 않는다.
+    hooks.insert("SessionStart".into(), json!([{ "hooks": [{ "type": "command", "command": exe, "args": ["hook", port.to_string(), token] }] }]));
+    for (event, matcher) in HTTP_EVENTS {
+        let mut group = json!({ "hooks": [{
+            "type": "http",
+            "url": format!("http://127.0.0.1:{port}/hook"),
+            "headers": { "X-Nyang-Token": token },
+            // 03 문서 4.5의 "짧은 timeout". 단위가 초라서 가장 작은 정수 값을 쓴다.
+            "timeout": 1,
+        }] });
+        if let Some(matcher) = matcher {
+            group["matcher"] = json!(matcher);
+        }
+        hooks.insert((*event).into(), json!([group]));
+    }
+    json!({ "hooks": hooks })
+}

@@ -1,0 +1,74 @@
+diff --git a/broker/src/hook.rs b/broker/src/hook.rs
+index dfd10f7..1c56205 100644
+--- a/broker/src/hook.rs
++++ b/broker/src/hook.rs
+@@ -18,9 +18,41 @@ const POST_TIMEOUT: Duration = Duration::from_millis(50);
+ 
+ /// 실패해도 항상 0으로 끝난다(계획서 v2: "실패해도 항상 0으로 끝나 Claude Code를 막지 않습니다").
+ pub fn main(args: &[String]) {
++    mark("main");
+     if let Some(out) = relay(args) {
+         let _ = std::io::stdout().write_all(out.as_bytes());
+     }
++    mark("stdout");
++    write_trace();
++}
++
++static TRACE: std::sync::Mutex<Vec<(&'static str, u64)>> = std::sync::Mutex::new(Vec::new());
++static SESSION: std::sync::Mutex<String> = std::sync::Mutex::new(String::new());
++
++fn now_us() -> u64 {
++    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map(|d| d.as_micros() as u64).unwrap_or(0)
++}
++
++fn mark(name: &'static str) {
++    TRACE.lock().unwrap().push((name, now_us()));
++}
++
++fn write_trace() {
++    use windows_sys::Win32::Foundation::FILETIME;
++    use windows_sys::Win32::System::Threading::{GetCurrentProcess, GetProcessTimes};
++    let zero = FILETIME { dwLowDateTime: 0, dwHighDateTime: 0 };
++    let (mut c, mut e, mut k, mut u) = (zero, zero, zero, zero);
++    unsafe { GetProcessTimes(GetCurrentProcess(), &mut c, &mut e, &mut k, &mut u) };
++    let created = (((c.dwHighDateTime as u64) << 32 | c.dwLowDateTime as u64) / 10).saturating_sub(11_644_473_600_000_000);
++    let marks: Vec<Value> = TRACE.lock().unwrap().iter().map(|(n, t)| json!([n, t])).collect();
++    let out = json!({
++        "session": *SESSION.lock().unwrap(),
++        "exe": std::env::current_exe().map(|p| p.to_string_lossy().into_owned()).unwrap_or_default(),
++        "created_us": created,
++        "marks": marks,
++        "end_us": now_us(),
++    });
++    let _ = std::fs::write(format!("C:/path/to/trace/hook-{}.json", std::process::id()), out.to_string());
+ }
+ 
+ fn relay(args: &[String]) -> Option<String> {
+@@ -28,18 +60,25 @@ fn relay(args: &[String]) -> Option<String> {
+     let token = args.get(1)?;
+     let mut input = String::new();
+     std::io::stdin().read_to_string(&mut input).ok()?;
++    mark("stdin");
+     let mut payload: Value = serde_json::from_str(&input).ok()?;
++    *SESSION.lock().unwrap() = payload["session_id"].as_str().unwrap_or("").to_string();
+ 
+     let procs = processes();
+     let me = std::process::id();
+     let claude = claude_pid(&procs, me);
++    mark("snapshot");
++    let hwnd = claude.and_then(wt_window);
++    mark("attach");
+     payload["nyang"] = json!({
+         "pid": claude,
+         "wt_session": std::env::var("WT_SESSION").ok(),
+-        "hwnd": claude.and_then(wt_window),
++        "hwnd": hwnd,
+         "status_file": claude.and_then(status_file),
+     });
+-    post(port, token, &payload.to_string())
++    let reply = post(port, token, &payload.to_string());
++    mark("post");
++    reply
+ }
+ 
+ /// Claude Code가 세션 상태(idle/busy/waiting)를 적는 파일. 설정 폴더는 Claude Code와 같은 규칙으로 찾는다.
