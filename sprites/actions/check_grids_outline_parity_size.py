@@ -8,6 +8,10 @@
   -> 모든 프레임의 맨 아랫줄이 FLOOR에 닿고 48x48 칸을 넘지 않는다.
 - 5장 3단계 "크기가 2.2 측정값과 맞음"
   -> 레퍼런스에서 옮긴 키포즈의 크기. loaf_blink는 식빵 격자의 눈 줄만 바꾸므로 식빵과 같은 37x38이다.
+- 5장 4단계 "48×48 칸을 넘는 포즈가 있으면 칸 크기를 다시 정함"
+  -> 위 바닥선 점검이 시안 포즈에도 그대로 걸린다(칸을 넘으면 실패).
+- 4.1 "`chatter_alert`, `knead_sit`, `sit_look`은 앉은 몸통을 함께 씁니다", `box_peek`의 "식빵 머리 공유"
+  -> 앉은 세 동작은 얼굴 줄과 꾹꾹이가 든 앞발 줄 밖이 같고, box_peek의 머리 도트는 식빵 격자의 머리와 같다.
 
 사용: python check_grids_outline_parity_size.py  (모두 통과하면 OK를 출력)
 """
@@ -69,9 +73,21 @@ def check_reference_sizes():
     assert (w, h) == (38, 41), (w, h)
 
 
+def check_shared_body_and_head():
+    for rows in (ga.SIT, ga.SIT_SIDE):
+        assert rows[:11] + rows[21:] == ga.ALERT[:11] + ga.ALERT[21:]
+    assert ga.KNEAD[:11] + ga.KNEAD[21:34] == ga.ALERT[:11] + ga.ALERT[21:34]
+    # 식빵 격자에서 머리는 12번 칸부터 25칸, 0~24번 줄이다
+    for y in range(25):
+        for x in range(25):
+            if ga.IDLE[y][x + 12] in "eifhSmNMKWIJj":
+                assert ga.PEEK[y][x] == ga.IDLE[y][x + 12], (x, y)
+
+
 if __name__ == "__main__":
     check_full_outline()
     check_idle_matches_breed_sheet()
     check_floor_cell_and_alpha()
     check_reference_sizes()
+    check_shared_body_and_head()
     print("OK")
