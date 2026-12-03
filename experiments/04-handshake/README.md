@@ -79,6 +79,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Runs 20 -Dir C:\Use
 - **hook 출처:** flagSettings 20회, projectSettings·localSettings 각 2회로 확인했습니다(위 "hook 위치"). userSettings와 관리 정책(managed settings)이 있는 환경은 시험하지 않았습니다.
 - **이벤트:** `SessionStart`의 `source=startup`만 시험했습니다. `resume`·`compact`·`clear`와 `UserPromptSubmit`은 시험하지 않았습니다(`UserPromptSubmit`은 프롬프트를 보내야 해서 토큰이 듭니다).
 - **표식 덮어쓰기:** 대화가 시작되면 Claude Code가 제목을 주제(예: `◐ 다음 작업 추천`)로 바꿉니다. 그래서 표식은 결국 사라집니다. handshake는 표식을 한 번 잡아 레지스트리에 `RuntimeId`와 함께 저장하는 방식이어야 합니다(03 문서 4.4).
+- **hook이 끝나는 시점 (2026-12-04 추가):** Claude Code 2.1.336에서, 시작 화면보다 먼저 끝난 `SessionStart` hook의 `terminalSequence`는 제목에 나타나지 않았습니다(Rust 실행 파일 hook 4회 중 4회). 같은 날 이 항목의 Node hook은 표식이 남았습니다(1회). 위 20회는 Node hook이 그만큼 늦게 끝나서 통과한 것으로 보입니다(추론). 기록과 고친 방법은 [overlay README](../../overlay/README.md#handshake-표식과-hook이-끝나는-시점)에 있습니다.
 - **탭:** 새 분할 창이 앞 탭에 있을 때만 시험했습니다. 비활성 탭은 항목 5에서 다룹니다.
 - **동시 실행:** 한 번에 하나씩만 띄웠습니다. 여러 세션이 동시에 시작되는 경우는 시험하지 않았습니다.
 
