@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="ko">
+  <head>
+    <meta charset="utf-8" />
+    <title>냥터미널 Canvas 엔진 플레이그라운드</title>
+    <style>
+      body { margin: 0; font: 13px/1.6 system-ui, sans-serif; background: #1e1e1e; color: #ddd; }
+      canvas { display: block; image-rendering: pixelated; }
+      #controls { display: flex; flex-wrap: wrap; gap: 16px; padding: 12px; align-items: flex-start; }
+      fieldset { border: 1px solid #555; border-radius: 6px; padding: 8px 12px; }
+      label { margin-right: 12px; white-space: nowrap; }
+      input[type="number"] { width: 64px; margin-left: 6px; }
+      #per-action { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 12px; margin-top: 8px; }
+      #per-action label { display: flex; justify-content: space-between; }
+    </style>
+  </head>
+  <body>
+    <canvas id="stage"></canvas>
+    <div id="controls">
+      <fieldset>
+        <legend>배율 (도트 1개 = n×n 장치 픽셀)</legend>
+        <label><input type="radio" name="scale" value="1" checked /> 1</label>
+        <label><input type="radio" name="scale" value="2" /> 2</label>
+        <label><input type="radio" name="scale" value="3" /> 3</label>
+        <label><input type="radio" name="scale" value="4" /> 4</label>
+        <div><output id="scale-info"></output></div>
+      </fieldset>
+      <fieldset>
+        <legend>프레임당 재생 시간 (ms)</legend>
+        <label>전체 <input id="all-ms" type="number" min="10" step="5" /></label>
+        <div id="per-action"></div>
+      </fieldset>
+    </div>
+    <script type="module" src="/playground/main.ts"></script>
+  </body>
+</html>

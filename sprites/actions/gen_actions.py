@@ -2,9 +2,11 @@
 
 동작마다 프레임을 가로로 늘어놓은 시트를 만든다. 칸은 48x48이고 기준 품종은 ginger_white다.
 소품 시트(props)와 상황 미리보기 시트(situations, 장면 칸 64x64)도 함께 만든다.
+Canvas 엔진이 읽는 투명 배경 아틀라스(atlas.png)와 그 매니페스트(atlas.json)도 함께 만든다.
 영역 글자와 팔레트는 ../breeds-loaf/gen_breeds.py의 정의를 가져다 쓴다.
 사용: python gen_actions.py <출력 디렉터리>
 """
+import json
 import os
 import sys
 from PIL import Image
@@ -816,6 +818,21 @@ def sheet(frames, scale):
     return im
 
 
+def atlas():
+    """엔진용 투명 배경 시트. 동작마다 한 줄이고 줄 순서는 ACTIONS 순서다."""
+    im = Image.new("RGBA", (max(map(len, ACTIONS.values())) * CELL, len(ACTIONS) * CELL), (0, 0, 0, 0))
+    for row, frames in enumerate(ACTIONS.values()):
+        for i, rows in enumerate(frames):
+            im.alpha_composite(render_frame(rows), (i * CELL, row * CELL))
+    return im
+
+
+def manifest():
+    """atlas()의 칸 크기, 바닥선, 동작별 줄 번호와 프레임 수."""
+    return {"cell": CELL, "floor": FLOOR,
+            "actions": {name: {"row": row, "frames": len(frames)} for row, (name, frames) in enumerate(ACTIONS.items())}}
+
+
 def render_scene(action, frame, prop):
     """장면 칸 한 컷. 고양이 위에 소품을 겹치고, 둘을 합친 너비를 칸 가운데에 놓는다."""
     im = Image.new("RGBA", (SCENE, SCENE), (0, 0, 0, 0))
@@ -857,3 +874,7 @@ if __name__ == "__main__":
         sheet(frames, 10).save(os.path.join(sys.argv[1], name + "@10x.png"))
     situation_sheet(1).save(os.path.join(sys.argv[1], "situations.png"))
     situation_sheet(10).save(os.path.join(sys.argv[1], "situations@10x.png"))
+    atlas().save(os.path.join(sys.argv[1], "atlas.png"))
+    with open(os.path.join(sys.argv[1], "atlas.json"), "w", encoding="utf-8", newline="\n") as f:
+        json.dump(manifest(), f, indent=2)
+        f.write("\n")
