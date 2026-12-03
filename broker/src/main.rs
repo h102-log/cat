@@ -1,8 +1,6 @@
 // Cat-Broker 2단계 실행 파일.
 //   cat-broker run [--port N] [--log-dir DIR] [--settings FILE] [--raw]
 //   cat-broker hook <port> <token>      (SessionStart command hook, Claude Code가 실행)
-use std::path::PathBuf;
-
 use cat_broker::{hook, server};
 
 fn main() {
@@ -18,17 +16,7 @@ fn main() {
 }
 
 fn run(args: &[String]) {
-    let mut opts = server::Options { port: 0, log_dir: None, settings: None, raw: false };
-    let mut it = args.iter();
-    while let Some(a) = it.next() {
-        match a.as_str() {
-            "--port" => opts.port = it.next().and_then(|v| v.parse().ok()).expect("--port N"),
-            "--log-dir" => opts.log_dir = Some(PathBuf::from(it.next().expect("--log-dir DIR"))),
-            "--settings" => opts.settings = Some(PathBuf::from(it.next().expect("--settings FILE"))),
-            "--raw" => opts.raw = true,
-            other => panic!("unknown option: {other}"),
-        }
-    }
+    let opts = server::Options::parse(args);
     tokio::runtime::Builder::new_multi_thread()
         .enable_all()
         .build()

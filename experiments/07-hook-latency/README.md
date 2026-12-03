@@ -118,4 +118,5 @@ release 브로커, 최종 hook 구성(`results.json`):
 - http hook 방식을 그대로 씁니다. 계획서의 "Hook 추가 지연이 100ms 미만"과 이 항목의 기준을 모두 채웠고, 브로커가 꺼져 있어도 이벤트마다 20ms 안에 실패하고 넘어갑니다(03 문서 4.5 "실패해도 … Claude Code를 막지 않습니다").
 - `SessionStart` hook 실행 파일은 더 줄일 것이 거의 없습니다(하는 일 7–9ms). 찍히는 시간의 대부분은 Claude Code 쪽에서 흐릅니다.
 - **결정 필요:** 계획서의 "100ms 미만"을 세션마다 한 번 도는 `SessionStart` command hook에도 적용할지 정해야 합니다. 평소 값(41–77ms)은 기준 안이고, 전체 화면 모드가 꺼진 상태의 값(339–400ms)은 기준 밖입니다.
+- **2026-12-04 추가:** `SessionStart` hook은 이제 Claude Code가 시작 제목을 쓸 때까지 출력을 미룹니다(먼저 끝나면 handshake 표식이 버려져서). 위 `SessionStart` 표는 그 전의 값이고, 미룬 뒤 Claude Code가 잰 hook 시간은 304–332ms였습니다(5회, [overlay README](../../overlay/README.md#handshake-표식과-hook이-끝나는-시점)). 위의 결정 필요와 함께 정해야 합니다.
 - 세션을 띄웠다가 바로 끝내는 실험은 Claude Code의 전체 화면 모드를 끌 수 있습니다. 시험 세션은 정상 기동 표시가 찍힌 뒤에 끝내거나, 측정이 끝난 뒤 `/tui fullscreen`으로 되돌립니다.

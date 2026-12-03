@@ -1,0 +1,15 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "nyang-overlay",
+  "version": "0.1.0",
+  "identifier": "dev.nyang.overlay",
+  "build": {
+    "frontendDist": "../engine/dist"
+  },
+  "app": {
+    "windows": [],
+    "security": {
+      "csp": null
+    }
+  }
+}

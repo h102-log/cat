@@ -21,6 +21,10 @@ const NEIGHBOR_SHARE: f64 = 0.7;
 const ZOOMIES_AT: f64 = 30.0;
 const ANNOYED_ENTER: f64 = 60.0;
 const ANNOYED_EXIT: f64 = 40.0;
+// [의도] 벽을 맞댄 분할 창의 세션을 이웃으로 본다(01의 5장 "이웃의 정의"). 엔진의 옆방 판정과 같은 규칙·같은 값을 쓴다.
+// [이유] 값은 engine/src/tuning.ts의 neighborGapPx와 같은 시작값이다. 실제 분할 창은 150% 모니터에서 6px 떨어져 있다
+//        (experiments/01-uia-tree-dump/README.md). 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
+const NEIGHBOR_GAP_PX: i32 = 8;
 
 /// hook 입력에서 브로커가 쓰는 필드만 읽는다. 프롬프트·도구 입출력은 읽지 않는다.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -63,7 +67,7 @@ pub struct Rect {
     pub h: i32,
 }
 
-/// 세션이 도는 분할 창. 4단계의 UIA 추적이 채운다.
+/// 분할 창 하나. 오버레이의 UIA 추적이 채운다. 사각형은 그 WT 창 왼쪽 위 기준 물리 px다.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Pane {
     pub runtime_id: String,
@@ -111,6 +115,20 @@ pub enum Output {
     Removed {
         session_id: String,
     },
+    /// WT 창 하나에서 지금 보이는 분할 창 전체. 세션이 없는 방도 들어 있다.
+    Rooms {
+        window: u64,
+        rooms: Vec<Pane>,
+    },
+}
+
+/// 두 방이 벽을 맞대고 있는지. 한 축에서는 변이 겹치고 다른 축에서는 gap 이하로 떨어져 있어야 한다.
+/// `engine/src/rooms.ts`의 `touching`과 같은 규칙이다.
+pub fn touching(a: &Rect, b: &Rect, gap: i32) -> bool {
+    // 음수면 그 축에서 겹친다
+    let dx = (a.x - (b.x + b.w)).max(b.x - (a.x + a.w));
+    let dy = (a.y - (b.y + b.h)).max(b.y - (a.y + a.h));
+    (dy < 0 && (0..=gap).contains(&dx)) || (dx < 0 && (0..=gap).contains(&dy))
 }
 
 /// hook 응답으로 돌려줄 것.
@@ -229,6 +247,8 @@ impl Session {
 #[derive(Debug, Default)]
 pub struct Core {
     sessions: BTreeMap<String, Session>,
+    /// WT 창(최상위 창 핸들)별로 지금 보이는 방. 방이 없는 창은 넣지 않는다.
+    rooms: BTreeMap<u64, Vec<Pane>>,
 }
 
 impl Core {
@@ -377,6 +397,67 @@ impl Core {
     pub fn set_neighbors(&mut self, session_id: &str, neighbors: Vec<String>) {
         if let Some(s) = self.sessions.get_mut(session_id) {
             s.neighbors = neighbors;
+        }
+    }
+
+    /// WT 창 하나에서 지금 보이는 방 전체를 알린다. 바뀌었을 때만 내보내고, 그 방들에 짝지어진 세션의 사각형과 이웃을 다시 맞춘다.
+    pub fn set_rooms(&mut self, now: Ms, window: u64, rooms: Vec<Pane>) -> Vec<Output> {
+        let mut out = Vec::new();
+        if self.rooms.get(&window).map_or(&[][..], Vec::as_slice) == rooms {
+            return out;
+        }
+        out.push(Output::Rooms { window, rooms: rooms.clone() });
+        if rooms.is_empty() {
+            self.rooms.remove(&window);
+        } else {
+            self.rooms.insert(window, rooms);
+        }
+        self.relink(window);
+        self.flush(now, &mut out);
+        out
+    }
+
+    /// 방의 `HelpText`에서 읽은 표식으로 세션을 그 방에 짝짓는다(handshake). 모르는 표식과 모르는 방은 무시한다.
+    pub fn bind_tag(&mut self, now: Ms, tag_text: &str, runtime_id: &str) -> Vec<Output> {
+        let mut out = Vec::new();
+        let Some(id) = self.session_by_tag(tag_text).map(str::to_string) else { return out };
+        let found = self.rooms.iter().find_map(|(window, rooms)| rooms.iter().find(|r| r.runtime_id == runtime_id).map(|r| (*window, r.clone())));
+        let Some((window, pane)) = found else { return out };
+        // 방 하나에는 세션 하나다. 같은 방에 있던 다른 세션은 방을 잃는다.
+        for (other, s) in self.sessions.iter_mut() {
+            if *other != id && s.pane.as_ref().is_some_and(|p| p.runtime_id == runtime_id) {
+                s.pane = None;
+                s.neighbors.clear();
+            }
+        }
+        self.sessions.get_mut(&id).expect("session exists").pane = Some(pane);
+        self.relink(window);
+        self.flush(now, &mut out);
+        out
+    }
+
+    /// ws 스냅숏에 넣을 창별 방 목록.
+    pub fn rooms(&self) -> Vec<Output> {
+        self.rooms.iter().map(|(window, rooms)| Output::Rooms { window: *window, rooms: rooms.clone() }).collect()
+    }
+
+    // [의도] 이 창에서 지금 보이는 방의 세션끼리만 사각형과 이웃을 다시 맞춘다. 목록에 없는 방의 세션은 건드리지 않는다.
+    // [이유] 탭을 바꾸면 분할 창이 UIA에서 사라졌다가 같은 RuntimeId로 돌아온다(CLAUDE.md "실험으로 확인된 구현 제약").
+    //        숨은 탭의 방들은 보이지 않는 동안에도 서로 벽을 맞대고 있으므로 마지막으로 본 이웃을 그대로 둔다.
+    //        좌표가 창 기준이라 다른 창의 방과는 비교하지 않는다.
+    fn relink(&mut self, window: u64) {
+        let Some(rooms) = self.rooms.get(&window) else { return };
+        let mut placed: Vec<(String, Rect)> = Vec::new();
+        for (id, s) in self.sessions.iter_mut() {
+            let Some(pane) = s.pane.as_mut() else { continue };
+            if let Some(room) = rooms.iter().find(|r| r.runtime_id == pane.runtime_id) {
+                pane.rect = room.rect;
+                placed.push((id.clone(), room.rect));
+            }
+        }
+        for (id, rect) in &placed {
+            let neighbors = placed.iter().filter(|(other, r)| other != id && touching(rect, r, NEIGHBOR_GAP_PX)).map(|(other, _)| other.clone()).collect();
+            self.sessions.get_mut(id).expect("session exists").neighbors = neighbors;
         }
     }
 

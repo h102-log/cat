@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 냥터미널(Nyang Terminal)은 Windows Terminal(WT) 분할 창마다 픽셀 고양이를 한 마리씩 살게 하고, 그 창에서 도는 Claude Code 세션의 상태를 소리 없는 연출로 보여주는 투명 오버레이 장난감입니다.
 
-**제품 코드는 2단계의 Cat-Broker(`broker/`, Rust 크레이트)와 3단계 Canvas 엔진(`engine/`, 상태 → 상황 매핑, 소품, 방 배치와 플레이그라운드)까지 있습니다.** 오버레이는 아직 없고, 엔진은 가짜 방과 가짜 이벤트로만 돌며 실제 브로커와 WT 좌표에는 아직 이어져 있지 않습니다. 그 밖에 계획·조사 문서(`docs/`), 로드맵 1–2단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)가 있습니다. 빌드와 테스트 체계는 `broker/`와 `engine/`에 있고(명령은 각 디렉터리의 `README.md`), 린트 설정과 CI는 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
+**제품 코드는 2단계의 Cat-Broker(`broker/`, Rust 크레이트), 3단계 Canvas 엔진(`engine/`, 상태 → 상황 매핑, 소품, 방 배치와 플레이그라운드), 4단계 WT 오버레이의 1번 조각(`overlay/`, Tauri 2 크레이트 `nyang-overlay`: 연결 뼈대)까지 있습니다.** 오버레이는 실제 분할 창과 `claude --settings <오버레이가 쓴 파일>`로 띄운 세션을 고양이로 잇습니다. 창 복구·전체화면 양보·저하 규칙·hook 설치·종료 UI는 아직 없습니다(`overlay/README.md`). 그 밖에 계획·조사 문서(`docs/`), 로드맵 1–2단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)가 있습니다. 빌드와 테스트 체계는 `broker/`, `engine/`, `overlay/`에 있고(명령은 각 디렉터리의 `README.md`. `overlay/`는 `engine`의 `npm run build`가 먼저입니다), 린트 설정과 CI는 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
 
 ## 어느 문서가 기준인가
 
@@ -15,13 +15,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/03`: 01과 02를 대조한 반영안 16곳, 반영 후 상태 감지 규칙(5.1 표), 수정 로드맵(6장), 실험 체크리스트(7장), 결정이 필요한 사항(8장). **구현 방향은 03을 기준으로 합니다.** 계획서 v2 원본 자체는 아직 고쳐지지 않았습니다.
 - `docs/04`: 고양이 디자인 조사와 결정 기록(10장).
 - 실험 판정의 최신값은 각 `experiments/NN-*/README.md`의 "판정" 줄에 있습니다. 03의 7.3 체크리스트에는 그 요약을 적어 두었습니다. `NN`은 03 7.1의 항목 번호와 같습니다.
-- 03 8장과 04 10.2의 "결정 필요" 항목(클릭 ♥, 실행기 사용 흐름, 오버레이 스택, 칸 크기 등)은 사용자가 정할 일입니다. 임의로 결론 내리지 않습니다.
+- 03 8장과 04 10.2의 "결정 필요" 항목(클릭 ♥, 실행기 사용 흐름, 칸 크기 등)은 사용자가 정할 일입니다. 임의로 결론 내리지 않습니다. 오버레이 스택(8.3)은 2026-12-04에 Tauri 2·표시 전용으로 정했고, 클릭 ♥(8.1)는 '제거'와 '마우스 올려 두기' 중에서 5단계에 고릅니다.
 
-1단계 실험 현황(2026-12-03): 1 UIA 트리 덤프 합격, 2 DPI 합격, 3 `Name` 고정 합격, 4 `terminalSequence` handshake 합격(따라서 매핑 기본 방식은 handshake, 실행기 방식은 폴백), 5 기하 추적 부분 합격(zoom 미확인), 6 비용 조건부 합격(요소 재사용 방식). 2단계 실험 현황(2026-12-03): 7 Hook 지연 합격(http hook p95 64ms), 8 중단 복구 합격(15회 중 15회).
+1단계 실험 현황(2026-12-03): 1 UIA 트리 덤프 합격, 2 DPI 합격, 3 `Name` 고정 합격, 4 `terminalSequence` handshake 합격(따라서 매핑 기본 방식은 handshake, 실행기 방식은 폴백), 5 기하 추적 부분 합격(zoom 미확인), 6 비용 조건부 합격(요소 재사용 방식). 2단계 실험 현황(2026-12-03): 7 Hook 지연 합격(http hook p95 64ms), 8 중단 복구 합격(15회 중 15회). 4단계 현황(2026-12-04): 1번 조각(연결 뼈대)을 실제 창에서 확인했고(`overlay/README.md`의 "검증"), 분할 창 4개 유휴 10분에 오버레이 CPU는 코어 1개 기준 1.00%, WT 메모리 증가는 없었습니다.
 
-## 목표 아키텍처 (03 2장, Cat-Broker까지 구현)
+## 목표 아키텍처 (03 2장, 오버레이 연결 뼈대까지 구현)
 
-구현된 Cat-Broker가 03 문서와 다르게 둔 곳(`SessionStart` hook은 Node가 아니라 브로커 실행 파일의 하위 명령, Esc 중단은 `Interrupt` hook 등)은 `broker/README.md`의 "문서와 다르게 둔 곳"에 있습니다.
+구현된 Cat-Broker가 03 문서와 다르게 둔 곳(`SessionStart` hook은 Node가 아니라 브로커 실행 파일의 하위 명령, Esc 중단은 `Interrupt` hook 등)은 `broker/README.md`의 "문서와 다르게 둔 곳"에 있습니다. 오버레이의 결정(Tauri 2·표시 전용, owner 없이 `SetWindowPos`로 WT 바로 위, UIA 구조 변경 이벤트 미구독, 방 목록은 브로커 ws의 `rooms` 메시지)과 실제 창에서 확인한 결과는 `specs/2026-12-04-wt-overlay-skeleton.md`와 `overlay/README.md`에 있습니다.
 
 실행 파일 1개 안에 Cat-Broker(공유 코어)와 WT 오버레이(WebView2, Tauri 권장)가 들어갑니다. 세 데이터 경로가 세션-창 레지스트리(`session_id → WT_SESSION → (창, 표시 문자열, RuntimeId, 사각형)`)에서 만납니다.
 
@@ -41,6 +41,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - UIA를 읽는 프로세스는 UIA 호출 전에 Per-Monitor-V2 DPI 인식(`SetProcessDpiAwarenessContext(-4)`)을 켜야 합니다. 분할선 근처에서 1px 오차가 날 수 있습니다.
 - WT 창이 전경이 아니면 모든 분할 창이 `HasKeyboardFocus=False`입니다. 창을 활성화하면 마지막 포커스 창이 약 0.4초 먼저 포커스를 받습니다(1회 관찰). 포커스 배정 폴백은 짧게 머문 포커스를 무시해야 합니다.
 - `terminalSequence`는 hook 출력 JSON의 최상위 필드입니다. OSC 0/1/2/9/99/777과 BEL만 허용되고, 대화형 세션에서만 동작하며, `async` hook에서는 동작하지 않습니다.
+- `SessionStart` hook이 Claude Code의 시작 화면보다 먼저 끝나면 `terminalSequence`가 터미널에 써지지 않습니다(Claude Code 2.1.336, Rust hook 4회 중 4회). 그래서 hook은 콘솔 제목이 바뀔 때까지 출력을 미룹니다(`broker/src/hook.rs`, 기록은 `overlay/README.md`). hook을 빠르게 고칠 때 이 대기를 없애지 않습니다.
 
 ## 실험 스크립트
 

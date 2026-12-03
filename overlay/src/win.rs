@@ -1,0 +1,207 @@
+//! 추적 스레드가 쓰는 Win32 호출과 WinEvent 훅. 창 핸들은 `isize`로 주고받는다.
+use std::cell::RefCell;
+use std::ffi::c_void;
+use std::sync::mpsc::{self, Sender};
+
+use cat_broker::state::Rect;
+use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
+use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
+use windows::Win32::System::Threading::GetCurrentThreadId;
+use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
+use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
+use windows::Win32::UI::WindowsAndMessaging::{
+    EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
+    EVENT_SYSTEM_MINIMIZESTART, EnumWindows, GW_HWNDPREV, GWL_EXSTYLE, GetClassNameW, GetMessageW, GetWindow, GetWindowLongPtrW,
+    GetWindowRect, GetWindowThreadProcessId, HWND_TOP, IsIconic, IsWindowVisible, MSG, OBJID_CARET, OBJID_CURSOR, OBJID_WINDOW,
+    PM_NOREMOVE, PeekMessageW, PostThreadMessageW, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
+    SetWindowLongPtrW, SetWindowPos, WINEVENT_OUTOFCONTEXT, WM_APP, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
+    WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
+};
+use windows::core::BOOL;
+
+use crate::geometry::Place;
+
+// WT 최상위 창의 창 클래스 (experiments/05-geometry/track.ps1에서 쓴 값).
+const WT_CLASS: &str = "CASCADIA_HOSTING_WINDOW_CLASS";
+
+fn hwnd(value: isize) -> HWND {
+    HWND(value as *mut c_void)
+}
+
+fn rect(r: RECT) -> Rect {
+    Rect { x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top }
+}
+
+// [이유] UIA를 읽는 프로세스는 UIA 호출 전에 Per-Monitor-V2 DPI 인식을 켜야 사각형이 물리 px로 맞는다(experiments/02-dpi).
+//        tao도 같은 값을 설정하므로 먼저 불러도 충돌하지 않는다.
+pub fn dpi_aware() {
+    unsafe {
+        let _ = SetProcessDpiAwarenessContext(DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2);
+    }
+}
+
+/// 보이는 WT 최상위 창.
+pub fn wt_windows() -> Vec<isize> {
+    unsafe extern "system" fn each(window: HWND, found: LPARAM) -> BOOL {
+        let found = unsafe { &mut *(found.0 as *mut Vec<isize>) };
+        let mut class = [0u16; 64];
+        let len = unsafe { GetClassNameW(window, &mut class) } as usize;
+        if String::from_utf16_lossy(&class[..len]) == WT_CLASS && unsafe { IsWindowVisible(window) }.as_bool() {
+            found.push(window.0 as isize);
+        }
+        true.into()
+    }
+    let mut found: Vec<isize> = Vec::new();
+    unsafe {
+        let _ = EnumWindows(Some(each), LPARAM(&mut found as *mut Vec<isize> as isize));
+    }
+    found
+}
+
+pub fn process_of(window: isize) -> u32 {
+    let mut pid = 0;
+    unsafe { GetWindowThreadProcessId(hwnd(window), Some(&mut pid)) };
+    pid
+}
+
+/// 그릴 곳이 없는 상태인지: 최소화됐거나 다른 가상 데스크톱에 있다(DWM cloak).
+pub fn hidden(window: isize) -> bool {
+    let mut cloaked = 0u32;
+    unsafe {
+        let _ = DwmGetWindowAttribute(hwnd(window), DWMWA_CLOAKED, &mut cloaked as *mut u32 as *mut c_void, size_of::<u32>() as u32);
+        IsIconic(hwnd(window)).as_bool() || cloaked != 0
+    }
+}
+
+/// 화면에 보이는 창 경계(물리 px). 그림자와 보이지 않는 크기 조절 테두리를 뺀 값이다(03 문서 4.6).
+pub fn frame_bounds(window: isize) -> Option<Rect> {
+    let mut r = RECT::default();
+    unsafe { DwmGetWindowAttribute(hwnd(window), DWMWA_EXTENDED_FRAME_BOUNDS, &mut r as *mut RECT as *mut c_void, size_of::<RECT>() as u32) }.ok()?;
+    Some(rect(r))
+}
+
+pub fn window_rect(window: isize) -> Option<Rect> {
+    let mut r = RECT::default();
+    unsafe { GetWindowRect(hwnd(window), &mut r) }.ok()?;
+    Some(rect(r))
+}
+
+/// z-order에서 바로 위에 있는 창.
+pub fn above(window: isize) -> Option<isize> {
+    unsafe { GetWindow(hwnd(window), GW_HWNDPREV) }.ok().map(|w| w.0 as isize)
+}
+
+pub fn topmost(window: isize) -> bool {
+    let style = unsafe { GetWindowLongPtrW(hwnd(window), GWL_EXSTYLE) };
+    style & WS_EX_TOPMOST.0 as isize != 0
+}
+
+// [의도] 오버레이 창의 확장 스타일을 03 문서 4.12의 고정값으로 맞춘다: 클릭 투과(LAYERED·TRANSPARENT), 포커스를 받지 않음(NOACTIVATE),
+//        작업 표시줄·Alt+Tab에 나오지 않음(TOOLWINDOW 있음, APPWINDOW 없음).
+// [이유] tao는 창 플래그가 바뀔 때마다 확장 스타일을 다시 계산해 덮어써서 TOOLWINDOW를 지우고, owner 없는 창에는 APPWINDOW를 넣는다
+//        (experiments/tauri-transparent/README.md). 클릭 투과가 빠지면 아래의 WT를 누를 수 없게 되므로 주기마다 확인한다.
+pub fn pin_style(overlay: isize) {
+    let need = (WS_EX_LAYERED | WS_EX_TRANSPARENT | WS_EX_NOACTIVATE | WS_EX_TOOLWINDOW).0 as isize;
+    unsafe {
+        let now = GetWindowLongPtrW(hwnd(overlay), GWL_EXSTYLE);
+        let want = (now | need) & !(WS_EX_APPWINDOW.0 as isize);
+        if want != now {
+            SetWindowLongPtrW(hwnd(overlay), GWL_EXSTYLE, want);
+        }
+    }
+}
+
+/// 오버레이 창의 z-order와(`place`) 위치·크기를(`bounds`, 물리 px) 한 번에 맞춘다. 포커스는 건드리지 않는다.
+pub fn set_pos(overlay: isize, place: Place, bounds: Option<Rect>) {
+    // 창은 메인 스레드 것이라, 기다리지 않도록 비동기로 보낸다.
+    let mut flags = SWP_NOACTIVATE | SWP_ASYNCWINDOWPOS;
+    let after = match place {
+        Place::Keep => {
+            flags |= SWP_NOZORDER;
+            None
+        }
+        Place::After(above) => Some(hwnd(above)),
+        Place::Top => Some(HWND_TOP),
+    };
+    if bounds.is_none() {
+        flags |= SWP_NOMOVE | SWP_NOSIZE;
+    }
+    let b = bounds.unwrap_or(Rect { x: 0, y: 0, w: 0, h: 0 });
+    unsafe {
+        let _ = SetWindowPos(hwnd(overlay), after, b.x, b.y, b.w, b.h, flags);
+    }
+}
+
+/// 훅 스레드가 추적 스레드를 깨우는 까닭.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum Wake {
+    /// WT 창이 움직였거나, 앞으로 나왔거나, 최소화됐거나 복원됐다. 오버레이를 곧바로 다시 맞춘다.
+    Moved,
+    /// WT 안에서 무언가 생기거나 사라졌다. 분할 창 목록을 다시 찾을 낌새로만 쓴다.
+    Hint,
+}
+
+thread_local! {
+    static WAKE: RefCell<Option<Sender<Wake>>> = const { RefCell::new(None) };
+}
+
+unsafe extern "system" fn on_event(_hook: HWINEVENTHOOK, event: u32, _window: HWND, object: i32, child: i32, _thread: u32, _time: u32) {
+    let wake = match event {
+        // 캐럿과 마우스 커서는 터미널을 쓰는 내내 나타났다 사라지므로 낌새로 치지 않는다.
+        EVENT_OBJECT_CREATE..=EVENT_OBJECT_HIDE if object == OBJID_CARET.0 || object == OBJID_CURSOR.0 => return,
+        EVENT_OBJECT_CREATE..=EVENT_OBJECT_HIDE => Wake::Hint,
+        // 창 자체가 아닌 것(캐럿, 창 안의 요소)의 위치 변화는 버린다.
+        EVENT_OBJECT_LOCATIONCHANGE if object != OBJID_WINDOW.0 || child != 0 => return,
+        _ => Wake::Moved,
+    };
+    WAKE.with(|tx| {
+        if let Some(tx) = tx.borrow().as_ref() {
+            let _ = tx.send(wake);
+        }
+    });
+}
+
+// 받을 이벤트 범위. 사이에 낀 다른 이벤트까지 받지 않도록 좁게 나눠 건다.
+const EVENT_RANGES: [(u32, u32); 4] = [
+    (EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_FOREGROUND),
+    (EVENT_SYSTEM_MINIMIZESTART, EVENT_SYSTEM_MINIMIZEEND),
+    (EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE),
+    (EVENT_OBJECT_LOCATIONCHANGE, EVENT_OBJECT_LOCATIONCHANGE),
+];
+
+/// WinEvent 훅을 거는 스레드. 훅 콜백은 훅을 건 스레드의 메시지 루프에서 불리므로 전용 스레드를 둔다.
+pub struct Hooks {
+    thread: u32,
+}
+
+impl Hooks {
+    pub fn start(wake: Sender<Wake>) -> Hooks {
+        let (ready, started) = mpsc::channel();
+        std::thread::spawn(move || {
+            WAKE.with(|tx| *tx.borrow_mut() = Some(wake));
+            let mut msg = MSG::default();
+            unsafe {
+                // 스레드 메시지를 받을 큐를 먼저 만든 뒤에 스레드 ID를 알린다.
+                let _ = PeekMessageW(&mut msg, None, WM_APP, WM_APP, PM_NOREMOVE);
+                ready.send(GetCurrentThreadId()).ok();
+                while GetMessageW(&mut msg, None, 0, 0).0 > 0 {
+                    if msg.hwnd.0.is_null() && msg.message == WM_APP {
+                        let pid = msg.wParam.0 as u32;
+                        // [이유] OUTOFCONTEXT는 대상 프로세스에 코드를 넣지 않는다. INCONTEXT는 WT에 DLL을 주입하므로 쓰지 않는다.
+                        for (min, max) in EVENT_RANGES {
+                            SetWinEventHook(min, max, None, Some(on_event), pid, 0, WINEVENT_OUTOFCONTEXT);
+                        }
+                    }
+                }
+            }
+        });
+        Hooks { thread: started.recv().expect("hook thread") }
+    }
+
+    /// 이 프로세스(WT)의 이벤트를 받기 시작한다. 프로세스마다 한 번만 부른다.
+    pub fn watch(&self, pid: u32) {
+        unsafe {
+            let _ = PostThreadMessageW(self.thread, WM_APP, WPARAM(pid as usize), LPARAM(0));
+        }
+    }
+}

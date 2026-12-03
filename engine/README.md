@@ -1,6 +1,6 @@
 # Canvas 엔진 (3단계)
 
-냥터미널의 고양이를 브라우저 Canvas에 그리는 엔진과, 그것을 눈으로 확인하는 플레이그라운드입니다. 엔진은 방(분할 창) 목록과 브로커 메시지를 받아 방마다 상황을 고르고, 그 상황의 고양이와 소품을 그립니다. 실제 브로커 접속과 WT 좌표 연결(4단계), 커서 근접과 ♥(5단계), 단발 오류 표시는 아직 없습니다. 결정과 남은 것은 스펙 두 개([재생기와 플레이그라운드](../specs/2026-12-03-canvas-engine-playground.md), [상황·방·프레임 예산·임시 품종](../specs/2026-12-03-canvas-engine-situations-rooms.md))에 있습니다.
+냥터미널의 고양이를 브라우저 Canvas에 그리는 엔진과, 그것을 눈으로 확인하는 플레이그라운드, 그리고 WT 오버레이가 띄우는 웹뷰 페이지입니다. 엔진은 방(분할 창) 목록과 브로커 메시지를 받아 방마다 상황을 고르고, 그 상황의 고양이와 소품을 그립니다. 실제 브로커와 WT 좌표에는 오버레이 페이지(`overlay.html`)가 잇습니다([overlay](../overlay/README.md), 4단계). 커서 근접과 ♥(5단계), 단발 오류 표시는 아직 없습니다. 결정과 남은 것은 스펙 세 개([재생기와 플레이그라운드](../specs/2026-12-03-canvas-engine-playground.md), [상황·방·프레임 예산·임시 품종](../specs/2026-12-03-canvas-engine-situations-rooms.md), [WT 오버레이 연결 뼈대](../specs/2026-12-04-wt-overlay-skeleton.md))에 있습니다.
 
 ## 실행과 테스트
 
@@ -10,6 +10,7 @@ npm install
 npm run dev        # 플레이그라운드. 주소는 터미널에 나옵니다(기본 http://localhost:5173)
 npm test           # Vitest
 npm run typecheck  # tsc --noEmit
+npm run build      # 오버레이 실행 파일에 내장할 웹뷰 페이지(dist/overlay.html)
 ```
 
 아틀라스 점검은 `python ../sprites/actions/check_atlas_cells_manifest_and_regen.py`와 `python ../sprites/actions/check_atlas_grids_palettes_anchors.py`입니다.
@@ -29,7 +30,8 @@ npm run typecheck  # tsc --noEmit
 | `src/timing.ts` | 동작별 프레임당 재생 시간과 공유 타이머 빈도. 조정할 시작값입니다 |
 | `src/tuning.ts` | 문서에 수치가 없어 놓은 시작값(이웃 간격, 우다다 속도, 점프 높이, 한 번만 재생하는 연출의 길이) |
 | `index.html`, `playground/` | 플레이그라운드. 불러오기, 타이머, 조작부를 맡습니다. `playground/timeline.ts`는 가짜 방과 가짜 브로커 메시지를 시간 순서로 적은 것입니다 |
-| `tests/` | 두 스펙의 완료 조건. 파일마다 첫머리에 지키는 조건을 적었습니다 |
+| `overlay.html`, `overlay/` | WT 오버레이의 웹뷰 페이지. 주소의 `port`·`token`·`window`로 브로커 ws에 붙어 자기 WT 창의 방 목록(`rooms`)과 세션 상태를 받고, 투명 캔버스에 그립니다. 끊기면 1초마다 다시 붙습니다. `overlay/route.ts`는 메시지 전달·지우고 그리기·배율(`round(2 × devicePixelRatio)`)의 순수 로직입니다 |
+| `tests/` | 세 스펙의 완료 조건. 파일마다 첫머리에 지키는 조건을 적었습니다 |
 
 ## 상황
 

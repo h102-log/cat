@@ -1,0 +1,59 @@
+// 오버레이 호스트의 순수 로직. ws 메시지를 World에 넘기고, 그릴 목록을 투명 캔버스에 그린다.
+// 타이머·WebSocket·DOM은 main.ts가 맡는다.
+import type { SceneAtlas } from "../src/atlas";
+import { drawSprites, type SheetImages } from "../src/draw";
+import type { SessionView } from "../src/situation";
+import type { BrokerMessage, Room, Sprite, World } from "../src/world";
+
+/** WT 창 하나에서 지금 보이는 방 전체. rect는 그 창 왼쪽 위 기준 물리 px다 (`broker/README.md`). */
+export interface RoomsMessage {
+  type: "rooms";
+  /** WT 최상위 창 핸들 */
+  window: number;
+  rooms: Room[];
+}
+
+/** 오버레이가 받는 ws 메시지. 엔진이 아는 메시지에 방 목록이 더해진다. */
+export type HostMessage =
+  | { type: "snapshot"; sessions: SessionView[]; rooms: RoomsMessage[] }
+  | RoomsMessage
+  | Exclude<BrokerMessage, { type: "snapshot" }>;
+
+/** ws 메시지 하나를 반영한다. window는 이 오버레이 창이 덮는 WT 창이다. 다른 창의 방은 버린다. */
+export function route(world: World, msg: HostMessage, window: number, t: number): void {
+  if (msg.type === "rooms") {
+    if (msg.window === window) world.setRooms(msg.rooms, t);
+    return;
+  }
+  world.apply(msg);
+  if (msg.type === "snapshot") {
+    world.setRooms(msg.rooms.find((r) => r.window === window)?.rooms ?? [], t);
+  }
+}
+
+/** 캔버스를 투명으로 지우고 그린다. 아래의 터미널이 비쳐야 하므로 배경은 칠하지 않는다. */
+export function redraw(
+  ctx: CanvasRenderingContext2D,
+  images: SheetImages,
+  atlas: SceneAtlas,
+  sprites: Sprite[],
+  scale: number,
+  width: number,
+  height: number,
+): void {
+  ctx.clearRect(0, 0, width, height);
+  drawSprites(ctx, images, atlas, sprites, scale);
+}
+
+/** 오버레이가 창을 만들 때 주소에 붙여 준 값 (`overlay.html?port=…&token=…&window=…`). */
+export function params(search: string): { port: number; token: string; window: number } {
+  const query = new URLSearchParams(search);
+  return { port: Number(query.get("port")), token: query.get("token") ?? "", window: Number(query.get("window")) };
+}
+
+// [의도] 도트 하나를 몇 장치 픽셀로 그릴지 화면 배율에서 정한다
+// [이유] 계획서 v2(01 문서)의 "정수 배율(2×, 3×)"을 100%에서 2배로 읽은 시작값이다(specs/2026-12-04-wt-overlay-skeleton.md D9).
+//        04 문서 10.2 결정 5(125%·200%에서의 배율)는 정해지지 않았다
+export function scaleFor(devicePixelRatio: number): number {
+  return Math.max(1, Math.round(2 * devicePixelRatio));
+}

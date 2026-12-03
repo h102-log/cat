@@ -1,0 +1,187 @@
+//! 추적 스레드. WT 창마다 오버레이 창을 하나 두어 WT 바로 위에 맞추고,
+//! 주기마다 분할 창의 사각형과 제목을 읽어 내장 브로커에 넘긴다.
+use std::collections::{BTreeMap, HashSet};
+use std::sync::Arc;
+use std::sync::mpsc;
+use std::time::{Duration, Instant};
+
+use cat_broker::server::App;
+use cat_broker::state::{Pane, Rect};
+use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
+
+use crate::geometry::{self, Place};
+use crate::track::{self, Seen};
+use crate::uia::{PaneElement, Uia};
+use crate::win::{self, Hooks, Wake};
+
+// [이유] 분할선 이동에는 Win32·UIA 이벤트가 오지 않아 사각형을 폴링해야 하고, 250ms면 실험 5의 기준을 충족했다
+//        (experiments/05-geometry). handshake 표식 폴링의 2–4Hz(03 문서 4.1)와도 맞는다.
+const POLL: Duration = Duration::from_millis(250);
+// WinEvent는 한꺼번에 쏟아지므로(실험 5) 이만큼 조용해진 뒤에 한 번만 다시 찾는다. 문서에 근거가 없는 시작값이다.
+const HINT_QUIET: Duration = Duration::from_millis(100);
+
+struct Tracked {
+    /// 오버레이 창 핸들.
+    overlay: isize,
+    /// 보관한 분할 창 요소와, 마지막으로 읽은 창 기준 사각형.
+    panes: Vec<(PaneElement, Option<Rect>)>,
+    found_at: Instant,
+}
+
+pub fn spawn(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
+    std::thread::spawn(move || run(handle, app, port, token));
+}
+
+fn label(wt: isize) -> String {
+    format!("wt-{wt}")
+}
+
+fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
+    let uia = match Uia::new() {
+        Ok(uia) => uia,
+        Err(error) => {
+            eprintln!("UI Automation을 쓸 수 없어 추적을 시작하지 못했습니다: {error}");
+            return;
+        }
+    };
+    let (wake, woken) = mpsc::channel();
+    let hooks = Hooks::start(wake);
+    // 개발용: 이 WT 창에만 붙는다. 검증할 때 작업 중인 다른 WT 창을 건드리지 않으려는 것이다.
+    let only: Option<isize> = std::env::var("NYANG_ONLY_HWND").ok().and_then(|v| v.parse().ok());
+
+    let mut windows: BTreeMap<isize, Tracked> = BTreeMap::new();
+    let mut watched: HashSet<u32> = HashSet::new();
+    let mut hint_at: Option<Instant> = None;
+    let mut polled_at: Option<Instant> = None;
+    loop {
+        let wait = polled_at.map_or(Duration::ZERO, |at| POLL.saturating_sub(at.elapsed()));
+        let first = woken.recv_timeout(wait).ok();
+        if first.into_iter().chain(woken.try_iter()).any(|w| w == Wake::Hint) {
+            hint_at = Some(Instant::now());
+        }
+
+        let poll = polled_at.is_none_or(|at| at.elapsed() >= POLL);
+        let mut hint = false;
+        if poll {
+            polled_at = Some(Instant::now());
+            hint = hint_at.is_some_and(|at| at.elapsed() >= HINT_QUIET);
+            if hint {
+                hint_at = None;
+            }
+            let present: Vec<isize> = win::wt_windows().into_iter().filter(|wt| only.is_none_or(|o| o == *wt)).collect();
+            windows.retain(|wt, _| {
+                let stays = present.contains(wt);
+                if !stays {
+                    if let Some(window) = handle.get_webview_window(&label(*wt)) {
+                        let _ = window.destroy();
+                    }
+                    app.update_window(*wt as u64, Vec::new(), &[]);
+                }
+                stays
+            });
+            for wt in present {
+                if !windows.contains_key(&wt) {
+                    if let Some(overlay) = attach(&handle, wt, port, &token) {
+                        windows.insert(wt, Tracked { overlay, panes: Vec::new(), found_at: Instant::now() });
+                        eprintln!("WT 창 {wt}에 오버레이 창 {overlay}를 붙였습니다");
+                    }
+                }
+                let pid = win::process_of(wt);
+                if watched.insert(pid) {
+                    hooks.watch(pid);
+                }
+            }
+        }
+
+        for (wt, tracked) in windows.iter_mut() {
+            // 최소화됐거나 다른 가상 데스크톱에 있으면 그리지 않는다. 창은 숨기지 않고 방만 비운다(투명하고 클릭이 통과해 보이지 않는다).
+            let bounds = if win::hidden(*wt) { None } else { win::frame_bounds(*wt) };
+            if let Some(bounds) = bounds {
+                follow(*wt, tracked.overlay, bounds);
+            }
+            if poll {
+                let (rooms, tags) = match bounds {
+                    Some(bounds) => read(&uia, *wt, tracked, bounds, hint),
+                    None => (Vec::new(), Vec::new()),
+                };
+                app.update_window(*wt as u64, rooms, &tags);
+            }
+        }
+    }
+}
+
+// [의도] WT 창 하나를 덮는 투명 웹뷰 창을 만든다. 창 설정 순서는 experiments/tauri-transparent/app/src/main.rs와 같다.
+// [이유] 전역 topmost(`always_on_top`)와 owner는 쓰지 않는다(스펙 D6). 만든 뒤에는 tao의 show/hide/set_*를 부르지 않고
+//        위치·크기·z-order를 `SetWindowPos`로만 맞춘다. tao가 창 플래그를 다시 계산하면 확장 스타일이 덮어써지기 때문이다.
+fn attach(handle: &AppHandle, wt: isize, port: u16, token: &str) -> Option<isize> {
+    // 웹뷰 호스트는 Tauri IPC 없이 이 주소의 값만으로 브로커에 붙는다(스펙 D5).
+    let url = format!("overlay.html?port={port}&token={token}&window={wt}");
+    let window = WebviewWindowBuilder::new(handle, label(wt), WebviewUrl::App(url.into()))
+        .title("nyang-overlay")
+        .transparent(true)
+        .decorations(false)
+        .shadow(false)
+        .resizable(false)
+        .skip_taskbar(true)
+        .focused(false)
+        .focusable(false)
+        .build()
+        .ok()?;
+    window.set_ignore_cursor_events(true).ok()?;
+    let overlay = window.hwnd().ok()?.0 as isize;
+    win::pin_style(overlay);
+    Some(overlay)
+}
+
+/// 오버레이 창을 WT 창 경계에 맞추고 WT 바로 위에 둔다.
+fn follow(wt: isize, overlay: isize, bounds: Rect) {
+    win::pin_style(overlay);
+    let above = win::above(wt);
+    let place = geometry::place(overlay, above, above.is_some_and(win::topmost), win::topmost(wt));
+    let moved = win::window_rect(overlay) != Some(bounds);
+    if place != Place::Keep || moved {
+        win::set_pos(overlay, place, moved.then_some(bounds));
+    }
+}
+
+/// 분할 창을 읽어 방 목록과 표식 목록(표식, RuntimeId)을 낸다. 사각형은 WT 창 기준이다.
+fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool) -> (Vec<Pane>, Vec<(String, String)>) {
+    // 숨은 탭이나 닫히는 중인 분할 창은 읽기가 실패하거나 창 밖의 사각형을 낸다. 둘 다 사라진 것으로 본다.
+    let place = |element: &PaneElement| element.rect().filter(|r| geometry::overlaps(bounds, *r)).map(|r| geometry::relative(bounds, r));
+    let mut seen = Vec::with_capacity(tracked.panes.len());
+    for (element, last) in tracked.panes.iter_mut() {
+        let now = place(element);
+        seen.push(match (&*last, &now) {
+            (_, None) => Seen::Gone,
+            (Some(before), Some(after)) if before == after => Seen::Same,
+            _ => Seen::Moved,
+        });
+        *last = now;
+    }
+    if track::needs_refind(hint, &seen, tracked.found_at.elapsed().as_millis() as u64) {
+        // 사각형을 읽지 못한 요소는 보관하지 않는다. 보관하면 다음 주기에 또 사라진 것으로 보여 계속 다시 찾게 된다.
+        tracked.panes = uia
+            .find_panes(wt)
+            .into_iter()
+            .filter_map(|element| {
+                let rect = place(&element)?;
+                Some((element, Some(rect)))
+            })
+            .collect();
+        tracked.found_at = Instant::now();
+        eprintln!("WT 창 {wt}의 분할 창을 다시 찾았습니다: {}개", tracked.panes.len());
+    }
+
+    let mut rooms = Vec::new();
+    let mut tags = Vec::new();
+    for (element, rect) in &tracked.panes {
+        let Some(rect) = rect else { continue };
+        rooms.push(Pane { runtime_id: element.runtime_id.clone(), rect: *rect });
+        // handshake: SessionStart hook이 제목에 쓴 표식. 대화가 시작되면 Claude Code가 제목을 덮어쓰므로 보이는 동안 잡는다.
+        let title = element.help_text();
+        if title.starts_with("nyang:") {
+            tags.push((title, element.runtime_id.clone()));
+        }
+    }
+    (rooms, tags)
+}
