@@ -2,8 +2,8 @@
 
 냥터미널의 공유 코어입니다. Claude Code hook을 받아 세션별 상태(대기, 생각 중, 도구 실행, 권한 대기, 소음)를 판별하고, 로그와 WebSocket으로 내보냅니다. [03 문서 6.2](../docs/03-nyang-terminal-plan-v2-revisions.md#62-2단계-cat-broker--hook)의 2단계 범위를 구현했습니다.
 
-- 들어 있는 것: 상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프, 세션-창 레지스트리, hook 수신과 hook 설정 생성, `SessionStart` command hook.
-- 아직 없는 것: 오버레이, UIA 추적(4단계). Canvas 엔진(3단계, [engine](../engine/README.md))은 아직 브로커에 접속하지 않습니다. 그래서 분할 창 짝짓기(`bind_pane`)와 이웃 지정(`set_neighbors`)은 함수만 있고 부르는 쪽이 없습니다. 실제 세션의 출력에서 `pane`은 `null`, 받은 소음(`heard`)은 0입니다.
+- 들어 있는 것: 상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프, 세션-창 레지스트리, 방 목록과 이웃 계산, hook 수신과 hook 설정 생성, `SessionStart` command hook.
+- UIA 추적은 여기에 없습니다. 오버레이([overlay](../overlay/README.md), 4단계)가 이 크레이트를 같은 프로세스에 넣어 쓰고, 읽은 분할 창을 `App::update_window`로 넘깁니다. `cat-broker run`으로 혼자 띄우면 방 목록을 넣는 쪽이 없어, 실제 세션의 출력에서 `pane`은 `null`, 받은 소음(`heard`)은 0입니다.
 - Windows 전용입니다(`windows-sys`).
 
 ## 빌드와 실행
@@ -30,9 +30,9 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 
 | 파일 | 역할 |
 | --- | --- |
-| `src/state.rs` | 상태 머신과 세션-창 레지스트리. 입출력이 없고 시각을 인자로 받습니다 |
+| `src/state.rs` | 상태 머신, 세션-창 레지스트리, 방 목록과 이웃. 입출력이 없고 시각을 인자로 받습니다 |
 | `src/reconcile.rs` | 보정 루프의 입출력. 프로세스 핸들로 생존을 확인하고 Claude Code 상태 파일을 읽습니다 |
-| `src/server.rs` | `POST /hook`, `GET /ws`, 1초 주기 구동, 로그, hook 설정 생성 |
+| `src/server.rs` | `POST /hook`, `GET /ws`, 1초 주기 구동, 로그, hook 설정 생성. 같은 프로세스에 넣어 쓰는 쪽은 `bind`로 포트·토큰·`App`을 받은 뒤 `Bound::serve`를 돌립니다 |
 | `src/hook.rs` | `SessionStart` command hook. `WT_SESSION`, Claude Code PID, WT 창 핸들, 상태 파일 경로를 붙여 브로커로 보냅니다 |
 | `src/main.rs` | 명령줄 |
 | `tests/` | 규칙별 테스트와 실제 세션 녹화(`fixtures/`)의 재생 테스트 |
@@ -78,7 +78,19 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 ```
 
 - `state`는 세션의 모습이 바뀔 때만 적습니다. `phase`는 `idle`, `thinking`, `working`, `permission_wait`, `permission_late` 중 하나입니다. 세션이 없어지면 `{"type":"removed","session_id":…}`입니다.
-- `GET /ws?token=<token>`으로 붙으면 먼저 `{"type":"snapshot","sessions":[…]}`를 받고, 그 뒤로 위 `state`와 같은 객체를 변화마다 받습니다. 밀린 구독자는 끊기며, 다시 붙으면 스냅숏부터 받습니다.
+- `GET /ws?token=<token>`으로 붙으면 먼저 `{"type":"snapshot","sessions":[…],"rooms":[…]}`를 받고, 그 뒤로 위 `state`와 같은 객체를 변화마다 받습니다. 밀린 구독자는 끊기며, 다시 붙으면 스냅숏부터 받습니다.
+
+### 방 목록 (오버레이가 넣을 때만)
+
+```json
+{"type":"rooms","window":3408686,"rooms":[{"runtime_id":"42.263796.4.52","rect":{"x":0,"y":46,"w":597,"h":380}}]}
+```
+
+- `App::update_window(window, rooms, tags)`가 WT 창 하나에서 지금 보이는 분할 창 전체를 받습니다. 목록이 바뀌었을 때만 위 메시지를 내보내고(`broker.jsonl`에도 `state`로 적힙니다), 스냅숏의 `rooms`에는 창마다 같은 모양의 객체가 하나씩 들어갑니다. 방이 없어진 창은 빈 목록을 한 번 알리고 스냅숏에서 빠집니다.
+- `window`는 WT 최상위 창 핸들이고, `rect`는 그 창의 왼쪽 위(화면에 보이는 경계) 기준 물리 px입니다. 세션의 `pane.rect`도 같은 좌표입니다.
+- **짝짓기:** `tags`는 `HelpText`가 표식(`nyang:<8자>`)인 방의 (표식, `runtime_id`)입니다. 표식이 아는 세션의 것이면 그 세션의 `pane`이 그 방이 됩니다. 방 하나에는 세션 하나라, 같은 방에 있던 이전 세션은 방을 잃습니다. 모르는 표식과 모르는 방은 무시합니다.
+- **이웃:** 같은 창에서 지금 보이는 방끼리, 한 축에서는 변이 겹치고 다른 축에서는 8px 이하로 떨어져 있으면 이웃입니다. 엔진의 옆방 판정(`engine/src/rooms.ts`, `engine/src/tuning.ts`의 `neighborGapPx`)과 같은 규칙·같은 시작값이고, 값은 정해진 것이 아닙니다.
+- **탭 전환:** 목록에서 사라진 방의 세션은 `pane`과 마지막으로 본 이웃을 그대로 둡니다.
 
 ## 문서와 다르게 둔 곳
 
@@ -102,7 +114,6 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 만들지 않고 뒤 단계로 넘긴 것:
 
 - 랜덤 팔레트 배정(01 문서 4.2): 3단계.
-- 분할 창 사각형에서 이웃을 계산하는 일: UIA 추적이 생기는 4단계.
 - hook을 `~/.claude/settings.json`에 병합하는 설치 흐름(03 문서 4.16): 5단계. 지금은 실행할 때마다 포트와 토큰이 바뀌므로, 설치형으로 가려면 둘을 정해 두는 방법이 필요합니다(추론).
 
 ## 2단계에서 로그로 확인한 것
@@ -118,7 +129,7 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 
 ## 검증
 
-- **테스트 49개 통과**(2026-12-03). `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생). 파일마다 지키는 요구를 머리 주석에 적었습니다.
+- **테스트 61개 통과**(2026-12-04). `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생). 파일마다 지키는 요구를 머리 주석에 적었습니다.
 - **실제 세션 2개(2단계 완료 기준):** 분할 창 2개에 세션을 동시에 띄워 로그를 확인했습니다([`two-sessions.broker.jsonl`](../experiments/07-hook-latency/two-sessions.broker.jsonl)). 한 세션은 `idle → thinking → working → thinking → idle → removed`, 권한 프롬프트가 뜬 다른 세션은 `idle → thinking → working → permission_wait → working → thinking → idle → removed`로 찍혔습니다. ws 구독자가 받은 메시지 28건도 로그의 상태 변화와 순서까지 같았습니다.
 - **Hook 지연(실험 항목 7):** 합격. http hook p95 64ms. [기록](../experiments/07-hook-latency/README.md)
 - **중단 복구(실험 항목 8):** 합격. 15회 중 15회. [기록](../experiments/08-interrupt-recovery/README.md)

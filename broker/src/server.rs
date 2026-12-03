@@ -18,7 +18,7 @@ use serde_json::{Value, json};
 use tokio::sync::broadcast;
 
 use crate::reconcile::Reconciler;
-use crate::state::{Core, HookEvent, Ms, Output};
+use crate::state::{Core, HookEvent, Ms, Output, Pane};
 
 // [의도] 시간만 흘러 바뀌는 상태(권한 지연, 소음 감쇠)와 보정 루프를 한 주기로 돌린다.
 // [이유] 실험 항목 8의 합격 기준이 "5초 안에 대기 또는 수면으로 복귀"(03 문서 7.2, 제안값)이므로 그보다 충분히 짧게 둔다.
@@ -29,6 +29,24 @@ pub struct Options {
     pub log_dir: Option<PathBuf>,
     pub settings: Option<PathBuf>,
     pub raw: bool,
+}
+
+impl Options {
+    /// `[--port N] [--log-dir DIR] [--settings FILE] [--raw]`
+    pub fn parse(args: &[String]) -> Options {
+        let mut opts = Options { port: 0, log_dir: None, settings: None, raw: false };
+        let mut it = args.iter();
+        while let Some(a) = it.next() {
+            match a.as_str() {
+                "--port" => opts.port = it.next().and_then(|v| v.parse().ok()).expect("--port N"),
+                "--log-dir" => opts.log_dir = Some(PathBuf::from(it.next().expect("--log-dir DIR"))),
+                "--settings" => opts.settings = Some(PathBuf::from(it.next().expect("--settings FILE"))),
+                "--raw" => opts.raw = true,
+                other => panic!("unknown option: {other}"),
+            }
+        }
+        opts
+    }
 }
 
 pub struct App {
@@ -58,6 +76,26 @@ impl App {
             let _ = writeln!(log.lock().unwrap(), "{line}");
         }
     }
+
+    /// ws 구독자가 처음 받을 스냅숏과 그 뒤의 변화를 받을 수신기.
+    /// 둘을 같은 잠금 안에서 잡아 그 사이의 변화를 놓치지 않는다. 메시지는 전체 모습이라 중복돼도 된다.
+    pub fn subscribe(&self) -> (String, broadcast::Receiver<String>) {
+        let mut core = self.core.lock().unwrap();
+        let hello = json!({ "type": "snapshot", "sessions": core.snapshot(unix_ms()), "rooms": core.rooms() }).to_string();
+        (hello, self.tx.subscribe())
+    }
+
+    /// 오버레이의 UIA 추적이 읽은 WT 창 하나의 모습을 반영한다.
+    /// `rooms`는 지금 보이는 분할 창 전체(창이 사라졌으면 빈 목록), `tags`는 `HelpText`가 표식인 방의 (표식, RuntimeId)다.
+    pub fn update_window(&self, window: u64, rooms: Vec<Pane>, tags: &[(String, String)]) {
+        let now = unix_ms();
+        let mut core = self.core.lock().unwrap();
+        let mut outputs = core.set_rooms(now, window, rooms);
+        for (tag, runtime_id) in tags {
+            outputs.extend(core.bind_tag(now, tag, runtime_id));
+        }
+        self.publish(&core, now, &outputs);
+    }
 }
 
 fn unix_ms() -> Ms {
@@ -74,7 +112,15 @@ pub fn router(app: Arc<App>) -> Router {
     Router::new().route("/hook", post(hook)).route("/ws", get(ws)).with_state(app)
 }
 
-pub async fn run(opts: Options) {
+/// 수신 주소를 잡은 브로커. 오버레이처럼 같은 프로세스에 넣어 쓰는 쪽이 포트·토큰·`App`을 먼저 받아 가도록 `serve`와 나눴다.
+pub struct Bound {
+    pub port: u16,
+    pub token: String,
+    pub app: Arc<App>,
+    listener: tokio::net::TcpListener,
+}
+
+pub async fn bind(opts: Options) -> Bound {
     let token = new_token();
     let listener = tokio::net::TcpListener::bind(("127.0.0.1", opts.port)).await.expect("bind 127.0.0.1");
     let port = listener.local_addr().expect("local addr").port();
@@ -89,10 +135,20 @@ pub async fn run(opts: Options) {
         let exe = std::env::current_exe().expect("current exe");
         std::fs::write(path, hook_settings(&exe.to_string_lossy(), port, &token).to_string()).expect("write settings");
     }
-    println!("{}", json!({ "port": port, "token": token }));
+    Bound { port, token, app, listener }
+}
 
-    tokio::spawn(tick(app.clone()));
-    axum::serve(listener, router(app)).await.expect("serve");
+impl Bound {
+    pub async fn serve(self) {
+        tokio::spawn(tick(self.app.clone()));
+        axum::serve(self.listener, router(self.app)).await.expect("serve");
+    }
+}
+
+pub async fn run(opts: Options) {
+    let bound = bind(opts).await;
+    println!("{}", json!({ "port": bound.port, "token": bound.token }));
+    bound.serve().await;
 }
 
 async fn tick(app: Arc<App>) {
@@ -143,12 +199,7 @@ async fn ws(State(app): State<Arc<App>>, Query(query): Query<HashMap<String, Str
 }
 
 async fn serve_ws(app: Arc<App>, mut socket: WebSocket) {
-    // 스냅숏과 구독을 같은 잠금 안에서 잡아 그 사이의 변화를 놓치지 않는다. 메시지는 세션의 전체 모습이라 중복돼도 된다.
-    let (snapshot, mut rx) = {
-        let mut core = app.core.lock().unwrap();
-        (core.snapshot(unix_ms()), app.tx.subscribe())
-    };
-    let hello = json!({ "type": "snapshot", "sessions": snapshot }).to_string();
+    let (hello, mut rx) = app.subscribe();
     if socket.send(Message::Text(hello.into())).await.is_err() {
         return;
     }
