@@ -187,7 +187,7 @@ CUP = """
 .#ywwwy#.
 ..#####..
 """.strip("\n").split("\n")
-CUP_AT = (1, 31)  # PUSH 격자 기준 컵의 왼쪽 위 (레퍼런스의 위치)
+CUP_AT = (1, 31)  # PUSH 격자 기준 컵의 왼쪽 위 (레퍼런스의 위치). paw_push 프레임에서는 x에 PUSH_PAD를 더한다
 
 # 아래 여섯 포즈는 레퍼런스에 없어, 옮겨 둔 격자의 머리·몸을 다시 짜 맞춰 새로 그렸다 (README 5장 4단계, 7장 16~18)
 
@@ -423,7 +423,8 @@ BOX_OPEN = """
 """.strip("\n").split("\n")
 
 # 아래는 키포즈를 프레임으로 늘리는 조각이다 (README 5장 5단계).
-# 프레임 사이에 몸이 흔들리지 않게, 키포즈에서 바뀌는 곳만 (x, y, 줄들)로 적어 patch로 덮는다
+# 프레임 사이에 몸이 흔들리지 않게, 키포즈에서 바뀌는 곳만 (x, y, 줄들)로 적어 patch로 덮는다.
+# 몸이 움직이는 프레임은 zoomies_run의 띄움과 paw_push의 숙임뿐이다 (README 7장 19, 20)
 
 # idle_loaf: 꼬리 끝을 1칸, 2칸 세운다
 IDLE_TAIL1 = (9, 31, "k####k #UUUU#")
@@ -432,18 +433,24 @@ IDLE_TAIL2 = (9, 30, "kk###k k#UUU# #UUUU#")
 # loaf_blink: 눈 윗줄을 눈꺼풀 선으로 덮어 반쯤 감는다
 BLINK_HALF = [(19, 14, "hhhh KKKK IWKK"), (30, 14, "hhhh KKKK jWKJ")]
 
-# loaf_gaze: 눈만 왼쪽, 오른쪽으로 1칸 옮긴다
-GAZE_LEFT = (18, 14, """
-    hKKhhhhhhhhhKKhh
-    IWKKhhhhhhhjWKJh
-    IKKKhhhhhhhjKKJh
-    IKKKhhhmmmmhKKJh
+# loaf_gaze: 눈·코·입을 왼쪽, 오른쪽으로 2칸 옮긴다. sit_look 옆 보기와 같은 폭이다 (README 7장 21)
+GAZE_LEFT = (13, 14, """
+    hhhhhKKhhhhhhhhhKKhhhhh
+    SSSSIWKKhhhhhhhjWKJhhhS
+    SSShIKKKhhhhhhhjKKJhhhh
+    hhhhIKKKhhmmmmhhKKJhhhh
+    SSSShhhhhmmNNNmhhhhhhhS
+    #SShhhhhhmmmNmmmmmmhhhh
+    #hhhhhmmmmMMmMMmmmmhhhS
 """)
-GAZE_RIGHT = (19, 14, """
-    hhKKhhhhhhhhhKKh
-    hIWKKhhhhhhhjWKJ
-    hIKKKhhhhhhhjKKJ
-    hIKKKhmmmmhhhKKJ
+GAZE_RIGHT = (13, 14, """
+    hhhhhhhhhKKhhhhhhhhhKKh
+    SSSShhhhIWKKhhhhhhhjWKJ
+    SSShhhhhIKKKhhhhhhhjKKJ
+    hhhhhhhhIKKKhhmmmmhhKKJ
+    SSSShhhhhhhhhmmNNNmhhhS
+    #SShhhhhhmmmmmmmNmmhhhh
+    #hhhhhmmmmmmmmMMmMMhhhS
 """)
 
 # chatter_alert: 입을 열고, 꼬리 끝을 1칸 편다
@@ -454,7 +461,8 @@ ALERT_TAIL = (0, 17, "..###.. .#ttt#. .#tttt#")
 HISS_MOUTH = (28, 16, "mMMMMM MGGGGM MYYYYM")
 HISS_TAIL = (4, 13, ".# #U #U")
 
-# paw_push: 앞발을 든 모양, 컵을 민 모양, 끝까지 뻗은 모양
+# paw_push: 앞발을 든 모양, 2칸 뻗은 모양, 3칸 뻗은 모양.
+# 뻗은 두 모양은 머리·어깨를 1칸, 2칸 숙인 격자에 덮어 앞발 끝이 키포즈보다 3칸, 5칸 앞에 온다 (README 7장 20)
 PUSH_UP = (0, 27, """
     .......####vkkk
     ......#ppvvvkcc
@@ -463,16 +471,33 @@ PUSH_UP = (0, 27, """
     ..........#####
     ...............
 """)
+PUSH_MID = (0, 30, """
+    ....###vvvvvv#c
+    ...#ppvvvvvv###
+    ....##########.
+""")
 PUSH_FAR = (0, 30, """
     ...###vvvvvvv#c
     ..#ppvvvvvvv###
     ...###########.
 """)
-PUSH_END = (0, 30, """
-    .#####vvvvvvv#c
-    #ppvvvvvvvvv###
-    .#############.
-""")
+# 숙인 머리가 들어갈 자리. 양옆에 같은 열을 덧대므로 숙이지 않은 프레임은 칸 안에서 움직이지 않는다
+PUSH_PAD = 2
+
+
+def lean_push(rows, n):
+    """컵 밀기 격자의 양옆을 PUSH_PAD열 넓히고 머리·어깨·든 앞발을 n칸 앞으로 민다.
+
+    선 다리와 엉덩이는 그대로 둔다. 한 칸 밀 때마다 이음 열의 도트를 한 번 더 놓아 벌어진 자리를 메운다.
+    """
+    g = ["." * PUSH_PAD + r + "." * PUSH_PAD for r in rows]
+    for step in range(n):
+        for y in range(33):
+            # 30번 줄까지는 등 쪽(26열, 28열)에서, 든 앞발 아랫줄(31~32번)은 선 다리 앞(14열)에서 잇는다
+            seam = PUSH_PAD + (26 + 2 * step if y <= 30 else 14)
+            g[y] = g[y][1:seam + 1] + g[y][seam] + g[y][seam + 1:]
+    return g
+
 
 # sleep_curl: 숨을 들이쉬어 등이 1칸 올라온다
 SLEEP_IN = (3, 5, """
@@ -538,6 +563,14 @@ ZOOM_LEGS = [
         ..............................#####...
     """),
 ]
+
+# 프레임을 통째로 바닥선에서 띄우는 도트 수 (README 7장 19). 여기 없는 프레임은 바닥선에 닿는다
+LIFT = {"zoomies_run": [2, 1, 0, 1, 0, 1]}
+
+
+def lift(rows, n):
+    return rows + ["." * len(rows[0])] * n
+
 
 # startle_jump: 등과 꼬리의 털만 바꾼다. 반쯤 세움, (키포즈) 다 세움, 톱니를 한 칸 어긋낸 다 세움, 반쯤 세움
 STARTLE_HALF = (26, 2, """
@@ -607,9 +640,11 @@ ACTIONS = {
     "loaf_gaze": [patch(IDLE, GAZE_LEFT), patch(IDLE, GAZE_RIGHT)],
     "chatter_alert": [ALERT, patch(ALERT, ALERT_MOUTH), patch(ALERT, ALERT_TAIL), patch(ALERT, ALERT_TAIL, ALERT_MOUTH)],
     "annoyed_hiss": [HISS, patch(HISS, HISS_MOUTH), patch(HISS, HISS_MOUTH, HISS_TAIL), patch(HISS, HISS_TAIL)],
-    "paw_push": [patch(PUSH, PUSH_UP), PUSH, patch(PUSH, PUSH_FAR), patch(PUSH, PUSH_END)],
+    "paw_push": [lean_push(patch(PUSH, PUSH_UP), 0), lean_push(PUSH, 0),
+                 lean_push(patch(PUSH, PUSH_MID), 1), lean_push(patch(PUSH, PUSH_FAR), 2)],
     "sleep_curl": [SLEEP, patch(SLEEP, SLEEP_IN)],
-    "zoomies_run": [ZOOM] + [patch(ZOOM, legs) for legs in ZOOM_LEGS],
+    "zoomies_run": [lift(rows, n) for rows, n in
+                    zip([ZOOM] + [patch(ZOOM, legs) for legs in ZOOM_LEGS], LIFT["zoomies_run"])],
     "startle_jump": [patch(STARTLE, STARTLE_HALF), STARTLE, patch(STARTLE, STARTLE_FULL_B), patch(STARTLE, STARTLE_HALF_B)],
     "knead_sit": [KNEAD, patch(KNEAD, KNEAD_PAW_R)],
     "sit_look": [SIT, SIT_SIDE],

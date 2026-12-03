@@ -4,8 +4,9 @@
 - 2.1 "진한 색 1px 전체 외곽선 ... 반투명 픽셀 없음"
   -> 투명과 맞닿은 도트는 모두 외곽선(#)이고, 렌더한 칸의 알파는 0 아니면 255다.
 - 5장 2단계 "`idle_loaf` 기본 프레임의 고양이 도트가 `breeds-3x3.png`의 `ginger_white` 칸과 같음"
-- 5장 5단계 "프레임 사이에 바닥선과 몸 위치가 흔들리지 않음"
-  -> 모든 프레임의 맨 아랫줄이 FLOOR에 닿고 48x48 칸을 넘지 않는다.
+- 5장 5단계 "프레임 사이에 바닥선과 칸이 고정되고, 몸은 7장 19·20에 정해 둔 프레임에서만 움직임"
+  -> 띄움을 정해 둔 프레임(gen_actions.LIFT)은 그만큼, 나머지는 맨 아랫줄이 FLOOR에 닿고, 어느 프레임도 48x48 칸을 넘지 않는다.
+     정해 둔 띄움과 숙임의 값은 check_motion_lift_lean_gaze.py가 지킨다.
   -> 한 동작의 프레임은 너비가 같다(칸 가운데에 놓으므로 너비가 다르면 몸이 좌우로 튄다).
 - 1장 완료 기준 2 "4장 표의 모든 동작이 기준 품종 한 마리로 프레임까지 완성"
   -> 동작별 프레임 수가 4.1 표와 같다.
@@ -63,10 +64,11 @@ def check_idle_matches_breed_sheet():
 
 
 def check_floor_cell_and_alpha():
+    lifted = {f"{name}[{i}]": n for name, lifts in ga.LIFT.items() for i, n in enumerate(lifts)}
     for name, rows in GRIDS:
         assert len(rows[0]) <= ga.CELL and len(rows) <= ga.FLOOR, (name, len(rows[0]), len(rows))
         im = ga.render_frame(rows)
-        assert im.getbbox()[3] == ga.FLOOR, (name, im.getbbox())
+        assert im.getbbox()[3] == ga.FLOOR - lifted.get(name, 0), (name, im.getbbox())
         assert {v for _, v in im.getchannel("A").getcolors()} <= {0, 255}, name
 
 
