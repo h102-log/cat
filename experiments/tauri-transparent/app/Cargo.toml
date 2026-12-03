@@ -1,0 +1,14 @@
+[package]
+name = "nyang-transparent-test"
+version = "0.0.0"
+edition = "2021"
+publish = false
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+# custom-protocol: tauri CLI 없이 cargo build만으로 dist/를 내장해 띄우기 위한 기능
+tauri = { version = "2.13", features = ["custom-protocol"] }
+# tauri가 쓰는 windows 크레이트와 같은 버전(Cargo.lock 기준). WS_EX_TOOLWINDOW를 넣는 데만 쓴다
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_UI_WindowsAndMessaging"] }
