@@ -15,14 +15,26 @@ sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), ".."
 from gen_breeds import BASE, BG, BREEDS, CELL, H_, OUT, hex2rgba
 
 GINGER = next(b for b in BREEDS if b["name"] == "ginger_white")
-PAL = dict(GINGER["pal"])
-PAL.update({"#": OUT, "K": OUT, "W": "#FFFFFF"})
+# 품종과 상관없이 같은 색
+COMMON = {"#": OUT, "K": OUT, "W": "#FFFFFF"}
 # 식빵 격자에 없는 영역. 색은 레퍼런스(docs/assets/cat-style-reference.webp)에서 잰 값이다
 #   w 눈 흰자·컵 흰 면, y 흰자·컵 그림자, q 컵 테두리 선, G 입 안, Y 혀
 #   먼지 구름과 말풍선도 이 색을 다시 쓴다 (README 7장 24, 25)
-PAL.update({"w": "#F8F9FA", "y": "#C5C4C9", "q": "#84818A", "G": "#BE605A", "Y": "#DB8381"})
+COMMON.update({"w": "#F8F9FA", "y": "#C5C4C9", "q": "#84818A", "G": "#BE605A", "Y": "#DB8381"})
 # 상자 색은 레퍼런스에 상자가 없어 새로 정했다 (README 7장 18). B 상자 면, C 그늘·날개, E 윗단
-PAL.update({"B": "#D9A566", "C": "#B9824A", "E": "#EBC48E"})
+COMMON.update({"B": "#D9A566", "C": "#B9824A", "E": "#EBC48E"})
+
+
+def palette(name):
+    """품종 name의 팔레트에 COMMON을 더한 것."""
+    return {**next(b for b in BREEDS if b["name"] == name)["pal"], **COMMON}
+
+
+PAL = palette("ginger_white")
+# [의도] 엔진이 아틀라스의 격자를 로드할 때 칠해 쓰는 임시 품종
+# [이유] 무늬(rule)·눈 홍채(points)·테두리 빛(rim)은 식빵 격자의 좌표에 묶여 있어(README 2.4),
+#        기준 품종과 팔레트만으로 그려지는 단색 3종만 넣었다 (specs/2026-12-03-canvas-engine-situations-rooms.md D2)
+ATLAS_BREEDS = ["ginger_white", "russian_blue", "white", "black"]
 
 # 모든 동작이 식빵 9품종 시트와 같은 바닥선에 선다 (check_grids_outline_parity_size.py)
 FLOOR = (CELL - H_) // 2 + H_
@@ -827,10 +839,56 @@ def atlas():
     return im
 
 
+def cell_grid(rows):
+    """render_frame과 같은 자리로 고양이 칸(CELL x CELL)에 놓은 글자 줄."""
+    w = len(rows[0])
+    ox = (CELL - w) // 2
+    blank = "." * CELL
+    return ([blank] * (FLOOR - len(rows)) + ["." * ox + r + "." * (CELL - ox - w) for r in rows]
+            + [blank] * (CELL - FLOOR))
+
+
+# 엔진이 고양이 옆에 놓는 소품: 동작 -> 소품들 (README 3장 표)
+ANCHORED = {
+    "chatter_alert": ["bubble_dots"], "zoomies_run": ["dust_1", "dust_2"], "paw_push": ["cup"],
+    "sit_look": ["cup_lying", "bubble_question"], "startle_jump": ["bubble_bang"],
+    "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open"],
+}
+# paw_push 프레임별로 컵이 밀린 도트 수. 든 앞발 끝이 2번 프레임보다 나아간 폭이다 (README 7장 20)
+CUP_PUSHED = [0, 0, 3, 5]
+
+
+def anchors():
+    """ANCHORED의 짝마다 프레임별 소품 자리 [x, y].
+
+    prop_at의 자리를 고양이 칸의 왼쪽 위를 (0, 0)으로 둔 소품 왼쪽 위 도트의 자리로 바꾼 것이다.
+    말풍선·먼지 구름·누운 컵은 칸 밖에 놓이므로 음수이거나 CELL을 넘을 수 있다.
+    """
+    out = {}
+    for action, props in ANCHORED.items():
+        out[action] = {}
+        for name in props:
+            spots = []
+            for f, rows in enumerate(ACTIONS[action]):
+                x, bottom = prop_at(rows, name)
+                pushed = CUP_PUSHED[f] if name == "cup" else 0
+                spots.append([(CELL - len(rows[0])) // 2 + x - pushed, FLOOR + bottom - len(PROPS[name])])
+            out[action][name] = spots
+    return out
+
+
 def manifest():
-    """atlas()의 칸 크기, 바닥선, 동작별 줄 번호와 프레임 수."""
+    """atlas()의 칸 크기, 바닥선, 동작별 줄 번호와 프레임 수.
+
+    엔진이 품종을 칠하고 소품을 놓는 데 쓰는 것도 담는다: 프레임별 칸 격자(grids), 소품 격자(props),
+    임시 품종의 팔레트(palettes), 소품 자리(anchors).
+    """
     return {"cell": CELL, "floor": FLOOR,
-            "actions": {name: {"row": row, "frames": len(frames)} for row, (name, frames) in enumerate(ACTIONS.items())}}
+            "actions": {name: {"row": row, "frames": len(frames)} for row, (name, frames) in enumerate(ACTIONS.items())},
+            "grids": {name: [cell_grid(rows) for rows in frames] for name, frames in ACTIONS.items()},
+            "props": PROPS,
+            "palettes": {name: palette(name) for name in ATLAS_BREEDS},
+            "anchors": anchors()}
 
 
 def render_scene(action, frame, prop):

@@ -12,9 +12,16 @@
       input[type="number"] { width: 64px; margin-left: 6px; }
       #per-action { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 12px; margin-top: 8px; }
       #per-action label { display: flex; justify-content: space-between; }
+      #timeline { display: flex; gap: 12px; padding: 12px; align-items: center; }
     </style>
   </head>
   <body>
+    <canvas id="rooms"></canvas>
+    <div id="timeline">
+      <button id="play" type="button">일시정지</button>
+      <button id="restart" type="button">처음부터</button>
+      <output id="step"></output>
+    </div>
     <canvas id="stage"></canvas>
     <div id="controls">
       <fieldset>

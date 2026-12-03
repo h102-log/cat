@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 냥터미널(Nyang Terminal)은 Windows Terminal(WT) 분할 창마다 픽셀 고양이를 한 마리씩 살게 하고, 그 창에서 도는 Claude Code 세션의 상태를 소리 없는 연출로 보여주는 투명 오버레이 장난감입니다.
 
-**제품 코드는 2단계의 Cat-Broker(`broker/`, Rust 크레이트)와 3단계 Canvas 엔진의 첫 조각(`engine/`, 스프라이트 재생기와 플레이그라운드)까지 있습니다.** 오버레이는 아직 없고, 엔진에는 상태 → 상황 매핑, 소품, 방 배치가 아직 없습니다. 그 밖에 계획·조사 문서(`docs/`), 로드맵 1–2단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)가 있습니다. 빌드와 테스트 체계는 `broker/`와 `engine/`에 있고(명령은 각 디렉터리의 `README.md`), 린트 설정과 CI는 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
+**제품 코드는 2단계의 Cat-Broker(`broker/`, Rust 크레이트)와 3단계 Canvas 엔진(`engine/`, 상태 → 상황 매핑, 소품, 방 배치와 플레이그라운드)까지 있습니다.** 오버레이는 아직 없고, 엔진은 가짜 방과 가짜 이벤트로만 돌며 실제 브로커와 WT 좌표에는 아직 이어져 있지 않습니다. 그 밖에 계획·조사 문서(`docs/`), 로드맵 1–2단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)가 있습니다. 빌드와 테스트 체계는 `broker/`와 `engine/`에 있고(명령은 각 디렉터리의 `README.md`), 린트 설정과 CI는 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
 
 ## 어느 문서가 기준인가
 

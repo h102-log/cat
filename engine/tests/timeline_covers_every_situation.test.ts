@@ -1,0 +1,81 @@
+// 스펙: specs/2026-12-03-canvas-engine-situations-rooms.md
+// A11 가짜 이벤트 타임라인을 재생하면 A1–A7·A9·B1–B3·C1–C4·E1이 모두 한 번 이상 나오고,
+//     주 세션 `Stop` 뒤 서브에이전트가 도는 구간은 Idle이 아니다
+import { expect, it } from "vitest";
+import { TIMELINE } from "../playground/timeline";
+import { SHARED_FPS } from "../src/timing";
+import type { RoomState } from "../src/world";
+import { world } from "./fixtures";
+
+const STEP = 1000 / SHARED_FPS;
+
+/** 타임라인을 공유 타이머 간격으로 재생하며 표본마다 방의 상황을 적는다. */
+function replay(): { t: number; rooms: RoomState[] }[] {
+  let pick = 0;
+  // 방마다 다른 팔레트가 돌아가며 배정되게 한다
+  const w = world(() => (pick++ % 4) / 4);
+  const log: { t: number; rooms: RoomState[] }[] = [];
+  let next = 0;
+  for (let t = 0; t <= TIMELINE.at(-1)!.at + 5000; t += STEP) {
+    for (; next < TIMELINE.length && TIMELINE[next].at <= t; next++) {
+      const step = TIMELINE[next];
+      if (step.rooms) w.setRooms(step.rooms, t);
+      if (step.msg) w.apply(step.msg);
+    }
+    log.push({ t, rooms: w.frame(t, 1).rooms });
+  }
+  return log;
+}
+
+const log = replay();
+const of = (rooms: RoomState[], id: string) => rooms.find((r) => r.runtime_id === id);
+
+it("시간 순서로 적혀 있고 단계마다 설명이 있다", () => {
+  expect(TIMELINE.length).toBeGreaterThan(0);
+  TIMELINE.forEach((step, i) => {
+    expect(step.label).not.toBe("");
+    if (i > 0) expect(step.at).toBeGreaterThanOrEqual(TIMELINE[i - 1].at);
+  });
+});
+
+it("A1–A7·A9·B1–B3·C1·C2·E1이 모두 한 번 이상 나온다", () => {
+  const shown = new Set(log.flatMap((entry) => entry.rooms.map((r) => r.situation)));
+  expect([...shown].sort()).toEqual(["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A9", "B1", "B2", "B3", "C1", "C2", "E1"]);
+});
+
+it("C4: 사라졌다 돌아온 방은 같은 팔레트이고 상자가 다시 떨어지지 않는다", () => {
+  const ids = [...new Set(log.flatMap((entry) => entry.rooms.map((r) => r.runtime_id)))];
+  const returned = ids.filter((id) => {
+    const present = log.map((entry) => of(entry.rooms, id) !== undefined);
+    const firstGone = present.indexOf(false, present.indexOf(true));
+    return firstGone !== -1 && present.indexOf(true, firstGone) !== -1;
+  });
+  expect(returned.length).toBeGreaterThan(0);
+  for (const id of returned) {
+    const present = log.map((entry) => of(entry.rooms, id) !== undefined);
+    const gone = present.indexOf(false, present.indexOf(true));
+    const back = present.indexOf(true, gone);
+    expect(of(log[back].rooms, id)!.palette).toBe(of(log[gone - 1].rooms, id)!.palette);
+    for (const entry of log.slice(back)) expect(of(entry.rooms, id)?.situation).not.toBe("C1");
+  }
+});
+
+it("C3: 닫힌 방은 다른 방이 남아 있는 동안 그려지지 않는다", () => {
+  const last = log.at(-1)!.rooms.map((r) => r.runtime_id);
+  const ever = new Set(log.flatMap((entry) => entry.rooms.map((r) => r.runtime_id)));
+  expect(last.length).toBeGreaterThan(0);
+  expect([...ever].filter((id) => !last.includes(id)).length).toBeGreaterThan(0);
+});
+
+it("주 세션 Stop 뒤 서브에이전트가 도는 구간은 Idle이 아니다", () => {
+  const sessions = TIMELINE.flatMap((step) => (step.msg?.type === "session" ? [{ at: step.at, msg: step.msg }] : []));
+  const withSubagent = sessions.filter(({ msg }) => Number(msg.subagents) > 0);
+  expect(withSubagent.length).toBeGreaterThan(0);
+  for (const { at, msg } of withSubagent) {
+    const until = sessions.find((next) => next.at > at && next.msg.session_id === msg.session_id)!.at;
+    const during = log.filter((entry) => entry.t >= at && entry.t < until).map((entry) => of(entry.rooms, msg.pane!.runtime_id)!.situation);
+    expect(during.length).toBeGreaterThan(0);
+    expect(during).not.toContain("A2");
+    expect(during).not.toContain("E1");
+  }
+});
