@@ -15,6 +15,8 @@ export interface SceneAtlas extends AtlasManifest {
   props: Record<string, string[]>;
   /** 품종 → 영역 글자 → `#RRGGBB` */
   palettes: Record<string, Record<string, string>>;
+  /** 품종 → 동작 → 프레임 번호 → 줄 번호 → 그 줄의 영역 글자. 기준 품종의 `grids`와 다른 줄만 있고, 덮은 뒤 칠한다 */
+  patches?: Record<string, Record<string, Record<string, Record<string, string>>>>;
   /** 동작 → 소품 → 프레임별 [x, y]. 고양이 칸의 왼쪽 위에서 소품의 왼쪽 위까지의 도트 수다 */
   anchors: Record<string, Record<string, number[][]>>;
 }

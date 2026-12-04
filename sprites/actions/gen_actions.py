@@ -13,6 +13,7 @@ from PIL import Image
 
 sys.path.insert(0, os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "breeds-loaf"))
 from gen_breeds import BASE, BG, BREEDS, CELL, H_, OUT, hex2rgba
+import coats
 
 GINGER = next(b for b in BREEDS if b["name"] == "ginger_white")
 # 품종과 상관없이 같은 색
@@ -31,10 +32,9 @@ def palette(name):
 
 
 PAL = palette("ginger_white")
-# [의도] 엔진이 아틀라스의 격자를 로드할 때 칠해 쓰는 임시 품종
-# [이유] 무늬(rule)·눈 홍채(points)·테두리 빛(rim)은 식빵 격자의 좌표에 묶여 있어(README 2.4),
-#        기준 품종과 팔레트만으로 그려지는 단색 3종만 넣었다 (specs/2026-12-03-canvas-engine-situations-rooms.md D2)
-ATLAS_BREEDS = ["ginger_white", "russian_blue", "white", "black"]
+# 엔진이 아틀라스의 격자를 로드할 때 칠해 쓰는 품종: 식빵 시트 9종 (specs/2026-12-04-real-breed-assets.md D2).
+# 기준 품종이 맨 앞이고, 기준 품종과 다른 도트는 품종별 덧칠(manifest의 patches)로 싣는다
+ATLAS_BREEDS = ["ginger_white", "russian_blue", "white", "black", "calico", "siamese", "tortie", "scottish_fold", "abyssinian"]
 
 # 모든 동작이 식빵 9품종 시트와 같은 바닥선에 선다 (check_grids_outline_parity_size.py)
 FLOOR = (CELL - H_) // 2 + H_
@@ -589,10 +589,11 @@ def lean_push(rows, n):
     선 다리와 엉덩이는 그대로 둔다. 한 칸 밀 때마다 이음 열의 도트를 한 번 더 놓아 벌어진 자리를 메운다.
     """
     g = ["." * PUSH_PAD + r + "." * PUSH_PAD for r in rows]
+    top = len(rows) - len(PUSH)     # 귀가 더 높은 품종은 위로 줄이 늘어난다
     for step in range(n):
-        for y in range(33):
+        for y in range(top + 33):
             # 30번 줄까지는 등 쪽(26열, 28열)에서, 든 앞발 아랫줄(31~32번)은 선 다리 앞(14열)에서 잇는다
-            seam = PUSH_PAD + (26 + 2 * step if y <= 30 else 14)
+            seam = PUSH_PAD + (26 + 2 * step if y - top <= 30 else 14)
             g[y] = g[y][1:seam + 1] + g[y][seam] + g[y][seam + 1:]
     return g
 
@@ -730,24 +731,41 @@ KNEAD_PAW_R = (0, 34, """
 """)
 
 # box_peek: 가려지는 몸을 6줄 줄여 머리를 내린다 (귀만 상자 위로 나온다)
-PEEK_LOW = PEEK[:27] + PEEK[33:]
+def peek_low(rows):
+    return rows[:-7] + rows[-1:]
 
-ACTIONS = {
-    "idle_loaf": [IDLE, patch(IDLE, IDLE_TAIL1), patch(IDLE, IDLE_TAIL2), patch(IDLE, IDLE_TAIL1)],
-    "loaf_blink": [patch(IDLE, *BLINK_HALF), BLINK],
-    "loaf_gaze": [patch(IDLE, GAZE_LEFT), patch(IDLE, GAZE_RIGHT)],
-    "chatter_alert": [ALERT, patch(ALERT, ALERT_MOUTH), patch(ALERT, ALERT_TAIL), patch(ALERT, ALERT_TAIL, ALERT_MOUTH)],
-    "annoyed_hiss": [HISS, patch(HISS, HISS_MOUTH), patch(HISS, HISS_MOUTH, HISS_TAIL), patch(HISS, HISS_TAIL)],
-    "paw_push": [lean_push(patch(PUSH, PUSH_UP), 0), lean_push(PUSH, 0),
-                 lean_push(patch(PUSH, PUSH_MID), 1), lean_push(patch(PUSH, PUSH_FAR), 2)],
-    "sleep_curl": [SLEEP, patch(SLEEP, SLEEP_IN)],
-    "zoomies_run": [lift(rows, n) for rows, n in
-                    zip([ZOOM] + [patch(ZOOM, legs) for legs in ZOOM_LEGS], LIFT["zoomies_run"])],
-    "startle_jump": [patch(STARTLE, STARTLE_HALF), STARTLE, patch(STARTLE, STARTLE_FULL_B), patch(STARTLE, STARTLE_HALF_B)],
-    "knead_sit": [KNEAD, patch(KNEAD, KNEAD_PAW_R)],
-    "sit_look": [SIT, SIT_SIDE],
-    "box_peek": [PEEK_LOW, PEEK],
-}
+
+def build(coat=lambda layout, rows: rows):
+    """동작 -> 프레임 격자들. coat(배치, 격자)는 조각을 덮은 키포즈 격자에 품종을 입힌다 (coats.py).
+
+    몸을 옮기는 lean_push·lift·peek_low는 품종을 입힌 뒤에 적용해, 무늬가 몸과 함께 움직이게 한다.
+    """
+    loaf = lambda *blocks: coat("loaf", patch(IDLE, *blocks))
+    sit = lambda rows, *blocks: coat("sit", patch(rows, *blocks))
+    hiss = lambda *blocks: coat("hiss", patch(HISS, *blocks))
+    push = lambda n, *blocks: lean_push(coat("push", patch(PUSH, *blocks)), n)
+    startle = lambda *blocks: coat("startle", patch(STARTLE, *blocks))
+    peek = coat("peek", PEEK)
+    return {
+        "idle_loaf": [loaf(), loaf(IDLE_TAIL1), loaf(IDLE_TAIL2), loaf(IDLE_TAIL1)],
+        "loaf_blink": [loaf(*BLINK_HALF), coat("loaf", BLINK)],
+        "loaf_gaze": [loaf(GAZE_LEFT), loaf(GAZE_RIGHT)],
+        "chatter_alert": [sit(ALERT), sit(ALERT, ALERT_MOUTH), sit(ALERT, ALERT_TAIL), sit(ALERT, ALERT_TAIL, ALERT_MOUTH)],
+        "annoyed_hiss": [hiss(), hiss(HISS_MOUTH), hiss(HISS_MOUTH, HISS_TAIL), hiss(HISS_TAIL)],
+        "paw_push": [push(0, PUSH_UP), push(0), push(1, PUSH_MID), push(2, PUSH_FAR)],
+        "sleep_curl": [coat("sleep", SLEEP), coat("sleep", patch(SLEEP, SLEEP_IN))],
+        "zoomies_run": [lift(coat("zoom", rows), n) for rows, n in
+                        zip([ZOOM] + [patch(ZOOM, legs) for legs in ZOOM_LEGS], LIFT["zoomies_run"])],
+        "startle_jump": [startle(STARTLE_HALF), startle(), startle(STARTLE_FULL_B), startle(STARTLE_HALF_B)],
+        "knead_sit": [sit(KNEAD), sit(KNEAD, KNEAD_PAW_R)],
+        "sit_look": [sit(SIT), sit(SIT_SIDE)],
+        "box_peek": [peek_low(peek), peek],
+    }
+
+
+# 기준 품종의 프레임과, 품종마다 입힌 프레임
+ACTIONS = build()
+BREED_ACTIONS = {name: build(coats.coat_for(name)) for name in ATLAS_BREEDS}
 
 PROPS = {
     "cup": CUP, "cup_lying": CUP_LYING, "box_closed": BOX_CLOSED, "box_open": BOX_OPEN,
@@ -806,7 +824,7 @@ def prop_at(cat, name):
     return max(x for x, _ in head) - 1, min(y for _, y in head) + 1 - len(cat)
 
 
-def render_frame(rows):
+def render_frame(rows, pal=PAL):
     w = len(rows[0])
     assert all(len(r) == w for r in rows), [len(r) for r in rows]
     im = Image.new("RGBA", (CELL, CELL), (0, 0, 0, 0))
@@ -816,14 +834,35 @@ def render_frame(rows):
     for y, row in enumerate(rows):
         for x, ch in enumerate(row):
             if ch != ".":
-                px[x + ox, y + oy] = hex2rgba(PAL[ch])
+                px[x + ox, y + oy] = hex2rgba(pal[ch])
     return im
 
 
-def sheet(frames, scale):
+def sheet(frames, scale, pal=PAL):
     im = Image.new("RGBA", (len(frames) * CELL, CELL), hex2rgba(BG))
     for i, rows in enumerate(frames):
-        im.alpha_composite(render_frame(rows), (i * CELL, 0))
+        im.alpha_composite(render_frame(rows, pal), (i * CELL, 0))
+    im = im.convert("RGB")
+    if scale > 1:
+        im = im.resize((im.width * scale, im.height * scale), Image.NEAREST)
+    return im
+
+
+# 품종 × 동작 미리보기 시트의 배경: 엔진 플레이그라운드와 같은 WT 색 구성표 Campbell, One Half Light의 배경색
+BREED_SHEET_BG = ["#0C0C0C", "#FAFAFA"]
+
+
+def breed_sheet(scale):
+    """품종마다 한 줄, 동작 12종의 모든 프레임을 ACTIONS 순서로 늘어놓은 시트. 어두운 배경과 밝은 배경으로 한 벌씩이다."""
+    cols = sum(map(len, ACTIONS.values()))
+    band = len(ATLAS_BREEDS) * CELL
+    im = Image.new("RGBA", (cols * CELL, len(BREED_SHEET_BG) * band), (0, 0, 0, 0))
+    for b, bg in enumerate(BREED_SHEET_BG):
+        im.paste(hex2rgba(bg), (0, b * band, im.width, (b + 1) * band))
+        for row, name in enumerate(ATLAS_BREEDS):
+            frames = [rows for action in BREED_ACTIONS[name].values() for rows in action]
+            for i, rows in enumerate(frames):
+                im.alpha_composite(render_frame(rows, palette(name)), (i * CELL, b * band + row * CELL))
     im = im.convert("RGB")
     if scale > 1:
         im = im.resize((im.width * scale, im.height * scale), Image.NEAREST)
@@ -879,17 +918,33 @@ def anchors():
     return out
 
 
+def patches():
+    """품종 -> 동작 -> 프레임 번호 -> 줄 번호 -> 그 줄의 글자. 기준 품종의 칸 격자와 다른 줄만 통째로 담는다.
+
+    엔진은 grids의 그 줄을 이 줄로 바꾼 뒤 품종 팔레트로 칠한다 (specs/2026-12-04-real-breed-assets.md D3, D4).
+    """
+    out = {}
+    for name in ATLAS_BREEDS:
+        for action, frames in BREED_ACTIONS[name].items():
+            for f, (rows, base) in enumerate(zip(frames, ACTIONS[action])):
+                lines = {str(y): a for y, (a, b) in enumerate(zip(cell_grid(rows), cell_grid(base))) if a != b}
+                if lines:
+                    out.setdefault(name, {}).setdefault(action, {})[str(f)] = lines
+    return out
+
+
 def manifest():
     """atlas()의 칸 크기, 바닥선, 동작별 줄 번호와 프레임 수.
 
     엔진이 품종을 칠하고 소품을 놓는 데 쓰는 것도 담는다: 프레임별 칸 격자(grids), 소품 격자(props),
-    임시 품종의 팔레트(palettes), 소품 자리(anchors).
+    품종의 팔레트(palettes)와 덧칠(patches), 소품 자리(anchors).
     """
     return {"cell": CELL, "floor": FLOOR,
             "actions": {name: {"row": row, "frames": len(frames)} for row, (name, frames) in enumerate(ACTIONS.items())},
             "grids": {name: [cell_grid(rows) for rows in frames] for name, frames in ACTIONS.items()},
             "props": PROPS,
             "palettes": {name: palette(name) for name in ATLAS_BREEDS},
+            "patches": patches(),
             "anchors": anchors()}
 
 
@@ -934,6 +989,8 @@ if __name__ == "__main__":
         sheet(frames, 10).save(os.path.join(sys.argv[1], name + "@10x.png"))
     situation_sheet(1).save(os.path.join(sys.argv[1], "situations.png"))
     situation_sheet(10).save(os.path.join(sys.argv[1], "situations@10x.png"))
+    breed_sheet(1).save(os.path.join(sys.argv[1], "breed_actions.png"))
+    breed_sheet(4).save(os.path.join(sys.argv[1], "breed_actions@4x.png"))
     atlas().save(os.path.join(sys.argv[1], "atlas.png"))
     with open(os.path.join(sys.argv[1], "atlas.json"), "w", encoding="utf-8", newline="\n") as f:
         json.dump(manifest(), f, indent=2)

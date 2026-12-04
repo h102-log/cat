@@ -5,6 +5,7 @@
   색이 같고, 투명 도트 자리는 그 시트에서 배경색이다"
 - A2 "`atlas.json`의 `cell`·`floor`와 동작 이름·순서·프레임 수는 `gen_actions.py`의 `CELL`·`FLOOR`·`ACTIONS`와 같다"
 - A3 "커밋된 PNG 28장(동작 12종·props·situations의 1배·10배)과 `atlas.png`·`atlas.json`은 생성기로 다시 만든 것과 같다"
+품종 × 동작 미리보기 시트(`breed_actions.png`, `breed_actions@4x.png`, specs/2026-12-04-real-breed-assets.md)도 함께 견준다.
 
 사용: python check_atlas_cells_manifest_and_regen.py  (모두 통과하면 OK를 출력)
 """
@@ -58,6 +59,8 @@ def check_a3_committed_outputs_match_generator():
     made["situations.png"] = ga.situation_sheet(1)
     made["situations@10x.png"] = ga.situation_sheet(10)
     assert len(made) == 28
+    made["breed_actions.png"] = ga.breed_sheet(1)
+    made["breed_actions@4x.png"] = ga.breed_sheet(4)
     made["atlas.png"] = ga.atlas()
     for name, im in made.items():
         old = committed(name)

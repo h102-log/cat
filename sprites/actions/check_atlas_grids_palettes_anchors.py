@@ -4,6 +4,8 @@
 - A1 "`atlas.json`의 격자·소품·팔레트 4종·소품 자리는 생성기 값과 같고, `ginger_white`로 칠한 동작 격자는 `atlas.png`와,
   소품 격자는 `props.png`의 불투명 도트와 픽셀 단위로 같다. 네 팔레트는 격자에 쓰인 글자를 모두 갖는다"
 - D7 "밀리는 컵은 `paw_push` 3·4번 프레임에서 앞발 전진(3·5도트)만큼 옮긴다"
+품종은 specs/2026-12-04-real-breed-assets.md D2로 9종이 됐다. 품종마다 귀·무늬가 달라져(같은 스펙 D3),
+팔레트가 글자를 모두 갖는지는 그 품종의 덧칠을 덮은 격자로 본다.
 
 사용: python check_atlas_grids_palettes_anchors.py  (모두 통과하면 OK를 출력)
 """
@@ -14,7 +16,7 @@ from PIL import Image
 import gen_actions as ga
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-BREEDS = ["ginger_white", "russian_blue", "white", "black"]     # 스펙 D2의 임시 4종
+BREEDS = ["ginger_white", "russian_blue", "white", "black", "calico", "siamese", "tortie", "scottish_fold", "abyssinian"]
 # 엔진이 고양이 옆에 놓는 짝 (README 3장 표의 동작과 소품)
 PAIRS = {
     "chatter_alert": ["bubble_dots", "bubble_bang"], "zoomies_run": ["dust_1", "dust_2", "bubble_bang"], "paw_push": ["cup"],
@@ -103,12 +105,17 @@ def check_a1_prop_grids_match_props_png():
         assert got and from_corner(got) == from_corner(want), name
 
 
-def check_a1_four_palettes_have_every_letter_used():
+def check_a1_palettes_have_every_letter_used():
     m = manifest()
-    used = {ch for frames in m["grids"].values() for grid in frames for row in grid for ch in row}
-    used |= {ch for grid in m["props"].values() for row in grid for ch in row}
-    used.discard(".")
+    props = {ch for grid in m["props"].values() for row in grid for ch in row}
     for name in BREEDS:
+        patches = m["patches"].get(name, {})
+        used = set(props)
+        for action, frames in m["grids"].items():
+            for f, grid in enumerate(frames):
+                lines = patches.get(action, {}).get(str(f), {})
+                used |= {ch for y, row in enumerate(grid) for ch in lines.get(str(y), row)}
+        used.discard(".")
         assert used <= set(m["palettes"][name]), (name, sorted(used - set(m["palettes"][name])))
 
 
@@ -116,7 +123,7 @@ if __name__ == "__main__":
     failed = []
     for check in (check_a1_manifest_additions_match_generator, check_a1_anchors_are_prop_at_in_cell_coordinates,
                   check_a1_ginger_painted_grids_match_atlas_png, check_a1_prop_grids_match_props_png,
-                  check_a1_four_palettes_have_every_letter_used):
+                  check_a1_palettes_have_every_letter_used):
         try:
             check()
         except Exception as e:

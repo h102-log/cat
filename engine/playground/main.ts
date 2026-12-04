@@ -64,11 +64,15 @@ const roomsCtx = roomsCanvas.getContext("2d")!;
 const stepInfo = document.querySelector<HTMLOutputElement>("#step")!;
 const playButton = document.querySelector<HTMLButtonElement>("#play")!;
 
-// [의도] 임시 품종 4종을 한 화면에서 보려고, 새 방의 품종을 무작위로 뽑지 않고 차례로 돌려 준다
-// [이유] 계획서는 무작위 배정이지만(01 문서 2.4), 그대로 두면 방 4개에 4종이 모두 나오는 경우가 드물다
+// 견본에 그릴 품종. "처음부터"를 누르면 무대의 방도 이 품종부터 차례로 받는다
+const breeds = Object.keys(atlas.palettes);
+const breedSelect = document.querySelector<HTMLSelectElement>("#breed")!;
+breedSelect.append(...breeds.map((breed) => new Option(breed)));
+
+// [의도] 품종을 한 화면에서 고루 보려고, 새 방의 품종을 무작위로 뽑지 않고 차례로 돌려 준다
+// [이유] 계획서는 무작위 배정이지만(01 문서 2.4), 그대로 두면 방 4개에 같은 품종이 겹쳐 나온다
 let picked = 0;
-const breedCount = Object.keys(atlas.palettes).length;
-const nextBreed = () => (picked++ % breedCount) / breedCount;
+const nextBreed = () => (picked++ % breeds.length) / breeds.length;
 
 let world = new World(atlas, frameMs, nextBreed);
 let stageRooms: Room[] = [];
@@ -121,7 +125,7 @@ function draw(now: number): void {
       const y = b * bandH + Math.floor(i / COLS) * cellH;
       const sprite = atlas.cell * scale;
       const frame = frameAt(atlas.actions[name].frames, frameMs[name], now);
-      drawFrame(ctx, image, atlas, name, frame, x + Math.floor((cellW - sprite) / 2), y + pad, scale);
+      drawFrame(ctx, images.cats[breedSelect.value], atlas, name, frame, x + Math.floor((cellW - sprite) / 2), y + pad, scale);
       ctx.fillText(name, x + cellW / 2, y + pad + sprite + labelH / 2);
     });
   });
@@ -180,7 +184,7 @@ playButton.addEventListener("click", () => {
 });
 
 document.querySelector<HTMLButtonElement>("#restart")!.addEventListener("click", () => {
-  picked = 0;
+  picked = breeds.indexOf(breedSelect.value);
   world = new World(atlas, frameMs, nextBreed);
   stageRooms = [];
   clock = 0;

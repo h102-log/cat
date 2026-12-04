@@ -18,27 +18,27 @@ it("빈 도트는 투명하고 글자 도트는 팔레트 색으로 불투명하
   expect([...b.data]).toEqual([0, 0, 0, 0, 12, 8, 20, 255, 249, 161, 75, 255, 0, 0, 0, 0]);
 });
 
-it("아틀라스의 모든 프레임을 네 팔레트로 칠해도 같다", () => {
-  for (const palette of Object.values(atlas.palettes)) {
-    for (const frames of Object.values(atlas.grids)) {
-      for (const grid of frames) {
-        const b = paintGrid(grid, palette);
-        grid.forEach((row, y) => {
-          for (let x = 0; x < row.length; x++) {
-            expect(pixel(b, x, y)).toEqual(row[x] === "." ? [0, 0, 0, 0] : rgba(palette[row[x]]));
-          }
-        });
-      }
+// 품종은 9종이 됐고 품종마다 덧칠을 덮은 격자를 칠한다 (specs/2026-12-04-real-breed-assets.md D2, D3)
+it("아틀라스의 모든 프레임을 품종마다 덧칠을 덮어 그 팔레트로 칠해도 같다", () => {
+  for (const [breed, palette] of Object.entries(atlas.palettes)) {
+    for (const [name, frames] of Object.entries(atlas.grids)) {
+      frames.forEach((base, f) => {
+        const lines = atlas.patches?.[breed]?.[name]?.[f] ?? {};
+        const grid = base.map((row, y) => lines[y] ?? row);
+        const want = grid.flatMap((row) => [...row].flatMap((ch) => (ch === "." ? [0, 0, 0, 0] : rgba(palette[ch]))));
+        expect([...paintGrid(grid, palette).data], `${breed} ${name} ${f}`).toEqual(want);
+      });
     }
   }
 });
 
 it("품종 시트는 atlas.png와 같은 배치다 (동작마다 한 줄, 칸 48×48)", () => {
-  const sheet = paintSheet(atlas, "black");
+  // 덧칠이 없는 기준 품종으로 배치만 본다. 덧칠은 breed_patches_cover_base_grid.test.ts가 본다
+  const sheet = paintSheet(atlas, "ginger_white");
   expect([sheet.width, sheet.height]).toEqual([288, 576]);
   for (const [name, action] of Object.entries(atlas.actions)) {
     atlas.grids[name].forEach((grid, f) => {
-      const cell = paintGrid(grid, atlas.palettes.black);
+      const cell = paintGrid(grid, atlas.palettes.ginger_white);
       for (let y = 0; y < atlas.cell; y++) {
         for (let x = 0; x < atlas.cell; x++) {
           expect(pixel(sheet, f * atlas.cell + x, action.row * atlas.cell + y)).toEqual(pixel(cell, x, y));
