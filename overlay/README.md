@@ -100,7 +100,7 @@ nyang-overlay hook <port> <token>        # SessionStart command hook. Claude Cod
 - 표식이 버려진 hook과 남은 hook의 끝난 시각은 30ms도 차이 나지 않습니다. 항목 4(20회 중 20회 감지)는 Node hook이 그만큼 늦게 끝나서 통과한 것으로 보입니다(추론).
 - 수정한 hook은 브로커에 등록을 먼저 보낸 뒤, Claude Code 콘솔의 제목이 처음 읽은 값에서 바뀔 때까지 10ms 간격으로 기다립니다. 상한 1초는 시작값입니다. `source`가 `startup`·`resume`일 때만 기다리고, `clear`·`compact`는 제목이 이미 써진 뒤라 기다리지 않습니다.
 - 브로커가 등록을 받은 때부터 시작 제목이 써질 때까지는 59–90ms였습니다(4회). Claude Code가 잰 hook 시간이 그보다 긴 것은 화면을 처음 그리는 동안 hook 종료를 늦게 알아채기 때문으로 보입니다(추론). 시작 제목이 써지는 시각은 수정 전과 같은 범위였습니다.
-- **결정 필요:** 계획서의 "Hook 추가 지연 100ms 미만"을 `SessionStart` hook에도 적용한다면([항목 7](../experiments/07-hook-latency/README.md)의 결정 필요), 이 대기와 함께 둘 수 없습니다.
+- **결정 (2026-12-04):** 계획서의 "Hook 추가 지연 100ms 미만"은 `SessionStart` hook에 적용하지 않고 이 대기를 둡니다([항목 7](../experiments/07-hook-latency/README.md#구현에-반영할-것)).
 - 표식은 대화가 시작될 때까지 분할 창과 탭의 제목으로 남습니다(`nyang:<8자>`).
 
 ### 견고성 (2번 조각)

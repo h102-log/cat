@@ -18,6 +18,7 @@
 | `results-early.json` | debug 브로커로 돌린 로그 8개의 표본(http 119건). 녹화용 hook 구성으로 돌린 세션이 섞여 있음 |
 | `results-no-broker.json` | 브로커를 내린 뒤 새로 띄운 세션 1개의 표본(http 실패 4건) |
 | `two-sessions.broker.jsonl` | 동시에 띄운 세션 2개의 브로커 로그(2단계 완료 기준 확인용, `results-early.json`에 든 세션) |
+| `deny-while-subagent-waits.hooks.jsonl` | 권한 대화상자가 둘 떠 있을 때 주 세션의 것을 거부한 세션의 hook 순서(2026-12-04, 아래 "녹화 방법"의 끝. 테스트 자료와 같은 필드만 남김) |
 | `session-start.ps1` | 숨김 콘솔에서 세션을 차례로 띄워 `SessionStart` hook 시간만 측정 |
 | `hook-trace.patch` | hook에 구간별 시각 기록을 넣는 임시 패치(저장소 소스에는 적용하지 않음) |
 | `trace-report.mjs` | 위 패치로 남긴 기록을 Claude Code 로그·브로커 로그와 맞춰 구간별 시간으로 계산 |
@@ -41,6 +42,27 @@ node measure.mjs --json results.json <폴더>\debug-*.txt
 - 녹화할 때는 지금 등록하지 않는 `MessageDisplay`와 `PostToolUse`도 hook 설정에 넣었습니다(이벤트 순서를 보려는 것이었고, 뺀 이유는 [broker README](../../broker/README.md#문서와-다르게-둔-곳)에 있습니다).
 - 시나리오는 Esc 중단, 권한 요청과 승인, 백그라운드 서브에이전트, 도구 실패 3회·병렬 도구·`/clear`·강제 종료입니다.
 - 테스트 자료로 옮길 때 프롬프트, 도구 입출력, 경로를 지우고 브로커가 읽는 필드와 수신 시각만 남겼습니다. `raw.jsonl` 원본은 커밋하지 않았습니다.
+
+**압축(compact) 녹화 (2026-12-04, Claude Code 2.1.336):** `compact-manual.jsonl`과 `compact-auto-mid-turn.jsonl`은 아래처럼 따로 받았습니다. 결과는 [broker README](../../broker/README.md#2단계에서-로그로-확인한-것)에 있습니다.
+
+- 세션은 WT 분할 창이 아니라 숨김 콘솔(`conhost.exe`)에서 `claude --model haiku --settings <파일>`로 띄웠습니다(`session-start.ps1`과 같은 방식). 입력은 [`console-keys.ps1`](../08-interrupt-recovery/console-keys.ps1)로 콘솔 입력 버퍼에 써넣었고, 세션은 `/exit`로 끝냈습니다.
+- 브로커가 쓴 hook 설정에 `PreCompact`와 `PostCompact`를 `Stop`과 같은 http hook으로 더했습니다. 이 둘은 녹화할 때만 등록했습니다.
+- 상태 파일(`~/.claude/sessions/<pid>.json`)의 `status`와 `statusUpdatedAt`은 100ms마다 읽어 바뀔 때만 적었습니다. 그 값은 재생 테스트(`broker/tests/recorded_sessions_replay.rs`)에 들어 있습니다.
+- **수동:** `Read` 도구를 한 번씩 쓰는 턴 2회 → 대기 중에 `/compact` → 14초 뒤 프롬프트 하나 → `/exit`. Git Bash에서 `console-keys.ps1 -Text "/compact"`를 부르면 인자가 `C:/Program Files/Git/compact`로 바뀌어 일반 프롬프트로 들어갑니다(녹화의 셋째 턴이 그것입니다). `MSYS_NO_PATHCONV=1`을 주고 다시 보냈습니다.
+- **턴 중 자동:** 환경 변수 `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=8`을 주고, 긴 출력을 내는 셸 명령 5개(`cat src/state.rs` 등)를 한 번에 하나씩 실행하게 했습니다. 요청 입력이 74k–83k 토큰일 때 압축됐고(3회), 70k에서는 압축되지 않았습니다. 첫 요청은 57k 토큰이었습니다. 값을 25로 준 첫 시도에서는 87k까지 가도 압축되지 않았습니다(1회). 토큰 수는 세션 transcript의 `usage`에서 읽었습니다.
+- 테스트 자료에는 `t`, `hook_event_name`, `session_id`, `source`, `trigger`, `agent_id`, `tool_name`, `reason`, `nyang`의 `pid`·`wt_session`·`hwnd`만 남겼습니다. `compact_summary`, `custom_instructions`, 프롬프트, 경로는 지웠습니다. 숨김 콘솔이라 `wt_session`은 세션을 띄운 쪽의 환경 변수를 물려받은 값이고, `hwnd`는 WT 창이 아니라 그 콘솔 창입니다.
+
+**권한 거부와 압축 추가 녹화 (2026-12-04, Claude Code 2.1.336):** `permission-deny.jsonl`, `compact-then-prompt.jsonl`, `compact-during-subagent.jsonl`, `compact-in-subagent-during-permission.jsonl`은 위 압축 녹화와 같은 방식(숨김 콘솔, haiku, 상태 파일 100ms)으로 받았고, 다른 점만 적습니다. 결과는 [broker README](../../broker/README.md#2단계에서-로그로-확인한-것)에 있습니다.
+
+- 녹화용 설정에는 `PreCompact`·`PostCompact`와 함께 `PostToolUse`·`PermissionDenied`도 더했습니다. `PermissionDenied`는 한 번도 오지 않았고, `PostToolUse`는 테스트 자료에 넣지 않았습니다.
+- **권한 대화상자를 띄우려면 `--permission-mode default`가 필요했습니다.** 이 PC의 기본 권한 모드는 auto이고, 모드를 주지 않고 띄운 세션에서는 셸 명령에 `PermissionRequest`가 오지 않았습니다(서브에이전트 녹화의 `ping`).
+- 작업 폴더는 이미 신뢰한 폴더(`broker/`)로 했습니다. 새 폴더에서는 폴더 신뢰 확인이 먼저 뜹니다(승인하지 않고 닫았습니다).
+- 대화상자의 선택은 `console-keys.ps1 -Keys`에 키를 하나씩 보내고, 화면(`-Dump`)에서 커서 자리를 본 뒤 Enter를 따로 보냈습니다. `powershell -File`로 부를 때 `-Keys Down,Down,Down`은 한 문자열로 넘어가 전송이 실패합니다. 그 뒤에 Enter만 나가 첫 항목(Yes)이 선택된 적이 있습니다(1회, 그 세션은 버렸습니다).
+- **권한 거부:** `mkdir`을 시키는 턴 3회. 대화상자를 No(요청 19.7초 뒤), Esc(23.7초 뒤), 의견을 붙인 No(No에서 Tab을 눌러 의견 입력, 24.6초 뒤)로 닫았습니다.
+- **압축 중에 넣은 프롬프트:** `Read` 턴 2회 → `/compact` → 압축이 도는 중에 프롬프트 입력 → `/exit`.
+- **서브에이전트가 도는 중:** 백그라운드 서브에이전트에게 `ping -n 75 127.0.0.1`을 시키고 주 세션에서 `/compact`. 서브에이전트의 전경 `Start-Sleep`은 Claude Code가 막아 6초 만에 끝났습니다(1회, 쓰지 않음). 이 세션만 auto 모드입니다.
+- **권한 대기 중:** `CLAUDE_AUTOCOMPACT_PCT_OVERRIDE=8`과 `--permission-mode default`. 백그라운드 서브에이전트에게 `broker/` 안의 파일을 `Read`로 하나씩 읽게 하고(14회를 지시했고 8회 뒤에 끝남), 주 세션은 곧바로 `mkdir`을 실행해 권한 대화상자를 열어 둔 채 90.6초 뒤 Esc로 닫았습니다. 그사이 서브에이전트의 문맥이 2번 압축됐습니다.
+- 그 앞의 시도 1회는 서브에이전트가 작업 폴더 밖(`../docs/`)의 파일을 읽으려다 `Read`에도 권한 대화상자가 떠서 압축에 이르지 못했습니다. 이때 주 세션의 대화상자를 거부한 뒤 8.8초 동안 브로커 상태가 대기였습니다([`deny-while-subagent-waits.hooks.jsonl`](deny-while-subagent-waits.hooks.jsonl), broker README "알려진 한계").
 
 ## 결과
 
@@ -119,4 +141,5 @@ release 브로커, 최종 hook 구성(`results.json`):
 - `SessionStart` hook 실행 파일은 더 줄일 것이 거의 없습니다(하는 일 7–9ms). 찍히는 시간의 대부분은 Claude Code 쪽에서 흐릅니다.
 - **결정 필요:** 계획서의 "100ms 미만"을 세션마다 한 번 도는 `SessionStart` command hook에도 적용할지 정해야 합니다. 평소 값(41–77ms)은 기준 안이고, 전체 화면 모드가 꺼진 상태의 값(339–400ms)은 기준 밖입니다.
 - **2026-12-04 추가:** `SessionStart` hook은 이제 Claude Code가 시작 제목을 쓸 때까지 출력을 미룹니다(먼저 끝나면 handshake 표식이 버려져서). 위 `SessionStart` 표는 그 전의 값이고, 미룬 뒤 Claude Code가 잰 hook 시간은 304–332ms였습니다(5회, [overlay README](../../overlay/README.md#handshake-표식과-hook이-끝나는-시점)). 위의 결정 필요와 함께 정해야 합니다.
+- **결정 (2026-12-04):** 계획서의 "100ms 미만"을 `SessionStart` command hook에는 적용하지 않습니다. 시작 제목 대기를 그대로 둡니다. 대기를 없애면 handshake 표식이 버려지기 때문입니다(4회 중 4회).
 - 세션을 띄웠다가 바로 끝내는 실험은 Claude Code의 전체 화면 모드를 끌 수 있습니다. 시험 세션은 정상 기동 표시가 찍힌 뒤에 끝내거나, 측정이 끝난 뒤 `/tui fullscreen`으로 되돌립니다.

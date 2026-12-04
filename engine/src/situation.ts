@@ -15,6 +15,8 @@ export interface SessionView {
   /** 이웃에게서 받은 소음으로 짜증 상태 */
   annoyed: boolean;
   error_loop: boolean;
+  /** 세션이 생긴 뒤 센 실패 횟수. 늘기만 한다. 이 값을 보내지 않던 때의 녹화에는 없다 */
+  failures?: number;
   /** 세션이 도는 분할 창. 창과 짝지어지지 않았으면 null이다 */
   pane: { runtime_id: string } | null;
 }
@@ -48,6 +50,11 @@ export function baseSituation(own: Situation, neighbors: Situation[]): Situation
   return own;
 }
 
+// [의도] 단발 오류(A8)의 `!`는 상황을 바꾸지 않고, 아래 상황의 고양이 위에만 얹는다
+// [이유] 권한 대기·지연(A6·A7)은 사용자의 행동이 필요한 상태라 가리지 않고(03 문서 5.3), A9·B1·C2는 이미 다른 말풍선을,
+//        C1은 상자를 그린다. 사용자가 이 목록으로 확정했다 (specs/2026-12-04-stage1-3-leftover-checks.md D1)
+export const MAY_BANG: Situation[] = ["A2", "A3", "A4", "A5", "B2", "B3", "E1"];
+
 /** 한 번만 재생하는 연출의 길이(ms). */
 export function oneShotMs(situation: "C1" | "C2" | "E1", frameMs: Record<string, number>): number {
   if (situation === "C1") return TUNING.boxFallMs + TUNING.boxPeekLowMs + TUNING.boxPeekMs;
@@ -78,20 +85,33 @@ export interface PoseInput {
   left: number;
   right: number;
   top: number;
+  /** 단발 오류(A8)의 `!`를 얹을지. MAY_BANG에 없는 상황에서는 얹지 않는다 */
+  bang?: boolean;
+}
+
+/** 고양이 옆에 놓는 소품. 자리는 그 동작·프레임의 `atlas.anchors` 값이고, x·y는 고양이 칸이 제자리에서 옮겨진 도트 수다. */
+function beside(atlas: SceneAtlas, name: string, action: string, frame: number, x: number, y: number, flip: boolean): Part {
+  const [ax, ay] = atlas.anchors[action][name][frame];
+  // 고양이를 뒤집을 때 함께 뒤집는 소품은 자리도 칸 안에서 좌우를 바꾼다
+  const width = atlas.props[name][0].length;
+  return { kind: "prop", name, frame: 0, x: x + (flip ? atlas.cell - ax - width : ax), y: y + ay, flip };
+}
+
+/** 상황 하나의 한 순간에 그릴 것들. 단발 오류의 `!`는 고양이를 따라가고, 그동안 다른 말풍선은 그리지 않는다. */
+export function pose(atlas: SceneAtlas, frameMs: Record<string, number>, input: PoseInput): Part[] {
+  const parts = situationParts(atlas, frameMs, input);
+  if (!input.bang || !MAY_BANG.includes(input.situation)) return parts;
+  const body = parts.find((part) => part.kind === "cat")!;
+  return [...parts.filter((part) => !part.name.startsWith("bubble_")), beside(atlas, "bubble_bang", body.name, body.frame, body.x, body.y, body.flip)];
 }
 
 /** 상황 하나의 한 순간에 그릴 것들. 앞에 있는 것부터 그린다(소품이 고양이를 덮는다). */
-export function pose(atlas: SceneAtlas, frameMs: Record<string, number>, input: PoseInput): Part[] {
+function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, input: PoseInput): Part[] {
   const { situation, t } = input;
   const elapsed = t - input.since;
   const loop = (action: string, frames = atlas.actions[action].frames) => frameAt(frames, frameMs[action], t);
   const cat = (name: string, frame: number, x = 0, y = 0, flip = false): Part => ({ kind: "cat", name, frame, x, y, flip });
-  const prop = (name: string, action: string, frame: number, x = 0, y = 0, flip = false): Part => {
-    const [ax, ay] = atlas.anchors[action][name][frame];
-    // 고양이를 뒤집을 때 함께 뒤집는 소품은 자리도 칸 안에서 좌우를 바꾼다
-    const width = atlas.props[name][0].length;
-    return { kind: "prop", name, frame: 0, x: x + (flip ? atlas.cell - ax - width : ax), y: y + ay, flip };
-  };
+  const prop = (name: string, action: string, frame: number, x = 0, y = 0, flip = false) => beside(atlas, name, action, frame, x, y, flip);
   const withProp = (action: string, name: string, frame = loop(action)) => [cat(action, frame), prop(name, action, frame)];
 
   switch (situation) {

@@ -1,5 +1,6 @@
-// [의도] 문서에 값이 없는 연출 수치를 한 곳에 모은다. 플레이그라운드에서 보고 고친다
-// [이유] 01·03·04 문서와 sprites/actions/README.md는 아래 값을 정하지 않았다. 모두 확정값이 아니라 조정할 시작값이고,
+// [의도] 문서에 값이 없는 연출 수치를 한 곳에 모은다
+// [이유] 01·03·04 문서와 sprites/actions/README.md는 아래 값을 정하지 않았다. 사용자가 플레이그라운드에서 보고
+//        이 값으로 확정했다 (specs/2026-12-04-stage1-3-leftovers.md A11).
 //        테스트는 값이 아니라 구조(방 안에 머묾, 상자가 닿은 뒤에 고양이가 나옴 등)만 본다
 //        (specs/2026-12-03-canvas-engine-situations-rooms.md)
 export const TUNING = {
@@ -19,4 +20,6 @@ export const TUNING = {
   lookAroundCycles: 2,
   /** E1에서 차례로 보이는 loaf_blink 프레임 (0 반쯤 감음, 1 감음) */
   blinkFrames: [0, 1, 1, 0],
+  /** 단발 오류(A8)의 `!`를 띄워 두는 시간(ms). sprites/actions/README.md 3장 A8의 "약 1초"다 */
+  bangMs: 1000,
 };

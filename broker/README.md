@@ -66,6 +66,7 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 
 - **보정 루프(1초 주기):** 등록된 PID의 프로세스가 사라졌으면 세션을 지웁니다. 진행 중인 세션은 상태 파일(`~/.claude/sessions/<pid>.json`)을 읽어, 권한 대기에 들어간 뒤에 `busy`로 바뀌었으면 권한 대기를 풀고, 마지막 hook 뒤에 `idle`로 바뀌었으면 대기로 되돌립니다.
 - **시간만 흘러 바뀌는 것:** 권한 지연(15초), 소음 감쇠(초당 −5), 오류 창(60초 안에 3회 이상이면 `error_loop`).
+- **실패 누적 횟수(`failures`):** 실패를 셀 때마다 1 늘고, 오류 창이 지나도 줄지 않습니다. 실패 hook마다 `state`가 따로 나갑니다. 엔진은 이 값이 늘어난 메시지를 받았을 때만 단발 오류(말풍선 `!` 약 1초)를 그립니다([engine](../engine/README.md)). 1초를 재는 것은 엔진이고, 브로커는 횟수만 냅니다.
 - 브로커보다 먼저 시작된 세션은 `UserPromptSubmit`, `PreToolUse`, `PostToolBatch`, `PermissionRequest`, `SubagentStart`가 올 때 새로 만듭니다. 끝을 알리는 이벤트로는 만들지 않습니다.
 
 ## 출력
@@ -74,7 +75,7 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 
 ```json
 {"t":1796263101708,"event":"PreToolUse","session":"f13c6023-…","agent":null,"tool":"PowerShell","source":null,"notification":null}
-{"t":1796263101250,"state":{"type":"session","session_id":"78eb7f1a-…","tag":"nyang:78eb7f1a","phase":"thinking","zoomies":false,"annoyed":false,"error_loop":false,"subagents":0,"pid":17248,"wt_session":"529e4649-…","hwnd":3408686,"status_file":"C:\\Users\\…\\.claude\\sessions\\17248.json","pane":null,"noise":0,"heard":0}}
+{"t":1796263101250,"state":{"type":"session","session_id":"78eb7f1a-…","tag":"nyang:78eb7f1a","phase":"thinking","zoomies":false,"annoyed":false,"error_loop":false,"failures":0,"subagents":0,"pid":17248,"wt_session":"529e4649-…","hwnd":3408686,"status_file":"C:\\Users\\…\\.claude\\sessions\\17248.json","pane":null,"noise":0,"heard":0}}
 ```
 
 - `state`는 세션의 모습이 바뀔 때만 적습니다. `phase`는 `idle`, `thinking`, `working`, `permission_wait`, `permission_late` 중 하나입니다. 세션이 없어지면 `{"type":"removed","session_id":…}`입니다.
@@ -102,11 +103,11 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 | 권한 대기 해제(결정 8.4) | 다음 `PreToolUse`(5.1) | 상태 파일의 `busy`(선택지 C)와, 승인된 도구가 끝날 때의 이벤트(선택지 B)로도 해제 | **결정.** 승인한 뒤 도구가 끝날 때까지 hook이 하나도 오지 않았습니다(8초짜리 명령 2회. 승인 시각을 적어 둔 둘째 요청에서는 7.6초 동안). 그 요청에서 상태 파일은 승인 0.4초 뒤 `busy`가 됐습니다(`tests/recorded_sessions_replay.rs`의 권한 테스트 2개) |
 | 대기 시간 상한 | 새 이벤트 없이 상한보다 오래 이어지면 대기로(4.3 검사 3) | 넣지 않음 | **결정.** 상한 값은 두 문서 모두 정하지 않았습니다. PID 확인, `Interrupt`, 상태 파일로 알려진 구멍을 먼저 막고, 값은 실제 로그를 보고 정하기로 했습니다 |
 | Thinking 진입 | `PostToolUse` 후 300–500ms 안에 `PreToolUse`가 없을 때(5.1) | `PostToolBatch`가 오면 바로 생각 중 | `PostToolBatch`는 도구 묶음이 끝날 때마다(도구가 하나여도) `PostToolUse` 7–68ms 뒤에 왔습니다(녹화 15건). 타이머가 필요 없고, 병렬 호출 묶음에서도 한 번만 옵니다 |
-| 등록하지 않은 이벤트 | `PostToolUse`, `MessageDisplay`, `PostCompact`도 등록(4.5) | 등록하지 않음 | `PostToolUse`는 `PostToolBatch`와 `PostToolUseFailure`로 충분했습니다. `MessageDisplay`는 보조 신호(5.1)인데 쓰는 규칙을 만들지 않았습니다. `PostCompact` 뒤 Thinking 규칙은 **구현하지 않았습니다**(아래 "알려진 한계"). `PreCompact`는 03 문서의 목록에 없고 쓰는 규칙도 없습니다 |
+| 등록하지 않은 이벤트 | `PostToolUse`, `MessageDisplay`, `PostCompact`도 등록(4.5) | 등록하지 않음 | `PostToolUse`는 `PostToolBatch`와 `PostToolUseFailure`로 충분했습니다. `MessageDisplay`는 보조 신호(5.1)인데 쓰는 규칙을 만들지 않았습니다. `PostCompact` 뒤 Thinking 규칙은 넣지 않았습니다. 2026-12-04에 녹화한 압축에서는 규칙 없이도 턴 중 압축은 생각 중으로, 대기 중 수동 `/compact`는 대기로 남았고, 03 문서 문구대로 `PostCompact`마다 깨우면 수동 압축 뒤에 `Stop`이 오지 않아 생각 중에 갇힙니다(아래 "2단계에서 로그로 확인한 것"). `PreCompact`는 03 문서의 목록에 없고 쓰는 규칙도 없습니다 |
 | `SessionStart` hook의 구현 | Node 단일 파일 스크립트가 후보(4.5 비고, 추론) | 브로커 실행 파일의 하위 명령(Rust) | **결정**(브로커 언어를 Rust로). Claude Code PID와 WT 창 핸들을 얻는 Win32 호출을 같은 실행 파일에서 합니다. hook이 하는 일은 7–9ms였습니다([항목 7 기록](../experiments/07-hook-latency/README.md#sessionstart-command-hook)) |
-| `SessionStart` hook이 끝나는 때 | "브로커로 HTTP POST(타임아웃 50ms) 후 즉시 종료"(01 문서 4.1) | 브로커에는 바로 보내고, 출력은 Claude Code가 시작 제목을 쓸 때까지 미룸(상한 1초, `startup`·`resume`만) | **가정**(2026-12-04, 묻지 않고 놓음). 바로 끝난 hook의 표식은 4회 중 4회 버려졌고, 미룬 뒤에는 5회 중 5회 짝지어졌습니다([overlay README](../overlay/README.md#handshake-표식과-hook이-끝나는-시점)). Claude Code가 잰 hook 시간은 58–65ms에서 304–332ms가 됐습니다. "100ms 미만"을 이 hook에 적용할지와 함께 정해야 합니다 |
+| `SessionStart` hook이 끝나는 때 | "브로커로 HTTP POST(타임아웃 50ms) 후 즉시 종료"(01 문서 4.1) | 브로커에는 바로 보내고, 출력은 Claude Code가 시작 제목을 쓸 때까지 미룸(상한 1초, `startup`·`resume`만) | **결정**(2026-12-04). 계획서의 "Hook 추가 지연 100ms 미만"을 이 hook에는 적용하지 않고 대기를 둡니다. 바로 끝난 hook의 표식은 4회 중 4회 버려졌고, 미룬 뒤에는 5회 중 5회 짝지어졌습니다([overlay README](../overlay/README.md#handshake-표식과-hook이-끝나는-시점)). Claude Code가 잰 hook 시간은 58–65ms에서 304–332ms가 됐습니다. 상한 1초는 시작값 그대로입니다 |
 | 서브에이전트 | 주 세션의 `Stop`으로 대기. `SubagentStop`으로는 바꾸지 않음(5.1) | 주체별로 따로 셈. 주 에이전트가 `Stop`해도 서브에이전트가 돌고 있으면 대기가 아님 | 서브에이전트는 백그라운드로 돌아서, 주 세션의 `Stop`이 먼저 오고 서브에이전트의 도구 호출이 이어졌습니다(`fixtures/background-subagent.jsonl`). 또 주 세션의 `Stop` 약 1초 뒤마다 `SubagentStart` 없는 `SubagentStop`이 왔습니다(9건, 968–1208ms 뒤, `agent_type` 빈 값) |
-| Error 루프의 끝 | 해제 조건 없음 | 60초 창 안의 실패가 3회 미만이 되면 꺼짐 | 문서에 규칙이 없어 창을 그대로 적용했습니다. 3회 미만의 단발 오류를 1초 보여 주는 반응(5.1, 추론)은 연출이 정해지지 않아(5.2) 만들지 않았습니다 |
+| Error 루프의 끝 | 해제 조건 없음 | 60초 창 안의 실패가 3회 미만이 되면 꺼짐 | 문서에 규칙이 없어 창을 그대로 적용했습니다. 3회 미만의 단발 오류를 1초 보여 주는 반응(5.1, 추론)은 2026-12-04에 만들기로 정해, 브로커는 실패 누적 횟수(`failures`)를 내보내고 엔진이 `!`를 약 1초 띄웁니다. 그래서 Error 루프가 꺼진 뒤의 실패도 한 번씩 보입니다 |
 | 받은 소음의 감쇠 | 01 문서 5.3: 받은 소음에도 감쇠가 적용되는지 원본에 없음 | 본인 소음과 같이 초당 −5 | 감쇠가 없으면 짜증 해제(40 미만)가 일어날 수 없습니다 |
 | 이웃 전파량 | 본인 상승분의 70% | 상한(100)에 걸려 실제로 오른 양의 70% | 소음이 100에 붙어 있는 동안 이웃 소음만 계속 오르지 않게 했습니다(`state_noise.rs`) |
 | 상태가 겹칠 때(5.3) | 결정 필요 | `phase`는 권한 > 도구 > 생각 > 대기. 우다다·짜증·오류 루프는 별도 값으로 함께 내보냄 | 무엇을 먼저 그릴지는 Canvas 엔진(3단계)에서 정하도록 남겼습니다. 순서는 2026-12-03에 정했습니다(03 문서 5.3, [engine](../engine/README.md)) |
@@ -127,17 +128,27 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 - **권한 승인 뒤의 이벤트 순서:** `PreToolUse` → `PermissionRequest`(27–212ms 뒤, 3건) → `Notification`(`permission_prompt`, 약 6.0초 뒤, 2건) → 승인 → 도구가 끝날 때까지 이벤트 없음 → `PostToolBatch`.
 - **`claude agents --json`:** 일반 대화형 세션도 `kind=interactive`와 `status`(busy/idle)로 나옵니다. 한 번 부르는 데 171ms가 걸려(1회 측정) 주기적으로 부르지 않고 상태 파일을 읽습니다.
 - `Notification`(`idle_prompt`)은 `Stop` 약 60초 뒤에 왔고(2건), 권한 대기로 보지 않습니다.
+- **압축(compact) 흐름 (Claude Code 2.1.336, 2026-12-04):** 압축 1회는 `PreCompact` → `SubagentStop`(`SubagentStart` 없음, `agent_type` 빈 값) → `SessionStart`(`source: compact`) → `PostCompact` 순서로 왔고 `session_id`는 그대로였습니다(8건, 8.7–28.4초). 이 `SubagentStop`의 `agent_id`는 돌고 있는 서브에이전트의 것과 달랐습니다. `PreCompact`·`PostCompact`는 녹화할 때만 등록했습니다.
+  - **대기 중 수동 `/compact`(1건):** `UserPromptSubmit`도 `Stop`도 오지 않았습니다. 상태 파일은 압축 동안 `busy`였다가 `idle`로 돌아왔습니다. 세션은 처음부터 끝까지 대기로 남습니다(`fixtures/compact-manual.jsonl`).
+  - **턴 중 자동 압축(한 턴에 3건):** 도구 묶음이 끝난 직후(`PostToolBatch` 25–34ms 뒤)에 시작했고, 앞의 둘은 다음 `PreToolUse`로, 마지막은 `Stop`으로 이어졌습니다. 상태 파일은 턴 내내 `busy`였습니다(100ms 간격으로 읽음). 세션은 압축 동안과 직후에 생각 중으로 남습니다(`fixtures/compact-auto-mid-turn.jsonl`).
+  - **`/compact`가 도는 중에 넣은 프롬프트(1건):** 압축(9.2초)이 끝나고 `PostCompact` 60ms 뒤에 `UserPromptSubmit`이 왔고 `Stop`으로 끝났습니다. 상태 파일은 압축이 시작될 때 `busy`가 되어 그 턴이 끝날 때까지 `busy`였습니다. 세션은 압축 동안 대기, 그 뒤 생각 중, `Stop` 뒤 대기입니다(`fixtures/compact-then-prompt.jsonl`).
+  - **백그라운드 서브에이전트가 도는 중의 수동 `/compact`(1건, 8.7초):** 서브에이전트의 hook은 압축 뒤에도 같은 `agent_id`로 이어졌습니다. 세션은 압축 동안 도구 실행 중으로 남습니다(`fixtures/compact-during-subagent.jsonl`).
+  - **권한 대기 중 서브에이전트의 자동 압축(한 세션에 2건, 28.4초·23.4초):** 주 세션이 권한 대화상자를 90.6초 열어 둔 동안 백그라운드 서브에이전트의 문맥이 압축됐습니다. 이때는 `PreCompact`·`SessionStart`(`compact`)·`PostCompact`에 그 서브에이전트의 `agent_id`가 붙어 왔습니다. 상태 파일은 내내 `waiting`이었고, 세션은 권한 대기(15초 뒤 권한 지연)로 남습니다(`fixtures/compact-in-subagent-during-permission.jsonl`).
+  - 다섯 경우 모두 지금 규칙(`SessionStart`의 `compact`는 상태를 건드리지 않음)만으로 그렇게 찍혀, 규칙을 더하지 않았습니다. 녹화 방법은 [항목 7 기록](../experiments/07-hook-latency/README.md#녹화-방법-broker-테스트-자료)에 있습니다.
+- **권한 거부 (Claude Code 2.1.336, 2026-12-04, `--permission-mode default`):** 권한 대화상자에서 No(1건)나 Esc(1건)로 거부하면 `Stop` 없이 `Interrupt`(`reason: permission_denied`, `source: user`)가 왔습니다. 의견을 붙여 거부하면(1건) `Interrupt` 없이 `PostToolBatch` → `Stop`으로 턴이 이어졌습니다. 세 번 모두 `PostToolUseFailure`는 오지 않아, 거부는 실패로 세지 않고 `!`도 뜨지 않습니다(`fixtures/permission-deny.jsonl`). 녹화할 때만 등록한 `PermissionDenied`도 오지 않았습니다.
 
 ## 검증
 
-- **테스트 66개 통과**(2026-12-04). `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
+- **테스트 77개 통과**(2026-12-04). `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `state_failure_count`(실패 누적 횟수), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
 - **실제 세션 2개(2단계 완료 기준):** 분할 창 2개에 세션을 동시에 띄워 로그를 확인했습니다([`two-sessions.broker.jsonl`](../experiments/07-hook-latency/two-sessions.broker.jsonl)). 한 세션은 `idle → thinking → working → thinking → idle → removed`, 권한 프롬프트가 뜬 다른 세션은 `idle → thinking → working → permission_wait → working → thinking → idle → removed`로 찍혔습니다. ws 구독자가 받은 메시지 28건도 로그의 상태 변화와 순서까지 같았습니다.
 - **Hook 지연(실험 항목 7):** 합격. http hook p95 64ms. [기록](../experiments/07-hook-latency/README.md)
 - **중단 복구(실험 항목 8):** 합격. 15회 중 15회. [기록](../experiments/08-interrupt-recovery/README.md)
 
 ## 알려진 한계
 
-- **압축(compact) 흐름을 확인하지 못했습니다.** 녹화한 세션에 압축이 없었습니다. `SessionStart`의 `source`가 `compact`면 상태를 건드리지 않는다는 규칙은 테스트에만 있고, `PostCompact` 뒤 Thinking 규칙(03 문서 5.1)은 없습니다.
+- **대기 중 수동 `/compact`가 도는 동안(녹화에서 9.9초)에도 대기로 보입니다.** 그동안 오는 것은 등록하지 않은 `PreCompact`·`PostCompact`와 상태를 건드리지 않는 `SessionStart`(`compact`)뿐이고, 상태 파일의 `busy`는 쉬는 세션을 깨우지 않습니다. 2026-12-04에 사용자가 이대로 두기로 정했습니다([잔여 확인 스펙](../specs/2026-12-04-stage1-3-leftover-checks.md) D2).
+- **주 세션의 권한 거부는 아직 도는 서브에이전트까지 쉬게 합니다.** `Interrupt`는 모든 주체를 쉬게 합니다. 권한 대화상자가 둘(주 세션의 명령, 서브에이전트의 `Read`) 떠 있던 녹화 1건에서 앞의 것을 거부하자, 서브에이전트의 대화상자가 남아 있는 8.8초 동안 세션이 대기로 찍혔습니다. 상태 파일은 그동안 `waiting`이었고, 서브에이전트의 다음 hook에서 다시 깨어났습니다([원자료](../experiments/07-hook-latency/deny-while-subagent-waits.hooks.jsonl)). 고칠지는 정하지 않았습니다([결정 원장](../docs/06-nyang-terminal-decision-ledger.md) Q18).
+- **압축과 권한 거부 녹화는 경우마다 1건씩입니다**(haiku, Claude Code 2.1.336). 주 세션이 권한을 기다리는 중에 주 세션 자신의 문맥이 압축되는 경우와 auto 모드에서 분류기가 거부하는 경우는 보지 않았습니다.
 - **브로커를 다시 띄우면 이미 떠 있는 세션과 끊깁니다(추론).** 포트와 토큰이 실행마다 바뀌는데, 세션은 시작할 때 읽은 설정을 계속 씁니다. 설치 방식(5단계)에서 풀 문제입니다.
 - **브로커보다 먼저 시작된 세션**은 `SessionStart` 등록이 없어 PID와 창을 모릅니다. 상태는 따라가지만 강제 종료를 알아챌 수 없고 handshake도 없습니다.
 - **상태 파일은 문서화되지 않은 내부 파일**입니다. 필요한 세 필드만 읽고, 모양이 다르면 무시합니다. 그러면 권한 대기는 도구가 끝날 때까지 남습니다.
