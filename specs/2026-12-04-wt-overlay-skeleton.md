@@ -40,11 +40,11 @@
 - [x] R1 (미결) `SessionStart` hook이 Claude Code의 시작 제목을 기다리는 것(상한 1초, `startup`·`resume`)은 묻지 않고 넣은 수정이다 — broker/src/hook.rs:24 Claude Code 2.1.336이 먼저 끝난 hook의 표식을 버려서 넣었다. Claude Code가 잰 hook 시간이 58–65ms에서 304–332ms가 됐다. 계획서의 "Hook 추가 지연 100ms 미만"을 이 hook에 적용할지(`experiments/07-hook-latency/README.md`의 결정 필요)와 함께 사용자가 정한다 → specs/2026-12-04-stage1-3-leftovers.md
 - [ ] R2 (미결) 배율 `round(2 × devicePixelRatio)`와 고양이 자리(방 아랫변 가운데)는 시작값이다 — engine/overlay/route.ts:57 고양이가 Claude Code 입력줄 자리와 겹쳐 글자를 가린다. 04 문서 10.2 결정 5와 함께 사용자가 정한다
 - [ ] R3 (미결) 브로커의 이웃 간격 8px, WinEvent 뒤 조용한 시간 100ms, 빈 창 재탐색 2초, ws 재접속 1초는 문서에 없어 놓은 시작값이다 — broker/src/state.rs:27 나머지는 overlay/src/tracker.rs:21, overlay/src/track.rs:15, engine/overlay/main.ts:12
-- [ ] R4 (미결) 유휴 CPU가 코어 1개 기준 1.00%로 계획서의 "1% 미만" 경계에 있다 — overlay/README.md:68 판정은 이 조각의 범위 밖이다. 측정은 hook 수정 전 빌드(`d2be0d7`)로 했다(수정은 hook 하위 명령에만 닿는다)
-- [ ] R5 (보류) WT를 클릭해 앞으로 가져올 때 7회 중 1회는 오버레이가 다음 250ms 주기에야 WT 위로 돌아왔다 — overlay/src/tracker.rs:137 전경 이벤트와 z-order 변화의 경합으로 보인다(추론). 견고성 조각에서 다룬다
-- [ ] R6 (미검증) Alt+Tab 목록은 직접 눌러 보지 않고 확장 스타일로만 판단했다 — overlay/src/win.rs:103
-- [ ] R7 (미검증) WT 바로 위가 topmost 창뿐일 때의 z-order(`Place::Top`)는 실제 창에서 확인하지 못했다 — overlay/src/geometry.rs:29 단위 테스트만 있다
-- [ ] R8 (미검증) 창 끝을 끌어 크기를 바꾸는 동안에는 주기마다 분할 창을 다시 찾는다. 그동안의 WT 메모리는 재지 않았다 — overlay/src/track.rs:22
+- [ ] R4 (미결) 유휴 CPU가 코어 1개 기준 1.00%로 계획서의 "1% 미만" 경계에 있다 — overlay/README.md:69 판정은 이 조각의 범위 밖이다. 측정은 hook 수정 전 빌드(`d2be0d7`)로 했다(수정은 hook 하위 명령에만 닿는다)
+- [x] R5 (보류) WT를 클릭해 앞으로 가져올 때 7회 중 1회는 오버레이가 다음 250ms 주기에야 WT 위로 돌아왔다 — overlay/src/tracker.rs:137 전경 이벤트와 z-order 변화의 경합으로 보인다(추론). 견고성 조각에서 다룬다 → specs/2026-12-04-wt-overlay-robustness.md
+- [x] R6 (미검증) Alt+Tab 목록은 직접 눌러 보지 않고 확장 스타일로만 판단했다 — overlay/src/win.rs:103 → specs/2026-12-04-wt-overlay-robustness.md
+- [x] R7 (미검증) WT 바로 위가 topmost 창뿐일 때의 z-order(`Place::Top`)는 실제 창에서 확인하지 못했다 — overlay/src/geometry.rs:29 단위 테스트만 있다 → 기각: 분할 창이 있는 WT 창 바로 위에는 항상 WT가 소유한 창(`PseudoConsoleWindow`, IME 창)이 있어 이 경로에 닿지 않았다. WT가 전경이고 topmost 창이 겹친 경우는 specs/2026-12-04-wt-overlay-robustness.md의 A7로 확인했다
+- [x] R8 (미검증) 창 끝을 끌어 크기를 바꾸는 동안에는 주기마다 분할 창을 다시 찾는다. 그동안의 WT 메모리는 재지 않았다 — overlay/src/track.rs:22 → specs/2026-12-04-wt-overlay-robustness.md
 - [ ] R9 (미검증) 사용자가 실제 화면을 보지 않았다 — overlay/README.md:11 어두운 배경의 검은 고양이, 배율 3의 크기, 입력줄 가림, 대화 전까지 탭 제목에 남는 `nyang:<8자>`를 직접 실행해 본다
 - [ ] R10 (미검증) MSVC 툴체인으로는 빌드해 보지 않았다 — overlay/Cargo.toml:1 GNU 링커가 `.rsrc merge failure: multiple non-default manifests` 경고를 낸다(실행은 정상)
 - [ ] R11 (수용) hook을 겸하는 실행 파일(24MB)의 hook 시간은 수정 전 58–65ms로 `cat-broker.exe`(41–77ms, 실험 항목 7)와 같은 범위였다 — overlay/src/main.rs:12 D4를 그대로 둔다

@@ -19,10 +19,17 @@ use crate::win::{self, Hooks, Wake};
 const POLL: Duration = Duration::from_millis(250);
 // WinEvent는 한꺼번에 쏟아지므로(실험 5) 이만큼 조용해진 뒤에 한 번만 다시 찾는다. 문서에 근거가 없는 시작값이다.
 const HINT_QUIET: Duration = Duration::from_millis(100);
+// [의도] WT가 앞으로 나올 때 오버레이가 다음 폴링을 기다리지 않고 WT 위로 돌아오게, 이동·전경 이벤트 뒤에 한 번 더 맞춘다.
+// [이유] 이벤트를 받은 때에만 맞추던 빌드는 20회 중 20회 다음 폴링에야 돌아왔다(27–216ms). WT의 z-order는 WT가
+//        전경 창이 되고 0.8–6.2ms 뒤에 바뀌었다(같은 20회). 한 번 더 맞춘 뒤로는 40회 모두 62ms 안에 돌아왔다
+//        (overlay/README.md "전경 전환"). 30ms는 0.8–6.2ms보다 넉넉히 둔 시작값이다.
+const SETTLE: Duration = Duration::from_millis(30);
 
 struct Tracked {
     /// 오버레이 창 핸들.
     overlay: isize,
+    /// 마지막으로 본 오버레이 창의 cloak 값. 바뀔 때만 로그를 남긴다.
+    cloaked: u32,
     /// 보관한 분할 창 요소와, 마지막으로 읽은 창 기준 사각형.
     panes: Vec<(PaneElement, Option<Rect>)>,
     found_at: Instant,
@@ -53,12 +60,22 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
     let mut watched: HashSet<u32> = HashSet::new();
     let mut hint_at: Option<Instant> = None;
     let mut polled_at: Option<Instant> = None;
+    let mut settle_at: Option<Instant> = None;
     loop {
-        let wait = polled_at.map_or(Duration::ZERO, |at| POLL.saturating_sub(at.elapsed()));
-        let first = woken.recv_timeout(wait).ok();
-        if first.into_iter().chain(woken.try_iter()).any(|w| w == Wake::Hint) {
-            hint_at = Some(Instant::now());
+        let mut wait = polled_at.map_or(Duration::ZERO, |at| POLL.saturating_sub(at.elapsed()));
+        if let Some(at) = settle_at {
+            wait = wait.min(at.saturating_duration_since(Instant::now()));
         }
+        let first = woken.recv_timeout(wait).ok();
+        let mut moved = false;
+        for wake in first.into_iter().chain(woken.try_iter()) {
+            match wake {
+                Wake::Hint => hint_at = Some(Instant::now()),
+                Wake::Moved => moved = true,
+            }
+        }
+        // 깨어날 때마다 아래에서 오버레이를 맞춘다. 이벤트로 깨어났으면 SETTLE 뒤에 한 번 더 깨어난다.
+        settle_at = if moved { Some(Instant::now() + SETTLE) } else { settle_at.filter(|at| *at > Instant::now()) };
 
         let poll = polled_at.is_none_or(|at| at.elapsed() >= POLL);
         let mut hint = false;
@@ -82,7 +99,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
             for wt in present {
                 if !windows.contains_key(&wt) {
                     if let Some(overlay) = attach(&handle, wt, port, &token) {
-                        windows.insert(wt, Tracked { overlay, panes: Vec::new(), found_at: Instant::now() });
+                        windows.insert(wt, Tracked { overlay, cloaked: 0, panes: Vec::new(), found_at: Instant::now() });
                         eprintln!("WT 창 {wt}에 오버레이 창 {overlay}를 붙였습니다");
                     }
                 }
@@ -95,7 +112,16 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
 
         for (wt, tracked) in windows.iter_mut() {
             // 최소화됐거나 다른 가상 데스크톱에 있으면 그리지 않는다. 창은 숨기지 않고 방만 비운다(투명하고 클릭이 통과해 보이지 않는다).
-            let bounds = if win::hidden(*wt) { None } else { win::frame_bounds(*wt) };
+            let hidden = win::hidden(*wt);
+            let bounds = if hidden { None } else { win::frame_bounds(*wt) };
+            let cloaked = win::cloaked(tracked.overlay);
+            if cloaked != tracked.cloaked {
+                eprintln!("오버레이 창 {}의 cloak 값이 {}에서 {}(으)로 바뀌었습니다", tracked.overlay, tracked.cloaked, cloaked);
+                tracked.cloaked = cloaked;
+            }
+            if geometry::needs_uncloak(hidden, cloaked) {
+                win::uncloak(tracked.overlay);
+            }
             if let Some(bounds) = bounds {
                 follow(*wt, tracked.overlay, bounds);
             }

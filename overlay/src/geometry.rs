@@ -1,4 +1,4 @@
-//! 좌표 변환과 z-order 결정. Win32를 부르지 않는다.
+//! 좌표 변환과 z-order·cloak 복구 결정. Win32를 부르지 않는다.
 use cat_broker::state::Rect;
 
 /// 화면 좌표 사각형을 WT 창 경계의 왼쪽 위 기준으로 옮긴다. 오버레이 창을 그 경계에 맞추므로 캔버스 좌표와 같다.
@@ -9,6 +9,13 @@ pub fn relative(bounds: Rect, screen: Rect) -> Rect {
 /// 두 사각형이 겹치는지.
 pub fn overlaps(a: Rect, b: Rect) -> bool {
     a.x < b.x + b.w && b.x < a.x + a.w && a.y < b.y + b.h && b.y < a.y + a.h
+}
+
+// [의도] 오버레이 창이 "보이는데 그려지지 않는" DWM cloak 상태로 남으면 푼다(03 문서 4.13).
+// [이유] WT가 최소화됐거나 다른 가상 데스크톱에 있는 동안에는 그릴 곳이 없으므로 건드리지 않는다
+//        (specs/2026-12-04-wt-overlay-robustness.md D5).
+pub fn needs_uncloak(wt_hidden: bool, overlay_cloaked: u32) -> bool {
+    !wt_hidden && overlay_cloaked != 0
 }
 
 /// 오버레이 창을 z-order의 어디에 둘지. 값은 창 핸들이다.
