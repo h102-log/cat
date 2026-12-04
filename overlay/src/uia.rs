@@ -1,4 +1,4 @@
-//! WT 분할 창(`TermControl`)을 UI Automation으로 읽는다. 추적 스레드에서만 쓴다.
+//! WT 분할 창(`TermControl`)과 탭 머리(`TabItem`)를 UI Automation으로 읽는다. 추적 스레드에서만 쓴다.
 //! `TextPattern`·`CacheRequest`·이벤트 구독은 쓰지 않는다(CLAUDE.md "실험으로 확인된 구현 제약", 스펙 D7).
 use std::ffi::c_void;
 
@@ -9,21 +9,31 @@ use windows::Win32::System::Ole::{SafeArrayAccessData, SafeArrayDestroy, SafeArr
 use windows::Win32::System::Variant::VARIANT;
 use windows::Win32::UI::Accessibility::{
     CUIAutomation8, IUIAutomation, IUIAutomation2, IUIAutomationCondition, IUIAutomationElement, TreeScope_Descendants, UIA_ClassNamePropertyId,
+    UIA_ControlTypePropertyId, UIA_SelectionItemIsSelectedPropertyId, UIA_TabItemControlTypeId,
 };
 use windows::core::Interface;
 
+const TERM_CONTROL: &str = "TermControl";
 // WT가 응답하지 않을 때 UIA 호출 하나가 추적 스레드를 붙잡아 두는 시간의 상한. 문서에 근거가 없는 시작값이다.
 const TRANSACTION_TIMEOUT_MS: u32 = 2000;
 
 pub struct Uia {
     automation: IUIAutomation,
-    term_controls: IUIAutomationCondition,
+    /// 분할 창이거나 탭 머리인 요소.
+    panes_and_tabs: IUIAutomationCondition,
 }
 
 /// 보관해 두고 주기마다 다시 읽는 분할 창 요소.
 pub struct PaneElement {
     element: IUIAutomationElement,
     /// `42.263796.4.52` 꼴. 탭을 바꿨다 돌아와도 같다(experiments/05-geometry).
+    pub runtime_id: String,
+}
+
+/// 보관해 두고 필요할 때 다시 읽는 탭 머리 요소.
+pub struct TabElement {
+    element: IUIAutomationElement,
+    /// 탭을 바꾸거나 순서를 옮겨도 같다(experiments/09-tab-heads).
     pub runtime_id: String,
 }
 
@@ -37,35 +47,58 @@ impl Uia {
                 let _ = automation.SetTransactionTimeout(TRANSACTION_TIMEOUT_MS);
             }
             // 분할 창은 ClassName으로 찾는다. AutomationId는 비어 있다(experiments/01-uia-tree-dump).
-            let term_controls = automation.CreatePropertyCondition(UIA_ClassNamePropertyId, &VARIANT::from("TermControl"))?;
-            Ok(Uia { automation, term_controls })
+            let term_controls = automation.CreatePropertyCondition(UIA_ClassNamePropertyId, &VARIANT::from(TERM_CONTROL))?;
+            // 탭 머리는 ControlType으로 찾는다(experiments/09-tab-heads).
+            let tab_items = automation.CreatePropertyCondition(UIA_ControlTypePropertyId, &VARIANT::from(UIA_TabItemControlTypeId.0))?;
+            let panes_and_tabs = automation.CreateOrCondition(&term_controls, &tab_items)?;
+            Ok(Uia { automation, panes_and_tabs })
         }
     }
 
-    /// WT 창 하나에서 지금 보이는 분할 창을 모두 찾는다.
+    /// WT 창 하나에서 지금 보이는 분할 창과 탭 머리를 한 번의 `FindAll`로 모두 찾는다.
     /// WT 메모리를 늘리므로(experiments/06-cost) 매 주기 부르지 않는다. 부를 때는 `track::needs_refind`가 정한다.
-    pub fn find_panes(&self, window: isize) -> Vec<PaneElement> {
-        let mut panes = Vec::new();
+    pub fn find(&self, window: isize) -> (Vec<PaneElement>, Vec<TabElement>) {
+        let (mut panes, mut tabs) = (Vec::new(), Vec::new());
         unsafe {
-            let Ok(root) = self.automation.ElementFromHandle(HWND(window as *mut c_void)) else { return panes };
-            let Ok(found) = root.FindAll(TreeScope_Descendants, &self.term_controls) else { return panes };
+            let Ok(root) = self.automation.ElementFromHandle(HWND(window as *mut c_void)) else { return (panes, tabs) };
+            let Ok(found) = root.FindAll(TreeScope_Descendants, &self.panes_and_tabs) else { return (panes, tabs) };
             for i in 0..found.Length().unwrap_or(0) {
                 let Ok(element) = found.GetElement(i) else { continue };
-                if let Some(runtime_id) = runtime_id(&element) {
+                let Some(runtime_id) = runtime_id(&element) else { continue };
+                if element.CurrentClassName().is_ok_and(|class| class == TERM_CONTROL) {
                     panes.push(PaneElement { element, runtime_id });
+                } else {
+                    tabs.push(TabElement { element, runtime_id });
                 }
             }
         }
-        panes
+        (panes, tabs)
+    }
+}
+
+/// 화면 좌표 사각형(물리 px). 요소가 사라졌거나 사각형이 비었으면 None.
+fn bounding_rect(element: &IUIAutomationElement) -> Option<Rect> {
+    let r = unsafe { element.CurrentBoundingRectangle() }.ok()?;
+    let rect = Rect { x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top };
+    (rect.w > 0 && rect.h > 0).then_some(rect)
+}
+
+impl TabElement {
+    /// 탭 머리의 화면 좌표 사각형. 닫힌 탭과 전체 화면에서는 None이다(experiments/09-tab-heads).
+    pub fn rect(&self) -> Option<Rect> {
+        bounding_rect(&self.element)
+    }
+
+    /// 지금 선택된 탭인지. 닫힌 탭의 요소는 마지막 값을 그대로 내므로 다시 찾은 직후의 요소에서만 읽는다.
+    pub fn selected(&self) -> bool {
+        unsafe { self.element.GetCurrentPropertyValue(UIA_SelectionItemIsSelectedPropertyId) }.is_ok_and(|value| bool::try_from(&value).unwrap_or(false))
     }
 }
 
 impl PaneElement {
     /// 화면 좌표 사각형(물리 px). 요소가 사라졌거나 사각형이 비었으면 None.
     pub fn rect(&self) -> Option<Rect> {
-        let r = unsafe { self.element.CurrentBoundingRectangle() }.ok()?;
-        let rect = Rect { x: r.left, y: r.top, w: r.right - r.left, h: r.bottom - r.top };
-        (rect.w > 0 && rect.h > 0).then_some(rect)
+        bounding_rect(&self.element)
     }
 
     /// 분할 창의 현재 제목. `Name`은 시작 제목에 고정되고 `HelpText`가 현재 제목을 따라간다(experiments/03-name-pin, 04-handshake).

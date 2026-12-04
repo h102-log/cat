@@ -3,7 +3,7 @@
 import type { SceneAtlas } from "../src/atlas";
 import { drawSprites, type SheetImages } from "../src/draw";
 import type { SessionView } from "../src/situation";
-import type { BrokerMessage, Room, Sprite, World } from "../src/world";
+import type { BrokerMessage, Room, Sprite, Tab, World } from "../src/world";
 
 /** WT 창 하나에서 지금 보이는 방 전체. rect는 그 창 왼쪽 위 기준 물리 px다 (`broker/README.md`). */
 export interface RoomsMessage {
@@ -11,6 +11,8 @@ export interface RoomsMessage {
   /** WT 최상위 창 핸들 */
   window: number;
   rooms: Room[];
+  /** 가려진 탭 가운데 분할 창을 본 적이 있는 것. 없으면 브로커가 보내지 않는다 */
+  tabs?: Tab[];
 }
 
 /** 오버레이가 받는 ws 메시지. 엔진이 아는 메시지에 방 목록이 더해진다. */
@@ -22,12 +24,13 @@ export type HostMessage =
 /** ws 메시지 하나를 반영한다. window는 이 오버레이 창이 덮는 WT 창이다. 다른 창의 방은 버린다. */
 export function route(world: World, msg: HostMessage, window: number, t: number): void {
   if (msg.type === "rooms") {
-    if (msg.window === window) world.setRooms(msg.rooms, t);
+    if (msg.window === window) world.setRooms(msg.rooms, t, msg.tabs);
     return;
   }
   world.apply(msg);
   if (msg.type === "snapshot") {
-    world.setRooms(msg.rooms.find((r) => r.window === window)?.rooms ?? [], t);
+    const mine = msg.rooms.find((r) => r.window === window);
+    world.setRooms(mine?.rooms ?? [], t, mine?.tabs);
   }
 }
 

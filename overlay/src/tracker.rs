@@ -1,17 +1,17 @@
 //! 추적 스레드. WT 창마다 오버레이 창을 하나 두어 WT 바로 위에 맞추고,
 //! 주기마다 분할 창의 사각형과 제목을 읽어 내장 브로커에 넘긴다.
-use std::collections::{BTreeMap, HashSet};
+use std::collections::{BTreeMap, HashMap, HashSet};
 use std::sync::Arc;
 use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use cat_broker::server::App;
-use cat_broker::state::{Pane, Rect};
+use cat_broker::state::{Pane, Rect, Tab};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::geometry::{self, Place};
 use crate::track::{self, Seen};
-use crate::uia::{PaneElement, Uia};
+use crate::uia::{PaneElement, TabElement, Uia};
 use crate::win::{self, Hooks, Wake};
 
 // [이유] 분할선 이동에는 Win32·UIA 이벤트가 오지 않아 사각형을 폴링해야 하고, 250ms면 실험 5의 기준을 충족했다
@@ -33,6 +33,12 @@ struct Tracked {
     /// 보관한 분할 창 요소와, 마지막으로 읽은 창 기준 사각형.
     panes: Vec<(PaneElement, Option<Rect>)>,
     found_at: Instant,
+    /// 보관한 탭 머리 요소. 분할 창을 다시 찾을 때만 함께 찾는다.
+    tabs: Vec<TabElement>,
+    /// 분할 창 RuntimeId → 그 분할 창을 본 탭의 RuntimeId (`track::remember`).
+    memory: BTreeMap<String, String>,
+    /// 다시 찾은 뒤 아직 탭 기억을 고치지 않았는지.
+    unsettled: bool,
 }
 
 pub fn spawn(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
@@ -55,6 +61,9 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
     let hooks = Hooks::start(wake);
     // 개발용: 이 WT 창에만 붙는다. 검증할 때 작업 중인 다른 WT 창을 건드리지 않으려는 것이다.
     let only: Option<isize> = std::env::var("NYANG_ONLY_HWND").ok().and_then(|v| v.parse().ok());
+    let self_elevated = win::elevated(std::process::id());
+    // WT 프로세스(pid)별로 그 창들에 붙을지(`track::attaches`). 프로세스가 사라지면 지운다.
+    let mut readable: HashMap<u32, bool> = HashMap::new();
 
     let mut windows: BTreeMap<isize, Tracked> = BTreeMap::new();
     let mut watched: HashSet<u32> = HashSet::new();
@@ -85,21 +94,36 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
             if hint {
                 hint_at = None;
             }
-            let present: Vec<isize> = win::wt_windows().into_iter().filter(|wt| only.is_none_or(|o| o == *wt)).collect();
+            let found: Vec<(isize, u32)> = win::wt_windows().into_iter().filter(|wt| only.is_none_or(|o| o == *wt)).map(|wt| (wt, win::process_of(wt))).collect();
+            readable.retain(|pid, _| found.iter().any(|(_, p)| p == pid));
+            let mut present = Vec::new();
+            for (wt, pid) in found {
+                let attaches = *readable.entry(pid).or_insert_with(|| {
+                    let attaches = track::attaches(win::elevated(pid), self_elevated);
+                    if !attaches {
+                        eprintln!("WT 프로세스 {pid}의 창은 관리자 권한이거나 권한을 읽지 못해 건너뜁니다");
+                    }
+                    attaches
+                });
+                if attaches {
+                    present.push(wt);
+                }
+            }
             windows.retain(|wt, _| {
                 let stays = present.contains(wt);
                 if !stays {
                     if let Some(window) = handle.get_webview_window(&label(*wt)) {
                         let _ = window.destroy();
                     }
-                    app.update_window(*wt as u64, Vec::new(), &[]);
+                    app.update_window(*wt as u64, Vec::new(), Vec::new(), &[]);
                 }
                 stays
             });
             for wt in present {
                 if !windows.contains_key(&wt) {
                     if let Some(overlay) = attach(&handle, wt, port, &token) {
-                        windows.insert(wt, Tracked { overlay, cloaked: 0, panes: Vec::new(), found_at: Instant::now() });
+                        let (panes, tabs, memory) = (Vec::new(), Vec::new(), BTreeMap::new());
+                        windows.insert(wt, Tracked { overlay, cloaked: 0, panes, found_at: Instant::now(), tabs, memory, unsettled: false });
                         eprintln!("WT 창 {wt}에 오버레이 창 {overlay}를 붙였습니다");
                     }
                 }
@@ -126,11 +150,11 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
                 follow(*wt, tracked.overlay, bounds);
             }
             if poll {
-                let (rooms, tags) = match bounds {
+                let (rooms, tabs, tags) = match bounds {
                     Some(bounds) => read(&uia, *wt, tracked, bounds, hint),
-                    None => (Vec::new(), Vec::new()),
+                    None => (Vec::new(), Vec::new(), Vec::new()),
                 };
-                app.update_window(*wt as u64, rooms, &tags);
+                app.update_window(*wt as u64, rooms, tabs, &tags);
             }
         }
     }
@@ -170,10 +194,11 @@ fn follow(wt: isize, overlay: isize, bounds: Rect) {
     }
 }
 
-/// 분할 창을 읽어 방 목록과 표식 목록(표식, RuntimeId)을 낸다. 사각형은 WT 창 기준이다.
-fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool) -> (Vec<Pane>, Vec<(String, String)>) {
+/// 분할 창과 탭 머리를 읽어 방 목록, 가려진 탭 목록, 표식 목록(표식, RuntimeId)을 낸다. 사각형은 WT 창 기준이다.
+fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool) -> (Vec<Pane>, Vec<Tab>, Vec<(String, String)>) {
     // 숨은 탭이나 닫히는 중인 분할 창은 읽기가 실패하거나 창 밖의 사각형을 낸다. 둘 다 사라진 것으로 본다.
-    let place = |element: &PaneElement| element.rect().filter(|r| geometry::overlaps(bounds, *r)).map(|r| geometry::relative(bounds, r));
+    let within = |rect: Option<Rect>| rect.filter(|r| geometry::overlaps(bounds, *r)).map(|r| geometry::relative(bounds, r));
+    let place = |element: &PaneElement| within(element.rect());
     let mut seen = Vec::with_capacity(tracked.panes.len());
     for (element, last) in tracked.panes.iter_mut() {
         let now = place(element);
@@ -184,19 +209,39 @@ fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool) -
         });
         *last = now;
     }
-    if track::needs_refind(hint, &seen, tracked.found_at.elapsed().as_millis() as u64) {
+    let refound = track::needs_refind(hint, &seen, tracked.found_at.elapsed().as_millis() as u64);
+    if refound {
         // 사각형을 읽지 못한 요소는 보관하지 않는다. 보관하면 다음 주기에 또 사라진 것으로 보여 계속 다시 찾게 된다.
-        tracked.panes = uia
-            .find_panes(wt)
+        let (panes, tabs) = uia.find(wt);
+        tracked.panes = panes
             .into_iter()
             .filter_map(|element| {
                 let rect = place(&element)?;
                 Some((element, Some(rect)))
             })
             .collect();
+        tracked.tabs = tabs;
+        tracked.unsettled = true;
         tracked.found_at = Instant::now();
-        eprintln!("WT 창 {wt}의 분할 창을 다시 찾았습니다: {}개", tracked.panes.len());
+        eprintln!("WT 창 {wt}의 분할 창을 다시 찾았습니다: {}개, 탭 머리 {}개", tracked.panes.len(), tracked.tabs.len());
     }
+    let visible: Vec<&str> = tracked.panes.iter().filter(|(_, rect)| rect.is_some()).map(|(element, _)| element.runtime_id.as_str()).collect();
+    if tracked.unsettled && !refound {
+        // [의도] 탭 기억은 다시 찾은 뒤 처음 맞는 조용한 주기에 고친다.
+        // [이유] 탭을 바꾸거나 분할하는 도중(애니메이션 약 200–300ms, experiments/05-geometry)에 본 분할 창과 선택된 탭은
+        //        서로 어긋날 수 있다. 조용해지기 전에는 주기마다 다시 찾으므로 여기에 오지 않는다.
+        let selected: Vec<(&str, bool)> = tracked.tabs.iter().map(|tab| (tab.runtime_id.as_str(), tab.selected())).collect();
+        track::remember(&mut tracked.memory, &selected, &visible);
+        tracked.unsettled = false;
+    }
+    // 가려진 탭의 머리는 사각형만 다시 읽는다. 닫힌 탭과 전체 화면에서는 읽히지 않아 빠지고, 그 때문에 다시 찾지는 않는다.
+    let tabs = track::hidden_tabs(&tracked.memory, &visible)
+        .into_iter()
+        .filter_map(|(runtime_id, panes)| {
+            let rect = within(tracked.tabs.iter().find(|tab| tab.runtime_id == runtime_id)?.rect())?;
+            Some(Tab { runtime_id, rect, panes })
+        })
+        .collect();
 
     let mut rooms = Vec::new();
     let mut tags = Vec::new();
@@ -209,5 +254,5 @@ fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool) -
             tags.push((title, element.runtime_id.clone()));
         }
     }
-    (rooms, tags)
+    (rooms, tabs, tags)
 }

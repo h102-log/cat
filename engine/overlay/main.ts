@@ -25,7 +25,7 @@ const images: SheetImages = { cats: {}, props: await toImage(paintProps(atlas)) 
 for (const breed of Object.keys(atlas.palettes)) images.cats[breed] = await toImage(paintSheet(atlas, breed));
 
 // 다시 붙어도 World는 그대로 둔다. 새로 만들면 모든 방에 상자가 다시 떨어진다
-const world = new World(atlas, FRAME_MS, Math.random);
+const world = new World(atlas, FRAME_MS, Math.random, wtWindow);
 let stale = true; // 캔버스 크기가 바뀌어 그릴 목록이 그대로여도 다시 그려야 하는지
 
 // 캔버스의 픽셀 수를 장치 픽셀 수와 같게 두어야 방 사각형(물리 px)이 그대로 맞고 도트가 번지지 않는다

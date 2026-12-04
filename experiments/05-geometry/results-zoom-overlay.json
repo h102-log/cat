@@ -1,0 +1,59 @@
+{
+  "Date": "2026-12-04",
+  "Method": "오버레이(4단계 3번 조각 release 빌드)를 포터블 WT 2x2 테스트 창에 붙이고, 브로커 ws를 구독해 rooms 메시지를 받은 시각(Date.now)을 적은 채 zoom 단축키(ctrl+alt+shift+z)를 2.5초 간격으로 6번 보냄. 보낸 시각은 같은 시계(Unix ms)",
+  "Window": {
+    "Dpi": 144,
+    "Panes": 4
+  },
+  "SnapshotRooms": 4,
+  "Toggles": [
+    {
+      "I": 1,
+      "SentMs": 1796355178061,
+      "RoomsMs": 1796355178146,
+      "Rooms": 1,
+      "DelayMs": 85,
+      "MessagesUntilNextToggle": 1
+    },
+    {
+      "I": 2,
+      "SentMs": 1796355180581,
+      "RoomsMs": 1796355180739,
+      "Rooms": 4,
+      "DelayMs": 158,
+      "MessagesUntilNextToggle": 1
+    },
+    {
+      "I": 3,
+      "SentMs": 1796355183086,
+      "RoomsMs": 1796355183353,
+      "Rooms": 1,
+      "DelayMs": 267,
+      "MessagesUntilNextToggle": 1
+    },
+    {
+      "I": 4,
+      "SentMs": 1796355185597,
+      "RoomsMs": 1796355185712,
+      "Rooms": 4,
+      "DelayMs": 115,
+      "MessagesUntilNextToggle": 1
+    },
+    {
+      "I": 5,
+      "SentMs": 1796355188103,
+      "RoomsMs": 1796355188333,
+      "Rooms": 1,
+      "DelayMs": 230,
+      "MessagesUntilNextToggle": 1
+    },
+    {
+      "I": 6,
+      "SentMs": 1796355190623,
+      "RoomsMs": 1796355190708,
+      "Rooms": 4,
+      "DelayMs": 85,
+      "MessagesUntilNextToggle": 1
+    }
+  ]
+}
