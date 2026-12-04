@@ -19,6 +19,10 @@ export interface SessionView {
   failures?: number;
   /** 세션이 도는 분할 창. 창과 짝지어지지 않았으면 null이다 */
   pane: { runtime_id: string } | null;
+  /** 세션이 도는 WT 창의 핸들. hook이 알아내지 못했으면 null이다 */
+  hwnd?: number | null;
+  /** 방과 짝짓지 못한 채 브로커의 유예가 지났는지. 거짓이면 브로커가 보내지 않는다 */
+  stray?: boolean;
 }
 
 export type Situation = "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "A7" | "A9" | "B1" | "B2" | "B3" | "C1" | "C2" | "E1";
@@ -39,6 +43,15 @@ export function ownSituation(view: SessionView | undefined): Situation {
   if (view.phase === "thinking") return "A3";
   if (view.phase === "working") return "A4";
   return "A2";
+}
+
+// ownSituation이 위에서부터 고르는 순서
+const URGENCY: Situation[] = ["A7", "A6", "A9", "B1", "A5", "A3", "A4", "A2"];
+
+/** 여러 세션 가운데 위 순서에서 가장 앞선 세션. 같으면 먼저 온 것이다. 탭 하나를 고양이 한 마리로 보일 때 쓴다. */
+export function mostUrgent(views: SessionView[]): SessionView | undefined {
+  const rank = (view: SessionView) => URGENCY.indexOf(ownSituation(view));
+  return views.reduce<SessionView | undefined>((best, view) => (best === undefined || rank(view) < rank(best) ? view : best), undefined);
 }
 
 /** 이웃 방들의 상황을 더해 고른 기본 상황. Idle·Thinking·조용한 작업인 방만 옆방의 컵 낙하(B2)·Error 루프(B3)를 구경한다. */

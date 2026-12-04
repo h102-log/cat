@@ -51,7 +51,7 @@ export interface SheetImages {
   props: CanvasImageSource;
 }
 
-/** World.frame()의 sprites를 순서대로 그린다. scale은 frame()에 넘긴 것과 같아야 한다. */
+/** World.frame()의 sprites를 순서대로 그린다. scale은 frame()에 넘긴 것과 같아야 한다. 제 배율이 있는 것은 그 배율로 그린다. */
 export function drawSprites(
   ctx: CanvasRenderingContext2D,
   images: SheetImages,
@@ -60,12 +60,13 @@ export function drawSprites(
   scale: number,
 ): void {
   for (const sprite of sprites) {
+    const dot = sprite.scale ?? scale;
     if (sprite.kind === "cat") {
       const { sx, sy, size } = frameRect(atlas, sprite.name, sprite.frame);
-      blit(ctx, images.cats[sprite.palette], sx, sy, size, size, sprite.x, sprite.y, scale, sprite.flip);
+      blit(ctx, images.cats[sprite.palette], sx, sy, size, size, sprite.x, sprite.y, dot, sprite.flip);
     } else {
       const { sx, sy, w, h } = propRect(atlas, sprite.name);
-      blit(ctx, images.props, sx, sy, w, h, sprite.x, sprite.y, scale, sprite.flip);
+      blit(ctx, images.props, sx, sy, w, h, sprite.x, sprite.y, dot, sprite.flip);
     }
   }
 }

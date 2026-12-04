@@ -63,14 +63,14 @@ fn ws_subscribers_get_rooms_changes_and_the_snapshot_lists_rooms_per_window() {
     let (hello, mut rx) = app.subscribe();
     assert_eq!(parsed(&hello), json!({ "type": "snapshot", "sessions": [], "rooms": [] }));
 
-    app.update_window(WT, vec![room("42.1.4.52", 0, 0)], &[]);
+    app.update_window(WT, vec![room("42.1.4.52", 0, 0)], Vec::new(), &[]);
     let message = parsed(&rx.try_recv().expect("rooms message"));
     assert_eq!(
         message,
         json!({ "type": "rooms", "window": 7, "rooms": [{ "runtime_id": "42.1.4.52", "rect": { "x": 0, "y": 0, "w": 400, "h": 240 } }] })
     );
 
-    app.update_window(8, vec![room("42.2.4.9", 0, 0)], &[]);
+    app.update_window(8, vec![room("42.2.4.9", 0, 0)], Vec::new(), &[]);
     let (hello, _) = app.subscribe();
     let windows: Vec<u64> = parsed(&hello)["rooms"].as_array().unwrap().iter().map(|r| r["window"].as_u64().unwrap()).collect();
     assert_eq!(windows, [7, 8]);
@@ -82,9 +82,9 @@ fn ws_subscribers_get_rooms_changes_and_the_snapshot_lists_rooms_per_window() {
 fn the_same_room_list_is_not_published_again() {
     let app = App::new("test-token".into(), None, None);
     let (_, mut rx) = app.subscribe();
-    app.update_window(WT, grid(), &[]);
+    app.update_window(WT, grid(), Vec::new(), &[]);
     assert!(rx.try_recv().is_ok());
-    app.update_window(WT, grid(), &[]);
+    app.update_window(WT, grid(), Vec::new(), &[]);
     assert!(rx.try_recv().is_err());
 }
 
@@ -93,7 +93,7 @@ fn the_same_room_list_is_not_published_again() {
 fn an_emptied_window_is_announced_once_and_leaves_the_snapshot() {
     let mut core = Core::default();
     core.set_rooms(0, WT, grid());
-    assert_eq!(core.set_rooms(1, WT, Vec::new()), [Output::Rooms { window: WT, rooms: Vec::new() }]);
+    assert_eq!(core.set_rooms(1, WT, Vec::new()), [Output::Rooms { window: WT, rooms: Vec::new(), tabs: Vec::new() }]);
     assert_eq!(core.set_rooms(2, WT, Vec::new()), []);
     assert_eq!(core.rooms(), []);
 }

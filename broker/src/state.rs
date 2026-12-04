@@ -1,7 +1,7 @@
 //! 세션별 상태 판별과 세션-창 레지스트리. 입출력이 없고 시각은 인자로 받는다.
 //! 규칙의 출처는 docs/03 5.1 표(반영 후 상태 감지 규칙)와 docs/01 5장(소음 상태 머신)이고,
 //! 그와 다르게 둔 곳은 broker/README.md "문서와 다르게 둔 곳"에 근거와 함께 적었다.
-use std::collections::{BTreeMap, VecDeque};
+use std::collections::{BTreeMap, BTreeSet, VecDeque};
 
 use serde::{Deserialize, Serialize};
 
@@ -25,6 +25,10 @@ const ANNOYED_EXIT: f64 = 40.0;
 // [이유] 값은 engine/src/tuning.ts의 neighborGapPx와 같다. 실제 분할 창은 150% 모니터에서 6px 떨어져 있다
 //        (experiments/01-uia-tree-dump/README.md). 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
 const NEIGHBOR_GAP_PX: i32 = 8;
+// [의도] 방과 짝짓지 못한 세션을 이만큼 지난 뒤에 "매핑 실패"로 본다. 그 전에는 새 세션이 모두 방이 없다.
+// [이유] 짝짓기는 SessionStart 수신 343–495ms 뒤에 끝났고(overlay/README.md "검증"), hook이 시작 제목을 기다리는
+//        상한이 1초다(src/hook.rs). 2초는 그 둘보다 넉넉히 둔 시작값이다(specs/2026-12-04-wt-overlay-degradation.md D5).
+const HANDSHAKE_WAIT_MS: Ms = 2_000;
 
 /// hook 입력에서 브로커가 쓰는 필드만 읽는다. 프롬프트·도구 입출력은 읽지 않는다.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -74,6 +78,15 @@ pub struct Pane {
     pub rect: Rect,
 }
 
+/// 가려진 탭 하나. 오버레이의 UIA 추적이 채운다. 사각형은 탭 머리의 것이고 그 WT 창 왼쪽 위 기준 물리 px다.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Tab {
+    pub runtime_id: String,
+    pub rect: Rect,
+    /// 그 탭에서 본 분할 창들의 RuntimeId.
+    pub panes: Vec<String>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Phase {
@@ -103,6 +116,9 @@ pub struct View {
     #[serde(flatten)]
     pub reg: Registration,
     pub pane: Option<Pane>,
+    /// 방과 짝짓지 못한 채 HANDSHAKE_WAIT_MS가 지났는지. 오버레이가 이런 세션을 창 하단에 그린다. 거짓이면 내보내지 않는다.
+    #[serde(skip_serializing_if = "std::ops::Not::not")]
+    pub stray: bool,
 }
 
 #[derive(Debug, Clone, PartialEq, Serialize)]
@@ -118,9 +134,12 @@ pub enum Output {
         session_id: String,
     },
     /// WT 창 하나에서 지금 보이는 분할 창 전체. 세션이 없는 방도 들어 있다.
+    /// `tabs`는 가려진 탭 가운데 분할 창을 본 적이 있는 것이고, 비면 내보내지 않는다.
     Rooms {
         window: u64,
         rooms: Vec<Pane>,
+        #[serde(skip_serializing_if = "Vec::is_empty")]
+        tabs: Vec<Tab>,
     },
 }
 
@@ -189,6 +208,8 @@ struct Session {
     ended: bool,
     reg: Registration,
     pane: Option<Pane>,
+    /// 방이 없는 채로 처음 내보낸 시각. 방이 있으면 None이다.
+    unbound_since: Option<Ms>,
     neighbors: Vec<String>,
     shown: Option<View>,
 }
@@ -240,6 +261,13 @@ impl Session {
         } else if heard < ANNOYED_EXIT {
             self.annoyed = false;
         }
+        let stray = match self.pane {
+            Some(_) => {
+                self.unbound_since = None;
+                false
+            }
+            None => now.saturating_sub(*self.unbound_since.get_or_insert(now)) >= HANDSHAKE_WAIT_MS,
+        };
         View {
             session_id: id.to_string(),
             tag: tag(id),
@@ -251,6 +279,7 @@ impl Session {
             subagents: self.actors.keys().filter(|k| !k.is_empty()).count(),
             reg: self.reg.clone(),
             pane: self.pane.clone(),
+            stray,
         }
     }
 }
@@ -260,6 +289,8 @@ pub struct Core {
     sessions: BTreeMap<String, Session>,
     /// WT 창(최상위 창 핸들)별로 지금 보이는 방. 방이 없는 창은 넣지 않는다.
     rooms: BTreeMap<u64, Vec<Pane>>,
+    /// WT 창별로 가려진 탭. 없는 창은 넣지 않는다.
+    tabs: BTreeMap<u64, Vec<Tab>>,
 }
 
 impl Core {
@@ -344,7 +375,7 @@ impl Core {
         (reply, out)
     }
 
-    /// 시간만 흘러서 바뀌는 것(권한 지연, 소음 감쇠, 오류 창 만료)을 반영한다.
+    /// 시간만 흘러서 바뀌는 것(권한 지연, 소음 감쇠, 오류 창 만료, 짝짓기 유예)을 반영한다.
     pub fn advance(&mut self, now: Ms) -> Vec<Output> {
         let mut out = Vec::new();
         self.flush(now, &mut out);
@@ -411,17 +442,29 @@ impl Core {
         }
     }
 
-    /// WT 창 하나에서 지금 보이는 방 전체를 알린다. 바뀌었을 때만 내보내고, 그 방들에 짝지어진 세션의 사각형과 이웃을 다시 맞춘다.
+    /// WT 창 하나에서 지금 보이는 방 전체를 알린다. 가려진 탭은 그대로 둔다.
     pub fn set_rooms(&mut self, now: Ms, window: u64, rooms: Vec<Pane>) -> Vec<Output> {
+        let tabs = self.tabs.get(&window).cloned().unwrap_or_default();
+        self.set_window(now, window, rooms, tabs)
+    }
+
+    /// WT 창 하나에서 지금 보이는 방 전체와 가려진 탭을 알린다. 어느 쪽이든 바뀌었을 때만 한 번 내보내고,
+    /// 그 방들에 짝지어진 세션의 사각형과 이웃을 다시 맞춘다.
+    pub fn set_window(&mut self, now: Ms, window: u64, rooms: Vec<Pane>, tabs: Vec<Tab>) -> Vec<Output> {
         let mut out = Vec::new();
-        if self.rooms.get(&window).map_or(&[][..], Vec::as_slice) == rooms {
+        if self.rooms.get(&window).map_or(&[][..], Vec::as_slice) == rooms && self.tabs.get(&window).map_or(&[][..], Vec::as_slice) == tabs {
             return out;
         }
-        out.push(Output::Rooms { window, rooms: rooms.clone() });
+        out.push(Output::Rooms { window, rooms: rooms.clone(), tabs: tabs.clone() });
         if rooms.is_empty() {
             self.rooms.remove(&window);
         } else {
             self.rooms.insert(window, rooms);
+        }
+        if tabs.is_empty() {
+            self.tabs.remove(&window);
+        } else {
+            self.tabs.insert(window, tabs);
         }
         self.relink(window);
         self.flush(now, &mut out);
@@ -447,9 +490,15 @@ impl Core {
         out
     }
 
-    /// ws 스냅숏에 넣을 창별 방 목록.
+    /// ws 스냅숏에 넣을 창별 방 목록. 보이는 방 없이 가려진 탭만 있는 창(설정 탭을 보는 중)도 들어간다.
     pub fn rooms(&self) -> Vec<Output> {
-        self.rooms.iter().map(|(window, rooms)| Output::Rooms { window: *window, rooms: rooms.clone() }).collect()
+        let windows: BTreeSet<u64> = self.rooms.keys().chain(self.tabs.keys()).copied().collect();
+        let of = |window: u64| Output::Rooms {
+            window,
+            rooms: self.rooms.get(&window).cloned().unwrap_or_default(),
+            tabs: self.tabs.get(&window).cloned().unwrap_or_default(),
+        };
+        windows.into_iter().map(of).collect()
     }
 
     // [의도] 이 창에서 지금 보이는 방의 세션끼리만 사각형과 이웃을 다시 맞춘다. 목록에 없는 방의 세션은 건드리지 않는다.
@@ -474,7 +523,7 @@ impl Core {
 
     fn register(&mut self, id: &str, reg: Option<&Registration>, out: &mut Vec<Output>) {
         let Some(reg) = reg else { return };
-        // 같은 프로세스에서 /clear·/resume으로 세션이 바뀌면 이전 세션의 창을 물려받는다.
+        // 같은 프로세스에서 /clear·/resume으로 세션이 바뀌면 이전 세션의 창과, 창 없이 기다린 시간을 물려받는다.
         let previous: Vec<String> = match reg.pid {
             Some(pid) => self.sessions.iter().filter(|(k, s)| k.as_str() != id && s.reg.pid == Some(pid)).map(|(k, _)| k.clone()).collect(),
             None => Vec::new(),
@@ -482,7 +531,7 @@ impl Core {
         let mut inherited = None;
         for old in previous {
             if let Some(s) = self.sessions.remove(&old) {
-                inherited = Some((s.pane, s.neighbors));
+                inherited = Some((s.pane, s.neighbors, s.unbound_since));
             }
             for other in self.sessions.values_mut() {
                 for n in other.neighbors.iter_mut().filter(|n| **n == old) {
@@ -494,9 +543,10 @@ impl Core {
         let s = self.sessions.entry(id.to_string()).or_default();
         s.reg = reg.clone();
         s.ended = false;
-        if let Some((pane, neighbors)) = inherited {
+        if let Some((pane, neighbors, unbound_since)) = inherited {
             s.pane = pane;
             s.neighbors = neighbors;
+            s.unbound_since = unbound_since;
         }
     }
 

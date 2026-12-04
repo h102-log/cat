@@ -1,0 +1,348 @@
+﻿{
+    "Date":  "2026-12-04 11:33:12",
+    "Hwnd":  26542358,
+    "Dpi":  144,
+    "Toggles":  6,
+    "AllSent":  true,
+    "NoNewRuntimeId":  true,
+    "Steps":  [
+                  {
+                      "Step":  "start",
+                      "Sent":  null,
+                      "Fresh":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Rect":  "2,61,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Rect":  "2,636,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Rect":  "870,61,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Rect":  "870,636,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  true
+                                    }
+                                ],
+                      "Held":  [
+                                   {
+                                       "Rid":  "42.2229890.4.27",
+                                       "Rect":  "2,61,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.36",
+                                       "Rect":  "2,636,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.45",
+                                       "Rect":  "870,61,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.54",
+                                       "Rect":  "870,636,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  true
+                                   }
+                               ]
+                  },
+                  {
+                      "Step":  "toggle-1",
+                      "Sent":  true,
+                      "Fresh":  [
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Rect":  "5,64,1724,1138",
+                                        "Offscreen":  false,
+                                        "Focus":  true
+                                    }
+                                ],
+                      "Held":  [
+                                   {
+                                       "Rid":  "42.2229890.4.27",
+                                       "Rect":  "empty",
+                                       "Offscreen":  true,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.36",
+                                       "Rect":  "empty",
+                                       "Offscreen":  true,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.45",
+                                       "Rect":  "empty",
+                                       "Offscreen":  true,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.54",
+                                       "Rect":  "5,64,1724,1138",
+                                       "Offscreen":  false,
+                                       "Focus":  true
+                                   }
+                               ]
+                  },
+                  {
+                      "Step":  "toggle-2",
+                      "Sent":  true,
+                      "Fresh":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Rect":  "2,61,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Rect":  "2,636,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Rect":  "870,61,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Rect":  "870,636,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  true
+                                    }
+                                ],
+                      "Held":  [
+                                   {
+                                       "Rid":  "42.2229890.4.27",
+                                       "Rect":  "2,61,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.36",
+                                       "Rect":  "2,636,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.45",
+                                       "Rect":  "870,61,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.54",
+                                       "Rect":  "870,636,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  true
+                                   }
+                               ]
+                  },
+                  {
+                      "Step":  "toggle-3",
+                      "Sent":  true,
+                      "Fresh":  [
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Rect":  "5,64,1724,1138",
+                                        "Offscreen":  false,
+                                        "Focus":  true
+                                    }
+                                ],
+                      "Held":  [
+                                   {
+                                       "Rid":  "42.2229890.4.27",
+                                       "Rect":  "empty",
+                                       "Offscreen":  true,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.36",
+                                       "Rect":  "empty",
+                                       "Offscreen":  true,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.45",
+                                       "Rect":  "empty",
+                                       "Offscreen":  true,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.54",
+                                       "Rect":  "5,64,1724,1138",
+                                       "Offscreen":  false,
+                                       "Focus":  true
+                                   }
+                               ]
+                  },
+                  {
+                      "Step":  "toggle-4",
+                      "Sent":  true,
+                      "Fresh":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Rect":  "2,61,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Rect":  "2,636,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Rect":  "870,61,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Rect":  "870,636,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  true
+                                    }
+                                ],
+                      "Held":  [
+                                   {
+                                       "Rid":  "42.2229890.4.27",
+                                       "Rect":  "2,61,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.36",
+                                       "Rect":  "2,636,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.45",
+                                       "Rect":  "870,61,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.54",
+                                       "Rect":  "870,636,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  true
+                                   }
+                               ]
+                  },
+                  {
+                      "Step":  "toggle-5",
+                      "Sent":  true,
+                      "Fresh":  [
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Rect":  "5,64,1724,1138",
+                                        "Offscreen":  false,
+                                        "Focus":  true
+                                    }
+                                ],
+                      "Held":  [
+                                   {
+                                       "Rid":  "42.2229890.4.27",
+                                       "Rect":  "empty",
+                                       "Offscreen":  true,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.36",
+                                       "Rect":  "empty",
+                                       "Offscreen":  true,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.45",
+                                       "Rect":  "empty",
+                                       "Offscreen":  true,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.54",
+                                       "Rect":  "5,64,1724,1138",
+                                       "Offscreen":  false,
+                                       "Focus":  true
+                                   }
+                               ]
+                  },
+                  {
+                      "Step":  "toggle-6",
+                      "Sent":  true,
+                      "Fresh":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Rect":  "2,61,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Rect":  "2,636,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Rect":  "870,61,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  false
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Rect":  "870,636,862,569",
+                                        "Offscreen":  false,
+                                        "Focus":  true
+                                    }
+                                ],
+                      "Held":  [
+                                   {
+                                       "Rid":  "42.2229890.4.27",
+                                       "Rect":  "2,61,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.36",
+                                       "Rect":  "2,636,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.45",
+                                       "Rect":  "870,61,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.54",
+                                       "Rect":  "870,636,862,569",
+                                       "Offscreen":  false,
+                                       "Focus":  true
+                                   }
+                               ]
+                  }
+              ]
+}

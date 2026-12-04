@@ -1,0 +1,1275 @@
+﻿{
+    "Date":  "2026-12-04 11:37:26",
+    "Hwnd":  26542358,
+    "AllSent":  true,
+    "Steps":  [
+                  {
+                      "Step":  "one-tab",
+                      "Sent":  null,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  5,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "10,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Name":  "p1",
+                                        "Rect":  "2,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Name":  "p3",
+                                        "Rect":  "2,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Name":  "p2",
+                                        "Rect":  "870,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Name":  "p4",
+                                        "Rect":  "870,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+
+                                   ],
+                      "HeldPanes":  [
+
+                                    ]
+                  },
+                  {
+                      "Step":  "tab2-new",
+                      "Sent":  null,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  3,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "16,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "370,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.101",
+                                        "Name":  "t2",
+                                        "Rect":  "2,61,1730,1145",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "16,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "focus-tab-0",
+                      "Sent":  null,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  6,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "10,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "376,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Name":  "p1",
+                                        "Rect":  "2,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Name":  "p3",
+                                        "Rect":  "2,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Name":  "p2",
+                                        "Rect":  "870,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Name":  "p4",
+                                        "Rect":  "870,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "10,13,372,48",
+                                           "Offscreen":  false,
+                                           "Selected":  true
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "376,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "2,61,862,569",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "2,636,862,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "870,61,862,569",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "870,636,862,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "tab3-new",
+                      "Sent":  null,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  4,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "16,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "376,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.107",
+                                       "Name":  "t3",
+                                       "Rect":  "730,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.116",
+                                        "Name":  "t3",
+                                        "Rect":  "2,61,1730,1145",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "16,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "376,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "tab3-move-backward-1",
+                      "Sent":  true,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  4,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "16,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.107",
+                                       "Name":  "t3",
+                                       "Rect":  "370,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "736,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.116",
+                                        "Name":  "t3",
+                                        "Rect":  "2,61,1730,1145",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "16,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "736,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.107",
+                                           "Name":  "t3",
+                                           "Rect":  "370,13,372,48",
+                                           "Offscreen":  false,
+                                           "Selected":  true
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.116",
+                                            "Name":  "t3",
+                                            "Rect":  "2,61,1730,1145",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "tab3-move-backward-2",
+                      "Sent":  true,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  4,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.107",
+                                       "Name":  "t3",
+                                       "Rect":  "10,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "376,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "736,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.116",
+                                        "Name":  "t3",
+                                        "Rect":  "2,61,1730,1145",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "376,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "736,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.107",
+                                           "Name":  "t3",
+                                           "Rect":  "10,13,372,48",
+                                           "Offscreen":  false,
+                                           "Selected":  true
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.116",
+                                            "Name":  "t3",
+                                            "Rect":  "2,61,1730,1145",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "focus-tab-1",
+                      "Sent":  null,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  7,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.107",
+                                       "Name":  "t3",
+                                       "Rect":  "16,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "370,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "736,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Name":  "p1",
+                                        "Rect":  "2,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Name":  "p3",
+                                        "Rect":  "2,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Name":  "p2",
+                                        "Rect":  "870,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Name":  "p4",
+                                        "Rect":  "870,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "370,13,372,48",
+                                           "Offscreen":  false,
+                                           "Selected":  true
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "736,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.107",
+                                           "Name":  "t3",
+                                           "Rect":  "16,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "2,61,862,569",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "2,636,862,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "870,61,862,569",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "870,636,862,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.116",
+                                            "Name":  "t3",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "other-monitor",
+                      "Sent":  null,
+                      "Dpi":  96,
+                      "Frame":  "3907,60,1154,804",
+                      "OneFindAllCount":  7,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.107",
+                                       "Name":  "t3",
+                                       "Rect":  "10,9,240,32",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "246,9,247,32",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "490,9,240,32",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Name":  "p1",
+                                        "Rect":  "1,41,574,379",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Name":  "p3",
+                                        "Rect":  "1,424,574,378",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Name":  "p2",
+                                        "Rect":  "579,41,574,379",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Name":  "p4",
+                                        "Rect":  "579,424,574,378",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "246,9,247,32",
+                                           "Offscreen":  false,
+                                           "Selected":  true
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "490,9,240,32",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.107",
+                                           "Name":  "t3",
+                                           "Rect":  "10,9,240,32",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "1,41,574,379",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "1,424,574,378",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "579,41,574,379",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "579,424,574,378",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.116",
+                                            "Name":  "t3",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "home-monitor",
+                      "Sent":  null,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  7,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.107",
+                                       "Name":  "t3",
+                                       "Rect":  "17,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "371,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "737,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Name":  "p1",
+                                        "Rect":  "2,61,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Name":  "p3",
+                                        "Rect":  "2,637,862,568",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Name":  "p2",
+                                        "Rect":  "870,61,861,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Name":  "p4",
+                                        "Rect":  "870,637,861,568",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "371,13,372,48",
+                                           "Offscreen":  false,
+                                           "Selected":  true
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "737,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.107",
+                                           "Name":  "t3",
+                                           "Rect":  "17,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "2,61,862,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "2,637,862,568",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "870,61,861,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "870,637,861,568",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.116",
+                                            "Name":  "t3",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "fullscreen-on",
+                      "Sent":  true,
+                      "Dpi":  144,
+                      "Frame":  "0,0,3840,2160",
+                      "OneFindAllCount":  4,
+                      "Tabs":  [
+
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Name":  "p1",
+                                        "Rect":  "0,-1,1917,1077",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Name":  "p3",
+                                        "Rect":  "0,1082,1917,1078",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Name":  "p2",
+                                        "Rect":  "1923,-1,1917,1077",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Name":  "p4",
+                                        "Rect":  "1923,1082,1917,1078",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "empty",
+                                           "Offscreen":  true,
+                                           "Selected":  true
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "empty",
+                                           "Offscreen":  true,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.107",
+                                           "Name":  "t3",
+                                           "Rect":  "empty",
+                                           "Offscreen":  true,
+                                           "Selected":  false
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "0,-1,1917,1077",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "0,1082,1917,1078",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "1923,-1,1917,1077",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "1923,1082,1917,1078",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.116",
+                                            "Name":  "t3",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "fullscreen-off",
+                      "Sent":  true,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  7,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.107",
+                                       "Name":  "t3",
+                                       "Rect":  "16,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "370,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "736,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Name":  "p1",
+                                        "Rect":  "2,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Name":  "p3",
+                                        "Rect":  "2,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Name":  "p2",
+                                        "Rect":  "870,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Name":  "p4",
+                                        "Rect":  "870,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "370,13,372,48",
+                                           "Offscreen":  false,
+                                           "Selected":  true
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "736,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.107",
+                                           "Name":  "t3",
+                                           "Rect":  "16,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "2,61,862,569",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "2,636,862,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "870,61,862,569",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "870,636,862,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.116",
+                                            "Name":  "t3",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  },
+                  {
+                      "Step":  "tab3-closed",
+                      "Sent":  null,
+                      "Dpi":  144,
+                      "Frame":  "298,200,1734,1208",
+                      "OneFindAllCount":  6,
+                      "Tabs":  [
+                                   {
+                                       "Rid":  "42.2229890.4.6",
+                                       "Name":  "p4",
+                                       "Rect":  "10,13,372,48",
+                                       "Offscreen":  false,
+                                       "Selected":  true
+                                   },
+                                   {
+                                       "Rid":  "42.2229890.4.92",
+                                       "Name":  "t2",
+                                       "Rect":  "376,13,360,48",
+                                       "Offscreen":  false,
+                                       "Selected":  false
+                                   }
+                               ],
+                      "Panes":  [
+                                    {
+                                        "Rid":  "42.2229890.4.27",
+                                        "Name":  "p1",
+                                        "Rect":  "2,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.36",
+                                        "Name":  "p3",
+                                        "Rect":  "2,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.45",
+                                        "Name":  "p2",
+                                        "Rect":  "870,61,862,569",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    },
+                                    {
+                                        "Rid":  "42.2229890.4.54",
+                                        "Name":  "p4",
+                                        "Rect":  "870,636,862,570",
+                                        "Offscreen":  false,
+                                        "Selected":  null
+                                    }
+                                ],
+                      "HeldTabs":  [
+                                       {
+                                           "Rid":  "42.2229890.4.6",
+                                           "Name":  "p4",
+                                           "Rect":  "10,13,372,48",
+                                           "Offscreen":  false,
+                                           "Selected":  true
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.92",
+                                           "Name":  "t2",
+                                           "Rect":  "376,13,360,48",
+                                           "Offscreen":  false,
+                                           "Selected":  false
+                                       },
+                                       {
+                                           "Rid":  "42.2229890.4.107",
+                                           "Name":  "t3",
+                                           "Rect":  "empty",
+                                           "Offscreen":  true,
+                                           "Selected":  false
+                                       }
+                                   ],
+                      "HeldPanes":  [
+                                        {
+                                            "Rid":  "42.2229890.4.27",
+                                            "Name":  "p1",
+                                            "Rect":  "2,61,862,569",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.36",
+                                            "Name":  "p3",
+                                            "Rect":  "2,636,862,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.45",
+                                            "Name":  "p2",
+                                            "Rect":  "870,61,862,569",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.54",
+                                            "Name":  "p4",
+                                            "Rect":  "870,636,862,570",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.101",
+                                            "Name":  "t2",
+                                            "Rect":  "empty",
+                                            "Offscreen":  true,
+                                            "Selected":  null
+                                        },
+                                        {
+                                            "Rid":  "42.2229890.4.116",
+                                            "Name":  "",
+                                            "Rect":  "empty",
+                                            "Offscreen":  false,
+                                            "Selected":  null
+                                        }
+                                    ]
+                  }
+              ]
+}

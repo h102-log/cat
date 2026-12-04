@@ -79,15 +79,18 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 ```
 
 - `state`는 세션의 모습이 바뀔 때만 적습니다. `phase`는 `idle`, `thinking`, `working`, `permission_wait`, `permission_late` 중 하나입니다. 세션이 없어지면 `{"type":"removed","session_id":…}`입니다.
+- `"stray":true`는 방(`pane`)과 짝짓지 못한 채 2초가 지난 세션에만 붙습니다(오버레이가 창 하단에 그림). 짝지어지면 빠집니다. 2초는 짝짓기가 343–495ms에 끝나고 hook의 시작 제목 대기 상한이 1초인 것에 맞춘 시작값이고, 시간만 흘러 바뀌는 값이라 1초 주기가 내보냅니다. `/clear`로 바뀐 세션은 앞 세션이 기다린 시간을 물려받습니다([저하 규칙 스펙](../specs/2026-12-04-wt-overlay-degradation.md) D5).
 - `GET /ws?token=<token>`으로 붙으면 먼저 `{"type":"snapshot","sessions":[…],"rooms":[…]}`를 받고, 그 뒤로 위 `state`와 같은 객체를 변화마다 받습니다. 밀린 구독자는 끊기며, 다시 붙으면 스냅숏부터 받습니다.
 
 ### 방 목록 (오버레이가 넣을 때만)
 
 ```json
 {"type":"rooms","window":3408686,"rooms":[{"runtime_id":"42.263796.4.52","rect":{"x":0,"y":46,"w":597,"h":380}}]}
+{"type":"rooms","window":12715550,"rooms":[{"runtime_id":"42.2295426.4.71","rect":{"x":2,"y":61,"w":1730,"h":1144}}],"tabs":[{"runtime_id":"42.2295426.4.6","rect":{"x":16,"y":13,"w":360,"h":48},"panes":["42.2295426.4.27","42.2295426.4.37","42.2295426.4.46","42.2295426.4.55"]}]}
 ```
 
-- `App::update_window(window, rooms, tags)`가 WT 창 하나에서 지금 보이는 분할 창 전체를 받습니다. 목록이 바뀌었을 때만 위 메시지를 내보내고(`broker.jsonl`에도 `state`로 적힙니다), 스냅숏의 `rooms`에는 창마다 같은 모양의 객체가 하나씩 들어갑니다. 방이 없어진 창은 빈 목록을 한 번 알리고 스냅숏에서 빠집니다.
+- `App::update_window(window, rooms, tabs, tags)`가 WT 창 하나에서 지금 보이는 분할 창 전체와 가려진 탭을 받습니다. 둘 가운데 하나라도 바뀌었을 때만 위 메시지를 한 번 내보내고(`broker.jsonl`에도 `state`로 적힙니다), 스냅숏의 `rooms`에는 창마다 같은 모양의 객체가 하나씩 들어갑니다. 방도 탭도 없어진 창은 빈 목록을 한 번 알리고 스냅숏에서 빠집니다.
+- `tabs`는 가려진 탭 가운데 오버레이가 분할 창을 본 적이 있는 것입니다. `rect`는 탭 머리의 사각형이고 `panes`는 그 탭에서 본 분할 창의 `runtime_id`입니다. 가려진 탭이 없으면 `tabs`를 내보내지 않습니다(그 전과 같은 메시지).
 - `window`는 WT 최상위 창 핸들이고, `rect`는 그 창의 왼쪽 위(화면에 보이는 경계) 기준 물리 px입니다. 세션의 `pane.rect`도 같은 좌표입니다.
 - **짝짓기:** `tags`는 `HelpText`가 표식(`nyang:<8자>`)인 방의 (표식, `runtime_id`)입니다. 표식이 아는 세션의 것이면 그 세션의 `pane`이 그 방이 됩니다. 방 하나에는 세션 하나라, 같은 방에 있던 이전 세션은 방을 잃습니다. 모르는 표식과 모르는 방은 무시합니다.
 - **이웃:** 같은 창에서 지금 보이는 방끼리, 한 축에서는 변이 겹치고 다른 축에서는 8px 이하로 떨어져 있으면 이웃입니다. 엔진의 옆방 판정(`engine/src/rooms.ts`, `engine/src/tuning.ts`의 `neighborGapPx`)과 같은 규칙·같은 시작값이고, 값은 정해진 것이 아닙니다.

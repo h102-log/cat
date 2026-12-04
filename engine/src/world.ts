@@ -1,13 +1,20 @@
 // 방 목록과 브로커 메시지를 받아, 어느 순간에 무엇을 어디에 그릴지 낸다. 타이머와 캔버스는 호스트가 맡는다.
 import type { SceneAtlas } from "./atlas";
 import { touching, type Rect } from "./rooms";
-import { baseSituation, MAY_BANG, oneShotMs, ownSituation, pose, type SessionView, type Situation } from "./situation";
+import { baseSituation, MAY_BANG, mostUrgent, oneShotMs, ownSituation, pose, type SessionView, type Situation } from "./situation";
 import { TUNING } from "./tuning";
 
 /** 분할 창 하나. 4단계에서는 오버레이의 UIA 추적이 넘긴다. */
 export interface Room {
   runtime_id: string;
   rect: Rect;
+}
+
+/** 가려진 탭 하나. rect는 탭 머리의 사각형이고 panes는 그 탭에서 본 분할 창들이다 (`broker/README.md`). */
+export interface Tab {
+  runtime_id: string;
+  rect: Rect;
+  panes: string[];
 }
 
 /** 브로커의 `session` 메시지. 엔진은 SessionView의 값만 읽고 나머지(tag, subagents, noise, heard, pid …)는 보지 않는다. */
@@ -33,6 +40,8 @@ export interface Sprite {
   x: number;
   y: number;
   flip: boolean;
+  /** 도트 하나의 캔버스 픽셀 수. 탭 머리의 고양이에만 있고, 없으면 frame()에 넘긴 배율이다 */
+  scale?: number;
 }
 
 export interface RoomState {
@@ -61,6 +70,12 @@ interface Cat {
   since: number;
 }
 
+/** 방 밖(방들의 아래쪽, 탭 머리)에 선 고양이가 지금 연기하는 상황과 그 시작 시각. */
+interface Standing {
+  shown: Situation;
+  since: number;
+}
+
 // 좁아졌을 때 두리번거려도 되는 기본 상황 (스펙 D4)
 const MAY_LOOK_AROUND: Situation[] = ["A2", "A3", "A4", "B2", "B3"];
 
@@ -73,17 +88,33 @@ export class World {
   // [이유] 방에 달면 /clear로 그 방의 세션이 바뀐 뒤에도 남는다. 실패 13–45ms 뒤에 오는 PostToolBatch의 메시지가
   //        세션을 통째로 바꾸므로(broker/tests/fixtures/subagent-failures-clear-kill.jsonl) 두 값은 다음 메시지로 넘긴다
   private sessions = new Map<string, { view: SessionView; blink: boolean; bang: boolean; bangAt: number }>();
+  private tabs: Tab[] = [];
+  // [의도] 방과 짝짓지 못한 세션(stray)은 방들의 아래쪽에, 가려진 탭의 세션은 그 탭 머리에 한 마리로 보인다
+  // [이유] 짝짓기는 제목 표식(handshake)으로만 하고 실패하면 엉뚱한 방에 붙이지 않기로, 가려진 탭은 탭마다 한 마리로
+  //        사용자가 정했다 (specs/2026-12-04-wt-overlay-degradation.md D1·D3). 자리와 배율은 시작값이다 (같은 스펙 D6·D7)
+  private strays = new Map<string, Standing & { palette: string; slot: number }>();
+  private heads = new Map<string, Standing>();
   private last = "[]";
 
-  /** rng는 0 이상 1 미만의 수를 돌려준다. 새 방의 품종을 고르는 데 쓴다. */
+  /**
+   * rng는 0 이상 1 미만의 수를 돌려준다. 새 고양이의 품종을 고르는 데 쓴다.
+   * terminal은 이 캔버스가 덮는 WT 창의 핸들이다. 주지 않으면 stray 세션을 그리지 않는다.
+   */
   constructor(
     private atlas: SceneAtlas,
     private frameMs: Record<string, number>,
     private rng: () => number,
+    private terminal?: number,
   ) {}
 
-  /** 지금 보이는 방 전체를 알린다. 목록에 없는 방은 그리지 않는다. */
-  setRooms(rooms: Room[], t: number): void {
+  private pickBreed(): string {
+    const breeds = Object.keys(this.atlas.palettes);
+    return breeds[Math.floor(this.rng() * breeds.length)];
+  }
+
+  /** 지금 보이는 방 전체와 가려진 탭을 알린다. 목록에 없는 방은 그리지 않는다. */
+  setRooms(rooms: Room[], t: number, tabs: Tab[] = []): void {
+    this.tabs = tabs;
     const hasNew = rooms.some((room) => !this.cats.has(room.runtime_id));
     const seen = new Set(rooms.map((room) => room.runtime_id));
     for (const [id, cat] of this.cats) {
@@ -92,9 +123,7 @@ export class World {
     for (const { runtime_id, rect } of rooms) {
       const cat = this.cats.get(runtime_id);
       if (!cat) {
-        const breeds = Object.keys(this.atlas.palettes);
-        const palette = breeds[Math.floor(this.rng() * breeds.length)];
-        this.cats.set(runtime_id, { palette, rect, bornAt: t, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "C1", since: t });
+        this.cats.set(runtime_id, { palette: this.pickBreed(), rect, bornAt: t, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "C1", since: t });
         continue;
       }
       // 새 방이 생기면서 좁아졌으면 분할된 것이다. 분할선만 옮긴 것은 치지 않는다
@@ -184,9 +213,66 @@ export class World {
       rooms.push({ runtime_id: id, situation: shown, palette: cat.palette });
     }
 
+    // 방들의 아래쪽: 보이는 방들을 감싸는 사각형의 오른쪽 아래부터 왼쪽으로 한 칸씩. 칸과 품종은 stray인 동안 세션에 남는다
+    const lost = [...this.sessions.values()].filter((s) => s.view.stray && s.view.hwnd != null && s.view.hwnd === this.terminal);
+    for (const id of [...this.strays.keys()]) {
+      if (!lost.some((s) => s.view.session_id === id)) this.strays.delete(id);
+    }
+    if (visible.length > 0) {
+      const left = Math.min(...visible.map(({ rect }) => rect.x));
+      const right = Math.max(...visible.map(({ rect }) => rect.x + rect.w));
+      const bottom = Math.max(...visible.map(({ rect }) => rect.y + rect.h));
+      for (const { view } of lost) {
+        let actor = this.strays.get(view.session_id);
+        if (!actor) {
+          const taken = new Set([...this.strays.values()].map((other) => other.slot));
+          let slot = 0;
+          while (taken.has(slot)) slot++;
+          actor = { palette: this.pickBreed(), slot, shown: "A1", since: t };
+          this.strays.set(view.session_id, actor);
+        }
+        const x = right - (actor.slot + 1) * size;
+        if (x >= left) sprites.push(...this.stand(actor, view, actor.palette, x, bottom - size, scale, t));
+      }
+    }
+
+    // 탭 머리: 그 탭의 세션 가운데 가장 급한 것을 그 세션이 있던 방의 품종으로 그린다. 세션이 없는 탭에는 그리지 않는다
+    const heads = new Map<string, Standing>();
+    for (const tab of this.tabs) {
+      const view = mostUrgent(tab.panes.flatMap((id) => inRoom.get(id)?.view ?? []));
+      if (!view?.pane) continue;
+      let cat = this.cats.get(view.pane.runtime_id);
+      if (!cat) {
+        // 엔진이 본 적 없는 방이다(웹뷰가 다시 뜬 뒤의 가려진 탭). 품종만 정해 두면 그 방이 보일 때 상자 없이 같은 품종으로 나온다
+        cat = { palette: this.pickBreed(), rect: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "A1", since: t };
+        this.cats.set(view.pane.runtime_id, cat);
+      }
+      const actor = this.heads.get(tab.runtime_id) ?? { shown: "A1", since: t };
+      heads.set(tab.runtime_id, actor);
+      // 칸이 탭 머리 높이에 들어가는 가장 큰 배율. 닫기 단추가 오른쪽 끝에 있어 탭 머리 높이만큼 안쪽에 세운다
+      const dot = Math.max(1, Math.min(scale, Math.floor(tab.rect.h / atlas.cell)));
+      const side = atlas.cell * dot;
+      const x = Math.max(tab.rect.x, tab.rect.x + tab.rect.w - tab.rect.h - side);
+      for (const sprite of this.stand(actor, view, cat.palette, x, tab.rect.y + tab.rect.h - side, dot, t)) {
+        sprites.push({ ...sprite, scale: dot });
+      }
+    }
+    this.heads = heads;
+
     const key = JSON.stringify(sprites);
     const changed = key !== this.last;
     this.last = key;
     return { sprites, rooms, changed };
+  }
+
+  /** 방 밖에 선 고양이 하나. 칸의 왼쪽 위가 (x, y)이고 도트 하나가 dot 픽셀이다. 세션의 상황만 연기한다. */
+  private stand(actor: Standing, view: SessionView, palette: string, x: number, y: number, dot: number, t: number): Sprite[] {
+    const situation = ownSituation(view);
+    if (situation !== actor.shown) {
+      actor.shown = situation;
+      actor.since = t;
+    }
+    const parts = pose(this.atlas, this.frameMs, { situation, t, since: actor.since, lookLeft: false, left: 0, right: 0, top: 0 });
+    return parts.map((part) => ({ ...part, palette: part.kind === "cat" ? palette : "", x: x + part.x * dot, y: y + part.y * dot }));
   }
 }
