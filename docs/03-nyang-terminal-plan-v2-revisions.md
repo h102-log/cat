@@ -1157,6 +1157,25 @@ Cat-Broker에 보정 루프를 새 기능으로 넣고, 세 가지 검사를 둡
   - **사용자 결정 (2026-12-04):** 매핑 폴백은 창 하단 자리만 둡니다. 실행기 방식과 포커스 배정은 만들지 않습니다([06 결정 원장](06-nyang-terminal-decision-ledger.md) Q10). 캣워크 후퇴(9.3)는 만들지 않습니다(Q17). 비활성 탭은 탭마다 한 마리입니다.
   - **반영안과 다르게 둔 곳:** 4.4의 "탭 전환·zoom 뒤 handshake 재실행"은 하지 않습니다. 짝이 `RuntimeId`에 남아 다시 할 까닭이 없습니다. 묻지 않고 놓은 가정입니다(스펙 D10).
   - **확인하지 못한 것:** 관리자 권한 WT의 실제 창(UAC 승인이 필요)과, 사용자의 WT에서 열리는 진짜 기본 터미널 경로. 확인 절차는 스펙의 "남은 것"에 있습니다.
+- **4단계 판정 (2026-12-04, 4번 조각):** 아래 표는 계획서 v2의 완료 기준 두 줄과 위 "추가 (제안)"의 항목마다 근거를 붙인 것입니다([스펙](../specs/2026-12-04-stage4-verdict.md) D5). 판정(Q3)과 사용자가 화면을 보는 확인(V2)은 사용자 몫이라 "사용자 확인 필요"로 두었습니다.
+
+| 기준 | 출처 | 상태 | 근거 |
+| --- | --- | --- | --- |
+| 분할하면 상자가 떨어짐 | 계획서 v2 | 통과 | `engine/tests/rooms_palette_memory_box_and_question.test.ts`, 실제 창(뼈대 스펙 A9) |
+| 유휴 시 CPU 1% 미만 | 계획서 v2 | **사용자 확인 필요 (Q3)** | 실제 오버레이 30분(포터블 WT 테스트 창, 세 조건): 웹뷰 포함 2.30–2.66%, 실행 파일만 1.02–1.32%(코어 1개 기준)로 넘음. WT 메모리는 늘지 않음. [기록](../experiments/06-cost/README.md#2026-12-04-실제-오버레이) |
+| 탭 전환·zoom 해제로는 상자가 떨어지지 않음 | (추론) 4.7 | 통과 | `engine/tests/rooms_palette_memory_box_and_question.test.ts`, `engine/tests/zoom_hides_siblings_and_unzoom_drops_no_box.test.ts`, 실제 창(뼈대 A10, 저하 A9) |
+| 확장 스타일 고정, 작업 표시줄·Alt+Tab에 없음 | 4.12 | 통과 | 실제 창(뼈대 A11, 견고성 A8) |
+| WT 바로 위 z-order, 전경 전환 뒤 100ms 안 | 4.13 | 통과 | `overlay/tests/tracker_refinds_only_on_change_and_places_window.rs`, 실제 창(견고성 A5–A7: 40회 모두 62ms 안) |
+| DWM cloak 복구 | 4.13 | 통과 (앱이 건 cloak만) | `overlay/tests/overlay_uncloaks_only_while_terminal_shows.rs`, 실제 창(견고성 A2). 셸이 건 cloak은 미확인(견고성-R3) |
+| 전체화면 앱에 양보 | 4.13 | 부분 통과 | 모니터 크기의 창이 WT를 덮으면 고양이도 덮임(견고성 A3). 감지 코드는 넣지 않음(가정, 견고성 D4). 실제 게임·동영상은 V2(견고성-R4) |
+| 첫 로드 직후 z-order | 4.13 | 통과 | 실제 창 10회(견고성 A4) |
+| WinEvent·`DWMWA_EXTENDED_FRAME_BOUNDS`·Per-Monitor-V2로 위치 추적 | 4.6 | 통과 | 실제 창(뼈대 A10, 견고성 A9: 100%↔150% 이동 1초 안) |
+| handshake `HelpText` 폴링 | 4.1 | 통과 | 실제 세션 5회 중 5회 짝지어짐(뼈대 A8), `WT_SESSION`이 없는 세션도 짝지어짐(저하 A11) |
+| 저하 규칙: 비활성 탭은 탭 머리로, zoom 중 형제 숨김, 관리자 창 미표시, 매핑 실패 시 창 하단 | 4.15 | 통과 (관리자 창은 자동 테스트만) | `overlay/tests/tracker_lists_inactive_tabs_with_seen_panes.rs`, `overlay/tests/overlay_skips_terminals_it_cannot_read.rs`, `engine/tests/tab_heads_show_most_urgent_session.test.ts`, `engine/tests/stray_sessions_stand_at_the_floor.test.ts`, 실제 창(저하 A9–A11). 관리자 권한 WT의 실제 창은 UAC가 필요해 미확인(저하-R1) |
+| `RuntimeId`로 새 분할 판별 | 4.7 | 통과 | `engine/tests/rooms_palette_memory_box_and_question.test.ts`, 실제 창(뼈대 A9·A10) |
+| 가상 데스크톱 전환 뒤 다시 보임 | (추론) | 통과 | 실제 창(견고성 A2: 1초 안) |
+| 절전 해제·해상도 변경·모니터 연결·해제 뒤 다시 보임 | (추론) | **사용자 확인 필요 (V2)** | 이 세션에서 하지 않기로 함(견고성 D2). 절차는 견고성-R1 |
+| 사용자가 실제 화면을 봄 | 05의 4.4.5 | **사용자 확인 필요 (V2)** | `overlay/README.md`의 "사용자 확인 세션 V2에서 띄우는 법" |
 
 ### 6.5 5단계: 다듬기
 
@@ -1282,6 +1301,7 @@ Cat-Broker에 보정 루프를 새 기능으로 넣고, 세 가지 검사를 둡
   - **결과 (2026-12-02): 불합격.** 250ms마다 `FindAll`로 다시 찾는 방식은 WT 메모리가 분당 약 1.8MB씩 늘었습니다.
   - **결과 (2026-12-03, 요소 재사용 방식): 메모리는 조건부 합격, CPU는 보류.** 일직선 메모리 증가가 사라졌습니다(30분 +6.4MB, 계단 모양). CPU는 코어 1개 기준 1.39%로 기준(7.1 항목 6, 코어 1개 기준)을 넘었습니다. 다만 폴러가 PowerShell 5.1과 .NET UIA 클라이언트라서, CPU 판정은 실제 오버레이(COM UIA)로 다시 측정할 때까지 보류합니다. [실험 기록](../experiments/06-cost/README.md)
   - **참고 (2026-12-04, 실제 오버레이 10분):** 분할 창 4개 유휴에서 오버레이 CPU는 코어 1개 기준 1.00%(웹뷰 자식 포함, 실행 파일만은 0.44%), WT 전용 메모리는 −0.04MB였고 분할 창을 다시 찾은 것은 시작할 때 1번뿐이었습니다. 30분 기준의 판정은 아닙니다. [기록](../overlay/README.md#유휴-비용-a13)
+  - **결과 (2026-12-04, 실제 오버레이 30분): 메모리는 합격, CPU는 1% 초과.** 포터블 WT 테스트 창에서 세 조건(분할 창 4개·150% 30분, 분할 창 2개·100% 30분, 탭 2개·150% 10분)을 쟀습니다. 오버레이 CPU는 웹뷰 포함 2.30–2.66%, 실행 파일만 1.02–1.32%였고, WT 전용 메모리는 세 조건 모두 늘지 않았습니다. 위 10분 측정보다 높고, 그 까닭은 가르지 않았습니다. 판정은 사용자가 합니다([06 결정 원장](06-nyang-terminal-decision-ledger.md) Q3). [실험 기록](../experiments/06-cost/README.md#2026-12-04-실제-오버레이)
 - [x] 7. Hook 지연: Windows에서 http/command hook 이벤트당 지연 측정. 합격: http p95 100ms 이하
   - **결과 (2026-12-03): 합격.** http hook 109건에서 p50 10ms, p95 64ms, 최대 79ms. 브로커가 꺼져 있으면 1–19ms 만에 실패하고 세션은 그대로 진행됐습니다. 기준에 들어 있지 않은 `SessionStart` command hook은 평소 41–77ms였고, Claude Code의 전체 화면 모드가 자동으로 꺼진 뒤에는 339–400ms로 찍혔습니다(hook 실행 파일이 쓰는 시간은 30ms 안팎). 계획서의 "100ms 미만"을 이 hook에도 적용할지는 결정이 필요합니다. [실험 기록](../experiments/07-hook-latency/README.md)
   - **추가 (2026-12-04):** `SessionStart` hook은 handshake 표식이 버려지지 않도록 Claude Code의 시작 제목을 기다립니다(항목 4의 추가). 그 뒤 Claude Code가 잰 hook 시간은 304–332ms입니다(5회). 위 결정과 함께 정해야 합니다.

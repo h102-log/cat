@@ -31,6 +31,31 @@ nyang-overlay hook <port> <token>        # SessionStart command hook. Claude Cod
 - 링커가 `.rsrc merge failure: multiple non-default manifests` 경고를 냅니다. GNU 툴체인에서 나오는 경고이고 실행에는 문제가 없었습니다.
 - `target/release/WebView2Loader.dll`이 실행 파일 옆에 있어야 합니다(빌드가 복사해 둡니다).
 
+### 사용자 확인 세션 V2에서 띄우는 법
+
+[05 문서 6장](../docs/05-nyang-terminal-work-plan.md#6-사용자-확인-세션)의 V2입니다. 저장소 루트에서 `main`을 받은 뒤 PowerShell로 합니다. 쓰는 WT 창 전부에 붙습니다. 한 창에만 붙이려면 2번 앞에 `$env:NYANG_ONLY_HWND = '<WT 창 핸들(10진수)>'`을 둡니다.
+
+```powershell
+# 1. 빌드
+cd engine; npm install; npm run build; cd ..\overlay; cargo +stable-x86_64-pc-windows-gnu build --release; cd ..
+# 2. 띄우기 (로그와 hook 설정 파일은 저장소 밖에 둡니다)
+$v2 = "$env:LOCALAPPDATA\nyang-terminal\v2"; New-Item -ItemType Directory -Force $v2 | Out-Null
+Start-Process overlay\target\release\nyang-overlay.exe -ArgumentList "--log-dir `"$v2`" --settings `"$v2\claude-settings.json`"" -RedirectStandardOutput "$v2\overlay.out.log" -RedirectStandardError "$v2\overlay.err.log" -WindowStyle Hidden
+# 3. 고양이와 짝지을 세션은 WT 분할 창에서 이렇게 띄웁니다. 그냥 띄운 claude는 짝지어지지 않습니다
+claude --settings "$env:LOCALAPPDATA\nyang-terminal\v2\claude-settings.json"
+# 4. 끝내기 (종료 UI가 아직 없습니다)
+taskkill /IM nyang-overlay.exe /T /F
+```
+
+볼 것은 아래와 같습니다. 1–4는 Q2·Q14, 5는 견고성 스펙의 남은 것(R1·R2·R4), 6은 [저하 규칙 스펙](../specs/2026-12-04-wt-overlay-degradation.md)의 R3을 닫는 데 씁니다.
+
+1. 크기와 자리: 150%에서 도트 2배의 고양이, 말풍선과 소품이 읽히는지, 고양이가 Claude Code 입력줄을 가리는지(방 아랫변 가운데)
+2. 품종: 9품종의 모습, 어두운 배경에서 올블랙·러시안 블루가 보이는지(테두리 빛)
+3. 대화 전까지 탭 제목에 남는 `nyang:<8자>`
+4. 시작값의 체감: 분할·탭 전환·창 이동을 따라오는 빠르기, 오버레이를 다시 띄웠을 때 고양이가 돌아오는 빠르기(아래 "시작값")
+5. 견고성: 절전 해제, 해상도 변경, 모니터 연결·해제 뒤와, WT 창을 다른 가상 데스크톱으로 옮긴 뒤 고양이가 다시 보이는지. 전체화면 앱(게임·동영상)이 고양이를 덮는지
+6. 저하 규칙: 권한을 기다리는 세션의 탭을 떠났을 때 탭 머리의 고양이(100% 모니터에서는 귀 끝이 잘림), zoom을 켜고 끌 때, 짝짓지 못한 세션의 창 하단 고양이
+
 ## 구조
 
 | 경로 | 내용 |
@@ -59,6 +84,25 @@ nyang-overlay hook <port> <token>        # SessionStart command hook. Claude Cod
 - **배율과 자리:** 도트 하나는 `round(1 × devicePixelRatio)` 장치 px이고(100%에서 1, 150%에서 2. [배율 스펙](../specs/2026-12-04-overlay-cat-scale.md) D1), 고양이는 방 아랫변 가운데에 놓입니다. 자리는 시작값입니다(스펙 D9). 04 문서 10.2 결정 5는 열려 있습니다.
 - **방 밖의 고양이:** 방과 짝짓지 못한 채 2초가 지난 세션(브로커의 `stray`)은 보이는 방들을 감싸는 사각형의 오른쪽 아래 칸부터 왼쪽으로 한 칸씩 섭니다. 가려진 탭에 세션이 있으면 그 탭 머리에 한 마리가 그 탭의 가장 급한 상황을 연기합니다. 칸의 아랫변을 탭 머리 아랫변에, 오른쪽 변을 탭 머리 오른쪽 끝에서 탭 머리 높이만큼 안쪽(닫기 단추를 피함)에 맞추고, 배율은 탭 머리 높이에 칸이 들어가는 가장 큰 정수입니다. 자리, 배율, 유예 2초는 시작값입니다([저하 규칙 스펙](../specs/2026-12-04-wt-overlay-degradation.md) D5–D7).
 
+## 시작값
+
+문서에 수치가 없어 놓은 값과 근거가 있는 값을 한곳에 모았습니다([4단계 판정 스펙](../specs/2026-12-04-stage4-verdict.md) A3). "시작값"은 사용자가 정하지 않은 값이고, V2를 본 뒤 [결정 원장](../docs/06-nyang-terminal-decision-ledger.md)의 Q2·Q14로 정합니다.
+
+| 값 | 위치 | 근거 | 상태 |
+| --- | --- | --- | --- |
+| 분할 창 폴링 250ms | `src/tracker.rs:19` | 분할선 이동에는 이벤트가 오지 않음. 250ms로 실험 5의 기준(500ms 안)을 충족했고 handshake 폴링 2–4Hz(03 문서 4.1)와 맞음 | 근거 있음 |
+| WinEvent 뒤 조용한 시간 100ms | `src/tracker.rs:21` | 없음. WinEvent는 한꺼번에 쏟아짐(실험 5) | 시작값 (Q14) |
+| WinEvent 뒤 z-order 재확인 30ms | `src/tracker.rs:26` | WT의 z-order가 전경이 되고 0.8–6.2ms 뒤에 바뀜(20회). 넣은 뒤 40회 모두 62ms 안에 WT 위로 돌아옴 | 시작값 (Q14) |
+| 분할 창이 없을 때 다시 찾기 2초 | `src/track.rs:17` | 없음 | 시작값 (Q14) |
+| ws 재접속 1초 | `../engine/overlay/main.ts:12` | 없음 | 시작값 (Q14) |
+| 이웃 간격 8px | `../broker/src/state.rs:27`, `../engine/src/tuning.ts:8` | 150%에서 분할 창 사이가 6px(실험 1) | 확정 (2026-12-04, V1에서 엔진 값과 함께) |
+| 짝짓기 유예 2초 | `../broker/src/state.rs:31` | 짝짓기가 `SessionStart` 343–495ms 뒤에 끝남, hook의 시작 제목 대기 상한 1초 | 시작값 (Q14) |
+| hook의 시작 제목 대기 상한 1초 | `../broker/src/hook.rs:24` | 대기가 없으면 표식이 4회 중 4회 버려짐 | 대기는 확정 (2026-12-04, Q1). 1초는 그때 함께 둠 |
+| 고양이 배율 `round(1 × devicePixelRatio)` | `../engine/overlay/route.ts:60` | 사용자가 `round(2 × …)`에서 줄여 고름 | 확정 (2026-12-04) |
+| 고양이 자리(방 아랫변 가운데) | `../engine/src/world.ts:197` | 없음. 입력줄 자리와 겹침 | 시작값 (Q2) |
+| 창 하단 자리(방들의 오른쪽 아래부터 왼쪽으로) | `../engine/src/world.ts:234` | 입력줄 글자가 왼쪽에서 시작함 | 시작값 (Q2) |
+| 탭 머리 자리와 배율(탭 머리 높이에 들어가는 가장 큰 정수) | `../engine/src/world.ts:253` | 탭 머리 높이 150%에서 48px, 100%에서 32px(실험 9). 100%에서는 귀 끝이 잘림 | 시작값 (Q2) |
+
 ## 검증
 
 2026-12-04, Windows 11(26300), WT 1.25.3131.0, WebView2 158.0.4370.45, Claude Code 2.1.336, 모니터 2대(3840×2160 150%, 1920×1080 100%), 논리 코어 16개. release 빌드를 전용 테스트 창(`wt -w nyang-exp1`, 2×2)에만 붙여(`NYANG_ONLY_HWND`) 확인했습니다.
@@ -86,6 +130,20 @@ nyang-overlay hook <port> <token>        # SessionStart command hook. Claude Cod
 - 계획서의 "유휴 시 CPU 1% 미만" 판정은 이 조각의 범위 밖이라 값만 적습니다. 1.00%는 경계에 있습니다.
 - WT 프로세스는 사용자의 다른 WT 창과 같은 프로세스라, WT 값에는 그 창들의 몫이 섞여 있습니다(측정 중 그 창들에는 입력을 넣지 않았습니다).
 - 이 측정은 hook 수정(아래) 전의 빌드(`d2be0d7`)로 했습니다. 수정은 hook 하위 명령에만 닿고 오버레이로 뜰 때는 그 코드를 실행하지 않아 다시 재지 않았습니다.
+
+### 유휴 비용 30분 (4단계 판정)
+
+2026-12-04, `main`의 `740af23`(3번 조각까지) release 빌드. 포터블 WT 테스트 창에 붙여 세 조건으로 쟀습니다(`../experiments/06-cost/measure-overlay.ps1`, 원자료와 방법은 [실험 항목 6](../experiments/06-cost/README.md#2026-12-04-실제-오버레이)). 조건마다 오버레이를 끈 기준 5분을 먼저 쟀고, 분할 창에는 Claude Code 세션을 띄우지 않았습니다. CPU는 코어 1개 기준입니다.
+
+| 조건 | 오버레이 CPU (웹뷰 포함) | 실행 파일만 | WT CPU (기준 → 오버레이) | WT 전용 메모리 |
+| --- | --- | --- | --- | --- |
+| 분할 창 4개, 150%, 30분 | 2.66% | 1.32% | 0.97% → 2.21% | 늘지 않음 (분당 −0.005MB) |
+| 분할 창 2개, 100%, 30분 | 2.30% | 1.02% | 0.94% → 1.47% | 늘지 않음 (분당 −0.001MB) |
+| 탭 2개(가려진 탭 머리 1개), 150%, 10분 | 2.35% | 1.02% | 1.14% → 1.90% | 늘지 않음 (분당 −0.010MB) |
+
+- 계획서의 "유휴 시 CPU 1% 미만"을 코어 1개 기준(2026-12-03 결정)으로 보면 세 조건 모두 넘습니다. 실행 파일만 봐도 1.02–1.32%입니다. 판정은 사용자가 합니다([결정 원장](../docs/06-nyang-terminal-decision-ledger.md) Q3).
+- 위 A13의 10분 기록(1.00%, 실행 파일만 0.44%)보다 높습니다. A13은 사용자의 WT 프로세스에 띄운 창에서 쟀고, 그 차이의 까닭은 가르지 않았습니다.
+- 분할 창은 시작할 때 한 번만 다시 찾았고(탭 조건은 탭을 옮긴 1번을 더해 2번), 오버레이 프로세스는 내내 7개였습니다.
 
 ### handshake 표식과 hook이 끝나는 시점
 

@@ -73,7 +73,7 @@ flowchart LR
 | [3. `Name` 고정](experiments/03-name-pin/README.md) | `--title` 시작 제목이 Claude Code 실행 뒤에도 UIA `Name`에 남는지 | 합격 (10회 중 10회) |
 | [4. `terminalSequence` handshake](experiments/04-handshake/README.md) | hook이 쓴 제목 표식을 UIA `HelpText`로 잡는지 | 합격 (20회 중 20회, 지연 p95 105ms) |
 | [5. 기하 추적](experiments/05-geometry/README.md) | 창 이동, 분할선 이동, 분할 생성·닫기, 탭 전환, zoom을 따라가는지 | 합격 (24–361ms. zoom은 2026-12-04에 확인, 오버레이 85–267ms) |
-| [6. 비용](experiments/06-cost/README.md) | 오래 폴링할 때 CPU와 WT 메모리 | 조건부 합격 (분할 창 요소를 재사용하는 방식) |
+| [6. 비용](experiments/06-cost/README.md) | 오래 폴링할 때 CPU와 WT 메모리 | 조건부 합격 (분할 창 요소를 재사용하는 방식). 실제 오버레이 30분은 메모리 증가 없음, CPU는 1% 초과(2026-12-04, 판정 대기) |
 
 4단계에 더한 [탭 머리(항목 9)](experiments/09-tab-heads/README.md)는 합격(탭 머리 사각형과 선택 여부를 UIA로 읽음)입니다. 2단계 합격 기준인 [Hook 지연(항목 7)](experiments/07-hook-latency/README.md)은 합격(http hook p95 64ms), [중단 복구(항목 8)](experiments/08-interrupt-recovery/README.md)도 합격(15회 중 15회)입니다. 합격 기준 수치는 모두 벤치마킹 보고서의 제안값입니다.
 
