@@ -36,12 +36,15 @@ export function paintGrid(rows: string[], palette: Record<string, string>): Bitm
   return out;
 }
 
-/** 품종 하나를 `atlas.png`와 같은 배치(동작마다 한 줄)로 칠한 시트. */
+/** 품종 하나를 `atlas.png`와 같은 배치(동작마다 한 줄)로 칠한 시트. 품종의 덧칠 줄을 기준 격자에 덮은 뒤 칠한다. */
 export function paintSheet(atlas: SceneAtlas, breed: string): Bitmap {
   const actions = Object.entries(atlas.actions);
   const out = blank(Math.max(...actions.map(([, a]) => a.frames)) * atlas.cell, actions.length * atlas.cell);
   for (const [name, action] of actions) {
-    atlas.grids[name].forEach((grid, f) => put(out, grid, atlas.palettes[breed], f * atlas.cell, action.row * atlas.cell));
+    atlas.grids[name].forEach((grid, f) => {
+      const lines = atlas.patches?.[breed]?.[name]?.[f] ?? {};
+      put(out, grid.map((row, y) => lines[y] ?? row), atlas.palettes[breed], f * atlas.cell, action.row * atlas.cell);
+    });
   }
   return out;
 }
