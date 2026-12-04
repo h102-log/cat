@@ -11,7 +11,6 @@ paths:
   - 'docs/05-nyang-terminal-work-plan.md'
   - 'docs/06-nyang-terminal-decision-ledger.md'
   - 'engine/README.md'
-  - 'engine/overlay/route.ts'
   - 'engine/playground/main.ts'
   - 'engine/playground/timeline.ts'
   - 'engine/src/situation.ts'
@@ -46,11 +45,7 @@ paths:
 - D7 압축: 대기 중 수동 `/compact` 뒤는 Idle, 턴 중 압축 동안·직후는 Thinking이어야 한다. `PostCompact` 등록과 규칙은 녹화에서 지금 규칙으로 이 동작이 나오지 않을 때만 더한다 (가정 · 대안: 03 5.1 문구대로 `PostCompact`면 무조건 Thinking)
 - D8 별도 워크트리·브랜치에서 작업하고 `overlay/`는 README의 Q1 한 줄만 고친다 (가정) — 근거: 4단계 세션이 같은 저장소에서 `overlay/`를 고치는 중
 
-아직 남은 것
-- R1 (미검증) 실제 오버레이 창에서 단발 오류 `!`를 보지 않았다 — engine/src/world.ts:114 오버레이 페이지(`engine/overlay/route.ts`)는 같은 `World.apply()`를 쓴다. 4단계 확인 세션 V2(05의 6장)에서 실패하는 도구 호출을 한 번 내 본다
-
 지금 하려는 일이 위 결정을 뒤집으면, 고치기 전에 그때 무엇을 왜 정했는지 알리고 뒤집을지 묻는다.
-위 남은 것에 걸리면, 지금 어떤 상태인지 알리고 이번에 어떻게 할지 묻는다.
 이 규칙이 수정 뒤에야 떴다면(읽지 않고 바로 고친 경우), 방금 바꾼 것이 위 항목에 걸리는지 보고 걸리면 알린 뒤 그대로 둘지 묻는다.
 `(답)`·`(변경)`은 사람이 정한 것이고 `(가정)`은 묻지 않고 정했던 것이다 — 알릴 때 그 차이를 함께 말한다.
 읽기만 하거나 위 항목과 무관한 수정이면 언급하지 않는다.
