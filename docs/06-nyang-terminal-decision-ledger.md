@@ -66,7 +66,7 @@
 | 2026-12-04 | Q14 일부 | 동작별 재생 시간(대기 500ms, 수면 1000ms, 나머지 125ms, 공유 타이머 8fps)과 연출 수치(`engine/src/tuning.ts`의 값. 단발 오류 `!` 1초 포함)를 지금 값으로 확정. 무대와 150% 모니터의 도트도 괜찮다고 판정 | `engine/src/timing.ts`·`tuning.ts`, [1–3단계 잔여 스펙](../specs/2026-12-04-stage1-3-leftovers.md) A11 |
 | 2026-12-04 | Q16 | 단발 오류(A8)를 지금 만듦. 연출은 `sprites/actions/README.md` 3장대로 하던 동작 그대로에 말풍선 `!` 약 1초. 띄우는 상황의 목록은 같은 날 확정(위 행) | 03의 5.3, [1–3단계 잔여 스펙](../specs/2026-12-04-stage1-3-leftovers.md) D1·D5·D6 |
 | 2026-12-04 | Q1 | `SessionStart` hook에는 "Hook 추가 지연 100ms 미만"을 적용하지 않고 시작 제목 대기를 둠. 대기가 없던 hook의 표식은 4회 중 4회 버려졌음 | 03의 7.3 항목 7, broker README "문서와 다르게 둔 곳" |
-| 2026-12-04 | Q2 일부 | 오버레이 배율은 도트 1개 = `round(1 × devicePixelRatio)` 장치 px(100%에서 1, 150%에서 2). 그전의 `round(2 × devicePixelRatio)`(가정)를 바꿈. 2026-12-04 현재 `main`에 들어가기 전입니다 | [배율 스펙](../specs/2026-12-04-overlay-cat-scale.md) D1 |
+| 2026-12-04 | Q2 일부 | 오버레이 배율은 도트 1개 = `round(1 × devicePixelRatio)` 장치 px(100%에서 1, 150%에서 2). 그전의 `round(2 × devicePixelRatio)`(가정)를 바꿈. #21로 `main`에 들어갔습니다 | [배율 스펙](../specs/2026-12-04-overlay-cat-scale.md) D1 |
 | 2026-12-04 | — | 오버레이 스택은 표시 전용 + Tauri 2. 렌더 창은 클릭 투과로 고정 | 03의 8.3 |
 | 2026-12-04 | — | 4단계는 조각으로 나누고 연결 뼈대를 먼저 함 | 뼈대 스펙 D2 |
 | 2026-12-04 | — | 빌드는 GNU 툴체인 | 뼈대 스펙 D3 |
