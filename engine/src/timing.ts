@@ -1,8 +1,8 @@
-// [의도] 동작별 프레임당 재생 시간(ms)을 한 곳에 둔다. 플레이그라운드에서 보고 정한 값으로 고친다
-// [이유] 125ms는 03 문서 4.14의 "6–12fps" 안에서 고른 8fps이고, 확정값이 아니라 조정할 시작값이다
-//        (specs/2026-12-03-canvas-engine-playground.md D6).
-//        idle_loaf 500ms와 sleep_curl 1000ms는 같은 절의 "대기·수면 상태의 고양이는 1–2fps"에서 고른 2fps와 1fps이고
-//        역시 시작값이다. 둘을 배수로 맞춰 두어야 프레임이 같은 순간에 넘어가 다시 그리는 횟수가 늘지 않는다
+// [의도] 동작별 프레임당 재생 시간(ms)을 한 곳에 둔다
+// [이유] 125ms는 03 문서 4.14의 "6–12fps" 안에서 고른 8fps이고(specs/2026-12-03-canvas-engine-playground.md D6),
+//        idle_loaf 500ms와 sleep_curl 1000ms는 같은 절의 "대기·수면 상태의 고양이는 1–2fps"에서 고른 2fps와 1fps다.
+//        사용자가 플레이그라운드에서 보고 이 값으로 확정했다 (specs/2026-12-04-stage1-3-leftovers.md A11).
+//        대기와 수면을 배수로 맞춰 두어야 프레임이 같은 순간에 넘어가 다시 그리는 횟수가 늘지 않는다
 //        (specs/2026-12-03-canvas-engine-situations-rooms.md D8, tests/frame_budget_shared_timer.test.ts)
 export const FRAME_MS: Record<string, number> = {
   idle_loaf: 500,
@@ -19,5 +19,5 @@ export const FRAME_MS: Record<string, number> = {
   box_peek: 125,
 };
 
-/** 모든 고양이를 한 번에 표본하는 빈도. 03 문서 4.14의 "6–12fps 공유 타이머" 안에서 고른 시작값이고, 타이머는 호스트가 돌린다. */
+/** 모든 고양이를 한 번에 표본하는 빈도. 03 문서 4.14의 "6–12fps 공유 타이머" 안에서 골라 사용자가 확정한 값이고, 타이머는 호스트가 돌린다. */
 export const SHARED_FPS = 8;

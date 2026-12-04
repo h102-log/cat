@@ -31,8 +31,8 @@
 - [x] A9 사용자가 플레이그라운드에서 `zoomies_run`·`paw_push`·`loaf_gaze`를 보고 R1(읽히는지)과 R2(다리를 다시 그릴지)를 판정한다 → 수동: 2026-12-03 사용자가 플레이그라운드를 보고 "무난한거같음"이라고 답함. R1은 읽히는 것으로, R2는 다리를 다시 그리지 않는 것으로 닫음(R2 쪽은 답을 풀이한 것이고, 본 배율과 프레임 시간은 듣지 못함)
 
 ## 남은 것
-- [ ] R1 (미검증) 화면 배율 100%(devicePixelRatio 1)에서만 확인함 — engine/playground/main.ts:36 `layout()`이 캔버스 픽셀 수를 장치 픽셀 수에 맞춘다. 창을 150% 모니터로 옮겨 배율 1~4에서 도트 크기가 고르게 보이는지 본다
-- [ ] R2 (미결) 동작별 프레임당 재생 시간이 시작값 125ms 그대로다 — engine/src/timing.ts:4 사용자가 플레이그라운드에서 정한 값을 이 표에 옮긴다(플레이그라운드에서 바꾼 값은 저장되지 않는다)
+- [x] R1 (미검증) 화면 배율 100%(devicePixelRatio 1)에서만 확인함 — engine/playground/main.ts:36 `layout()`이 캔버스 픽셀 수를 장치 픽셀 수에 맞춘다. 창을 150% 모니터로 옮겨 배율 1~4에서 도트 크기가 고르게 보이는지 본다 → specs/2026-12-04-stage1-3-leftovers.md
+- [x] R2 (미결) 동작별 프레임당 재생 시간이 시작값 125ms 그대로다 — engine/src/timing.ts:4 사용자가 플레이그라운드에서 정한 값을 이 표에 옮긴다(플레이그라운드에서 바꾼 값은 저장되지 않는다) → specs/2026-12-04-stage1-3-leftovers.md
 - [x] R3 (보류) 루트 문서가 이 변경과 어긋난다 — CLAUDE.md:9 "오버레이와 Canvas 엔진은 아직 없습니다", "빌드와 테스트 체계는 `broker/`에만 있고"와 README.md:9의 현재 상태 문단. 범위 밖으로 두었다. 커밋 전에 고칠지 사용자가 정한다 → specs/2026-12-03-canvas-engine-playground.md (2026-12-03 사용자가 커밋에 같이 넣기로 해 CLAUDE.md 9행과 README.md의 현재 상태 문단·로드맵 3단계·저장소 구성을 고침)
 
 닿는 곳: sprites/actions/gen_actions.py, sprites/actions/check_atlas_cells_manifest_and_regen.py, sprites/actions/README.md, sprites/actions/atlas.png, sprites/actions/atlas.json, engine/package.json, engine/package-lock.json, engine/tsconfig.json, engine/vite.config.ts, engine/.gitignore, engine/index.html, engine/README.md, engine/src/atlas.ts, engine/src/player.ts, engine/src/draw.ts, engine/src/timing.ts, engine/playground/main.ts, engine/tests/atlas_manifest_frame_rects.test.ts, engine/tests/frame_selection_loops.test.ts, engine/tests/draw_integer_scale_no_smoothing.test.ts, engine/tests/engine_src_has_no_host_globals.test.ts, CLAUDE.md, README.md

@@ -22,7 +22,7 @@ const ZOOMIES_AT: f64 = 30.0;
 const ANNOYED_ENTER: f64 = 60.0;
 const ANNOYED_EXIT: f64 = 40.0;
 // [의도] 벽을 맞댄 분할 창의 세션을 이웃으로 본다(01의 5장 "이웃의 정의"). 엔진의 옆방 판정과 같은 규칙·같은 값을 쓴다.
-// [이유] 값은 engine/src/tuning.ts의 neighborGapPx와 같은 시작값이다. 실제 분할 창은 150% 모니터에서 6px 떨어져 있다
+// [이유] 값은 engine/src/tuning.ts의 neighborGapPx와 같다. 실제 분할 창은 150% 모니터에서 6px 떨어져 있다
 //        (experiments/01-uia-tree-dump/README.md). 한쪽을 바꾸면 다른 쪽도 함께 바꾼다.
 const NEIGHBOR_GAP_PX: i32 = 8;
 
@@ -96,6 +96,8 @@ pub struct View {
     /// 이웃에게서 받은 소음으로 짜증 상태(진입 60 이상, 해제 40 미만).
     pub annoyed: bool,
     pub error_loop: bool,
+    /// 세션이 생긴 뒤 센 실패 횟수. 늘기만 한다. 엔진이 늘어난 것을 보고 단발 오류(`!` 약 1초)를 그린다.
+    pub failures: u64,
     /// 실행 중인 서브에이전트 수.
     pub subagents: usize,
     #[serde(flatten)]
@@ -180,7 +182,10 @@ struct Session {
     noise: Level,
     heard: Level,
     annoyed: bool,
+    /// 오류 창(ERROR_WINDOW_MS) 안의 실패 시각. `error_loop` 판정에 쓴다.
     failures: VecDeque<Ms>,
+    /// 창과 상관없이 센 실패 횟수.
+    failed: u64,
     ended: bool,
     reg: Registration,
     pane: Option<Pane>,
@@ -213,6 +218,11 @@ impl Session {
         self.actors.clear();
     }
 
+    fn fail(&mut self, now: Ms) {
+        self.failures.push_back(now);
+        self.failed += 1;
+    }
+
     /// 주체 변경 뒤 권한 타이머와 맞춘다.
     fn settle(&mut self) {
         if !self.actors.values().any(|a| *a == Actor::Permission) {
@@ -237,6 +247,7 @@ impl Session {
             zoomies: self.noise.at(now) >= ZOOMIES_AT,
             annoyed: self.annoyed,
             error_loop: self.failures.len() >= ERROR_LOOP_COUNT,
+            failures: self.failed,
             subagents: self.actors.keys().filter(|k| !k.is_empty()).count(),
             reg: self.reg.clone(),
             pane: self.pane.clone(),
@@ -297,7 +308,7 @@ impl Core {
             }
             "PostToolUseFailure" => {
                 if ev.is_interrupt != Some(true) {
-                    s.failures.push_back(now);
+                    s.fail(now);
                 }
                 // 승인된 도구가 끝났으므로 더는 권한 대기가 아니다.
                 if s.actors.get(agent) == Some(&Actor::Permission) {
@@ -308,7 +319,7 @@ impl Core {
                 s.actors.remove("");
             }
             "StopFailure" => {
-                s.failures.push_back(now);
+                s.fail(now);
                 s.actors.remove("");
             }
             "SubagentStop" => {

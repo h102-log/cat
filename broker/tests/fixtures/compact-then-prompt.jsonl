@@ -1,0 +1,16 @@
+{"t":1796346210331,"hook_event_name":"SessionStart","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30","source":"startup","nyang":{"pid":17260,"wt_session":"2d57cf94-f0cc-4b3c-9a2e-e83a56c8a63f","hwnd":6227538}}
+{"t":1796346217537,"hook_event_name":"UserPromptSubmit","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30"}
+{"t":1796346219324,"hook_event_name":"PreToolUse","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30","tool_name":"Read"}
+{"t":1796346219403,"hook_event_name":"PostToolBatch","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30"}
+{"t":1796346220315,"hook_event_name":"Stop","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30"}
+{"t":1796346239446,"hook_event_name":"UserPromptSubmit","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30"}
+{"t":1796346240946,"hook_event_name":"PreToolUse","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30","tool_name":"Read"}
+{"t":1796346240997,"hook_event_name":"PostToolBatch","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30"}
+{"t":1796346244734,"hook_event_name":"Stop","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30"}
+{"t":1796346250940,"hook_event_name":"PreCompact","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30","trigger":"manual"}
+{"t":1796346259663,"hook_event_name":"SubagentStop","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30","agent_id":"a9fd23cbf17c96e8f"}
+{"t":1796346260010,"hook_event_name":"SessionStart","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30","source":"compact","nyang":{"pid":17260,"wt_session":"2d57cf94-f0cc-4b3c-9a2e-e83a56c8a63f","hwnd":6227538}}
+{"t":1796346260114,"hook_event_name":"PostCompact","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30","trigger":"manual"}
+{"t":1796346260174,"hook_event_name":"UserPromptSubmit","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30"}
+{"t":1796346261602,"hook_event_name":"Stop","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30"}
+{"t":1796346295447,"hook_event_name":"SessionEnd","session_id":"cf4a702a-a554-4b66-8a7a-b466251def30","reason":"prompt_input_exit"}

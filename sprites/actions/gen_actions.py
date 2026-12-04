@@ -850,9 +850,11 @@ def cell_grid(rows):
 
 # 엔진이 고양이 옆에 놓는 소품: 동작 -> 소품들 (README 3장 표)
 ANCHORED = {
-    "chatter_alert": ["bubble_dots"], "zoomies_run": ["dust_1", "dust_2"], "paw_push": ["cup"],
-    "sit_look": ["cup_lying", "bubble_question"], "startle_jump": ["bubble_bang"],
+    "chatter_alert": ["bubble_dots", "bubble_bang"], "zoomies_run": ["dust_1", "dust_2", "bubble_bang"], "paw_push": ["cup"],
+    "sit_look": ["cup_lying", "bubble_question", "bubble_bang"], "startle_jump": ["bubble_bang"],
     "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open"],
+    # A8 단발 오류는 하던 동작 위에 `!`만 얹는다 (README 3장). 엔진이 얹는 상황(A2·A3·A4·A5·B2·B3·E1)의 동작이다
+    "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang"], "knead_sit": ["bubble_bang"],
 }
 # paw_push 프레임별로 컵이 밀린 도트 수. 든 앞발 끝이 2번 프레임보다 나아간 폭이다 (README 7장 20)
 CUP_PUSHED = [0, 0, 3, 5]

@@ -1,5 +1,5 @@
 // 가짜 방과 가짜 브로커 메시지를 시간 순서로 적은 타임라인. 화면(main.ts)과 테스트가 같은 순서를 재생한다.
-// 03 문서 5.1 표의 행(단발 오류 제외)과 sprites/actions/README.md 3장의 상황 A1–A7·A9·B1–B3·C1–C4·E1이 한 번씩 나온다.
+// 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·E1이 한 번씩 나온다.
 import type { Rect } from "../src/rooms";
 import type { Phase } from "../src/situation";
 import type { BrokerMessage, Room, SessionMessage } from "../src/world";
@@ -44,6 +44,7 @@ function session(id: string, room: string, phase: Phase, flags: Partial<SessionM
     zoomies: false,
     annoyed: false,
     error_loop: false,
+    failures: 0,
     subagents: 0,
     pane: { runtime_id: room },
     ...flags,
@@ -64,6 +65,9 @@ export const TIMELINE: Step[] = [
   // 브로커는 15초 뒤에 보낸다. 여기서는 5초로 줄였다
   { at: 32000, label: "r2 대기 15초 경과 — Permission 지연(A7), 옆방 r1이 구경(B2)", msg: session("s2", "r2", "permission_late") },
   { at: 37000, label: "r2 승인 — 조용한 작업(A4), r1은 Idle로", msg: session("s2", "r2", "working") },
+  { at: 38000, label: "r2 도구 실패 1회 — 하던 동작 그대로 `!` 약 1초(A8)", msg: session("s2", "r2", "working", { failures: 1 }) },
+  // 브로커는 실패 13–45ms 뒤에 PostToolBatch의 메시지를 보낸다 (broker/tests/fixtures/subagent-failures-clear-kill.jsonl)
+  { at: 38050, label: "r2 실패 직후 Thinking(A3) — `!`가 이어진 뒤 `...`", msg: session("s2", "r2", "thinking", { failures: 1 }) },
   { at: 39000, label: "r3 실패 3회 — Error 루프(A9), 위쪽 방 r1이 구경(B3)", msg: session("s3", "r3", "working", { error_loop: true }) },
   { at: 44000, label: "r3 오류 60초 경과 — 조용한 작업(A4)", msg: session("s3", "r3", "working") },
   { at: 46000, label: "r3 도구 연속 — 우다다(A5)", msg: session("s3", "r3", "working", { zoomies: true }) },
