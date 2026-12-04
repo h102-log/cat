@@ -65,7 +65,7 @@ nyang-overlay hook <port> <token>        # SessionStart command hook. Claude Cod
 - **추종(A10):** `MoveWindow`로 옮기며 크기를 바꾼 뒤 2회 모두 첫 확인(7ms 뒤)에서 오버레이 경계가 WT 경계와 같았습니다. 다른 탭에 다녀오자 같은 `RuntimeId` 5개가 돌아왔고, 방마다 고양이 팔레트가 전과 같았으며 상자 색은 한 프레임도 없었습니다.
 - **창 성질(A11):** 확장 스타일 `0x080801B0`(`TOOLWINDOW` 있음, `APPWINDOW`·`TOPMOST` 없음), 작업 표시줄 버튼 16개 가운데 이 창의 것은 없었습니다. 고양이 픽셀 위의 hit-test는 WT 창을 가리켰고, 그 자리를 클릭하자 WT가 전경이 되고 클릭한 분할 창으로 포커스가 옮겨졌습니다. 다른 창으로 덮자 z-order가 덮은 창 > 오버레이 > WT였고 고양이 자리의 화면 픽셀은 덮은 창의 색이었습니다. Alt+Tab은 직접 눌러 보지 않고 스타일로만 판단했습니다.
 - **실제 세션(A8·A12):** `claude --settings <오버레이가 쓴 파일>`로 띄운 세션이 이 실행 파일의 hook으로 등록됐고, 5회 중 5회 분할 창과 짝지어졌습니다(`SessionStart` 수신부터 343–495ms). 프롬프트를 보내자 브로커 로그는 `idle → thinking → working → thinking → idle`이었고, 그 분할 창의 고양이는 Idle 자세에서 말풍선이 달린 Thinking 자세로 바뀌었다가 Idle로 돌아왔습니다. 세션이 없는 방의 고양이는 계속 잤습니다.
-- **배율을 줄인 뒤:** 위 기록은 배율이 `round(2 × devicePixelRatio)`(150%에서 3)일 때의 것입니다. `round(1 × devicePixelRatio)`로 줄인 뒤에는 자동 테스트만 돌렸고 실제 창은 다시 확인하지 않았습니다([배율 스펙](../specs/2026-12-04-overlay-cat-scale.md) A2).
+- **배율을 줄인 뒤:** 위 기록은 배율이 `round(2 × devicePixelRatio)`(150%에서 3)일 때의 것입니다. `round(1 × devicePixelRatio)`로 줄인 뒤, 포터블 WT 테스트 창(2×2, 150% 모니터, 창 DPI 144)에 release 빌드를 붙여 다시 확인했습니다([배율 스펙](../specs/2026-12-04-overlay-cat-scale.md) A2). 방 4개 모두 아랫변 가운데 96×96px 칸(배율 2) 안에만 그려졌습니다. 방마다 3,456px이 그려졌고 칸 밖에 그려진 픽셀은 0개였으며, 자는 고양이가 그려진 범위는 86×54px이었습니다. 오버레이 창을 `PrintWindow`로 찍으면 투명한 자리가 검정(0,0,0)으로 나오므로 검정이 아닌 픽셀을 셌습니다(팔레트에 순수 검정은 없습니다). 사용자는 이 배율의 화면을 아직 보지 않았습니다(배율 스펙 R1).
 
 ### 유휴 비용 (A13)
 
