@@ -24,6 +24,25 @@ pub fn needs_refind(hint: bool, seen: &[Seen], since_find_ms: u64) -> bool {
     hint || seen.iter().any(|s| *s != Seen::Same) || (seen.is_empty() && since_find_ms >= EMPTY_REFIND_MS)
 }
 
+// [이유] 분할선 이동에는 Win32·UIA 이벤트가 오지 않아 사각형을 폴링해야 하고, 250ms면 실험 5의 기준(500ms 안)을 충족했다
+//        (experiments/05-geometry). handshake 표식 폴링의 2–4Hz(03 문서 4.1)와도 맞는다.
+pub const FAST_POLL_MS: u64 = 250;
+// 가만있는 WT를 읽는 간격. 사용자가 고른 값이다(specs/2026-12-04-overlay-idle-cpu.md D4).
+pub const SLOW_POLL_MS: u64 = 1000;
+// 마지막 변화 뒤 이만큼 지나면 가만있는 것으로 본다. 문서에 근거가 없는 시작값이다(같은 스펙 D4).
+pub const QUIET_MS: u64 = 5000;
+
+// [의도] WT가 전경이고 최근에 바뀌었거나 짝짓기 유예(2초) 안의 세션이 있을 때만 250ms로 읽고, 그 밖에는 1초로 늦춘다.
+// [이유] 유휴 CPU를 1% 아래로 줄이려고 사용자가 폴링 늦추기를 허용했다(specs/2026-12-04-overlay-idle-cpu.md D3·D4).
+//        분할선은 WT를 눌러 끌어야 옮겨지므로 WT가 전경이 아니면 빨리 읽을 까닭이 적다. 오래 가만있다가 처음 옮기면 최대 약 1초 늦게
+//        따라간다. 막 시작한 세션은 창 하단으로 가기 전에 제목의 표식을 잡아야 해서 늦추지 않는다. 유예가 지나 창 하단으로 간
+//        세션은 붙잡지 않는다. 그런 세션 하나 때문에 30분 내내 250ms로 읽었다(같은 스펙 D6).
+/// 다음 주기까지의 간격(ms). quiet_ms는 그 WT의 마지막 변화(사각형·이동·전경 이벤트·분할 창 수) 뒤 지난 시간이다.
+/// handshaking은 짝짓기 유예 안의 세션이 있는지다(`Core::awaits_handshake`).
+pub fn poll_ms(foreground: bool, quiet_ms: u64, handshaking: bool) -> u64 {
+    if handshaking || (foreground && quiet_ms < QUIET_MS) { FAST_POLL_MS } else { SLOW_POLL_MS }
+}
+
 // [의도] 보이는 분할 창을 그때 선택된 탭의 것으로 기억한다. `memory`는 분할 창 RuntimeId → 탭 RuntimeId다.
 // [이유] 탭 머리(`TabItem`)와 분할 창(`TermControl`)은 UIA 트리에서 부모·자식이 아니라서 보이는 동안에만 짝을 알 수 있다.
 //        전체 화면에서는 탭 머리가 UIA에서 사라졌다가 같은 RuntimeId로 돌아오므로 탭 머리가 하나도 없으면 아무것도

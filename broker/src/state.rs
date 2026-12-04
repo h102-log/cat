@@ -420,6 +420,21 @@ impl Core {
         self.sessions.iter_mut().map(|(id, s)| session_output(s, id, now)).collect()
     }
 
+    /// 방과 짝짓지 못한 세션이 있는지. 오버레이는 이때만 분할 창 제목(`HelpText`)에서 표식을 찾는다.
+    pub fn awaits_pane(&self) -> bool {
+        self.sessions.values().any(|s| s.pane.is_none())
+    }
+
+    /// 방과 짝짓지 못한 세션 가운데 짝짓기 유예(HANDSHAKE_WAIT_MS) 안에 있는 것이 있는지. 오버레이는 이때만 분할 창을 빠르게 읽는다.
+    // [의도] 유예가 지나 창 하단으로 간(stray) 세션은 오버레이의 폴링을 붙잡지 않는다
+    // [이유] 짝짓기에 실패한 세션 하나 때문에 30분 내내 250ms로 읽어 실행 파일만 0.881%를 썼다. 사용자가 유예 동안만
+    //        빠르게 읽기로 골랐다 (specs/2026-12-04-overlay-idle-cpu.md D6)
+    pub fn awaits_handshake(&self, now: Ms) -> bool {
+        self.sessions
+            .values()
+            .any(|s| s.pane.is_none() && s.unbound_since.is_none_or(|since| now.saturating_sub(since) < HANDSHAKE_WAIT_MS))
+    }
+
     /// 표식(`nyang:<8자>`)으로 세션을 찾는다. handshake에서 `HelpText`를 읽은 쪽이 쓴다.
     pub fn session_by_tag(&self, tag_text: &str) -> Option<&str> {
         self.sessions.keys().find(|id| tag(id) == tag_text).map(String::as_str)

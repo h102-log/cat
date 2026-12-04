@@ -59,7 +59,6 @@ paths:
 
 아직 남은 것
 - R3 (미결) 브로커의 이웃 간격 8px, WinEvent 뒤 조용한 시간 100ms, 빈 창 재탐색 2초, ws 재접속 1초는 문서에 없어 놓은 시작값이다 — broker/src/state.rs:27 나머지는 overlay/src/tracker.rs:21, overlay/src/track.rs:15, engine/overlay/main.ts:12
-- R4 (미결) 유휴 CPU가 코어 1개 기준 1.00%로 계획서의 "1% 미만" 경계에 있다 — overlay/README.md:69 판정은 이 조각의 범위 밖이다. 측정은 hook 수정 전 빌드(`d2be0d7`)로 했다(수정은 hook 하위 명령에만 닿는다)
 - R9 (미검증) 사용자가 실제 화면을 보지 않았다 — overlay/README.md:11 어두운 배경의 검은 고양이, 배율 3의 크기, 입력줄 가림, 대화 전까지 탭 제목에 남는 `nyang:<8자>`를 직접 실행해 본다
 - R10 (미검증) MSVC 툴체인으로는 빌드해 보지 않았다 — overlay/Cargo.toml:1 GNU 링커가 `.rsrc merge failure: multiple non-default manifests` 경고를 낸다(실행은 정상)
 - R11 (수용) hook을 겸하는 실행 파일(24MB)의 hook 시간은 수정 전 58–65ms로 `cat-broker.exe`(41–77ms, 실험 항목 7)와 같은 범위였다 — overlay/src/main.rs:12 D4를 그대로 둔다

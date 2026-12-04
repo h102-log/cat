@@ -85,6 +85,16 @@ impl App {
         (hello, self.tx.subscribe())
     }
 
+    /// 방과 짝짓지 못한 세션이 있는지(`Core::awaits_pane`). 오버레이가 분할 창 제목을 읽을지 정하는 데 쓴다.
+    pub fn awaits_pane(&self) -> bool {
+        self.core.lock().unwrap().awaits_pane()
+    }
+
+    /// 짝짓기 유예 안에 있는 세션이 있는지(`Core::awaits_handshake`). 오버레이가 분할 창을 빠르게 읽을지 정하는 데 쓴다.
+    pub fn awaits_handshake(&self) -> bool {
+        self.core.lock().unwrap().awaits_handshake(unix_ms())
+    }
+
     /// 오버레이의 UIA 추적이 읽은 WT 창 하나의 모습을 반영한다.
     /// `rooms`는 지금 보이는 분할 창 전체(창이 사라졌으면 빈 목록), `tabs`는 가려진 탭 가운데 분할 창을 본 적이 있는 것,
     /// `tags`는 `HelpText`가 표식인 방의 (표식, RuntimeId)다.

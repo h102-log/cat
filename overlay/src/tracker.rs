@@ -14,9 +14,6 @@ use crate::track::{self, Seen};
 use crate::uia::{PaneElement, TabElement, Uia};
 use crate::win::{self, Hooks, Wake};
 
-// [이유] 분할선 이동에는 Win32·UIA 이벤트가 오지 않아 사각형을 폴링해야 하고, 250ms면 실험 5의 기준을 충족했다
-//        (experiments/05-geometry). handshake 표식 폴링의 2–4Hz(03 문서 4.1)와도 맞는다.
-const POLL: Duration = Duration::from_millis(250);
 // WinEvent는 한꺼번에 쏟아지므로(실험 5) 이만큼 조용해진 뒤에 한 번만 다시 찾는다. 문서에 근거가 없는 시작값이다.
 const HINT_QUIET: Duration = Duration::from_millis(100);
 // [의도] WT가 앞으로 나올 때 오버레이가 다음 폴링을 기다리지 않고 WT 위로 돌아오게, 이동·전경 이벤트 뒤에 한 번 더 맞춘다.
@@ -70,14 +67,23 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
     let mut hint_at: Option<Instant> = None;
     let mut polled_at: Option<Instant> = None;
     let mut settle_at: Option<Instant> = None;
+    // 붙은 WT 창 가운데 하나에서 마지막으로 무언가 바뀐 때. 주기의 간격을 정한다(`track::poll_ms`).
+    let mut changed_at = Instant::now();
+    // 짝짓기 유예 안의 세션이 있는지와 WT가 전경인지는 깨어날 때마다 다시 본다.
+    let every = |windows: &BTreeMap<isize, Tracked>, changed_at: Instant| {
+        let quiet = changed_at.elapsed().as_millis() as u64;
+        Duration::from_millis(track::poll_ms(windows.contains_key(&win::foreground()), quiet, app.awaits_handshake()))
+    };
     loop {
-        let mut wait = polled_at.map_or(Duration::ZERO, |at| POLL.saturating_sub(at.elapsed()));
+        let interval = every(&windows, changed_at);
+        let mut wait = polled_at.map_or(Duration::ZERO, |at| interval.saturating_sub(at.elapsed()));
         if let Some(at) = settle_at {
             wait = wait.min(at.saturating_duration_since(Instant::now()));
         }
         let first = woken.recv_timeout(wait).ok();
         let mut moved = false;
         for wake in first.into_iter().chain(woken.try_iter()) {
+            changed_at = Instant::now();
             match wake {
                 Wake::Hint => hint_at = Some(Instant::now()),
                 Wake::Moved => moved = true,
@@ -86,7 +92,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
         // 깨어날 때마다 아래에서 오버레이를 맞춘다. 이벤트로 깨어났으면 SETTLE 뒤에 한 번 더 깨어난다.
         settle_at = if moved { Some(Instant::now() + SETTLE) } else { settle_at.filter(|at| *at > Instant::now()) };
 
-        let poll = polled_at.is_none_or(|at| at.elapsed() >= POLL);
+        let poll = polled_at.is_none_or(|at| at.elapsed() >= every(&windows, changed_at));
         let mut hint = false;
         if poll {
             polled_at = Some(Instant::now());
@@ -116,6 +122,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
                         let _ = window.destroy();
                     }
                     app.update_window(*wt as u64, Vec::new(), Vec::new(), &[]);
+                    changed_at = Instant::now();
                 }
                 stays
             });
@@ -124,6 +131,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
                     if let Some(overlay) = attach(&handle, wt, port, &token) {
                         let (panes, tabs, memory) = (Vec::new(), Vec::new(), BTreeMap::new());
                         windows.insert(wt, Tracked { overlay, cloaked: 0, panes, found_at: Instant::now(), tabs, memory, unsettled: false });
+                        changed_at = Instant::now();
                         eprintln!("WT 창 {wt}에 오버레이 창 {overlay}를 붙였습니다");
                     }
                 }
@@ -134,6 +142,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
             }
         }
 
+        let titles = poll && app.awaits_pane();
         for (wt, tracked) in windows.iter_mut() {
             // 최소화됐거나 다른 가상 데스크톱에 있으면 그리지 않는다. 창은 숨기지 않고 방만 비운다(투명하고 클릭이 통과해 보이지 않는다).
             let hidden = win::hidden(*wt);
@@ -150,10 +159,13 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String) {
                 follow(*wt, tracked.overlay, bounds);
             }
             if poll {
-                let (rooms, tabs, tags) = match bounds {
-                    Some(bounds) => read(&uia, *wt, tracked, bounds, hint),
-                    None => (Vec::new(), Vec::new(), Vec::new()),
+                let (rooms, tabs, tags, changed) = match bounds {
+                    Some(bounds) => read(&uia, *wt, tracked, bounds, hint, titles),
+                    None => (Vec::new(), Vec::new(), Vec::new(), false),
                 };
+                if changed {
+                    changed_at = Instant::now();
+                }
                 app.update_window(*wt as u64, rooms, tabs, &tags);
             }
         }
@@ -195,7 +207,8 @@ fn follow(wt: isize, overlay: isize, bounds: Rect) {
 }
 
 /// 분할 창과 탭 머리를 읽어 방 목록, 가려진 탭 목록, 표식 목록(표식, RuntimeId)을 낸다. 사각형은 WT 창 기준이다.
-fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool) -> (Vec<Pane>, Vec<Tab>, Vec<(String, String)>) {
+/// titles가 거짓이면 분할 창 제목을 읽지 않아 표식 목록이 비어 있다. 마지막 값은 보관한 분할 창의 사각형이 바뀌었거나 사라졌는지다.
+fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool, titles: bool) -> (Vec<Pane>, Vec<Tab>, Vec<(String, String)>, bool) {
     // 숨은 탭이나 닫히는 중인 분할 창은 읽기가 실패하거나 창 밖의 사각형을 낸다. 둘 다 사라진 것으로 본다.
     let within = |rect: Option<Rect>| rect.filter(|r| geometry::overlaps(bounds, *r)).map(|r| geometry::relative(bounds, r));
     let place = |element: &PaneElement| within(element.rect());
@@ -210,6 +223,8 @@ fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool) -
         *last = now;
     }
     let refound = track::needs_refind(hint, &seen, tracked.found_at.elapsed().as_millis() as u64);
+    // 분할·닫기·탭 전환은 WinEvent로도 오므로 여기서는 보관한 분할 창의 변화만 센다. 빈 창을 2초마다 다시 찾는 것은 변화가 아니다
+    let changed = seen.iter().any(|s| *s != Seen::Same);
     if refound {
         // 사각형을 읽지 못한 요소는 보관하지 않는다. 보관하면 다음 주기에 또 사라진 것으로 보여 계속 다시 찾게 된다.
         let (panes, tabs) = uia.find(wt);
@@ -249,10 +264,16 @@ fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool) -
         let Some(rect) = rect else { continue };
         rooms.push(Pane { runtime_id: element.runtime_id.clone(), rect: *rect });
         // handshake: SessionStart hook이 제목에 쓴 표식. 대화가 시작되면 Claude Code가 제목을 덮어쓰므로 보이는 동안 잡는다.
+        // [의도] 짝을 기다리는 세션이 없으면 제목을 읽지 않는다.
+        // [이유] 분할 창마다 주기마다 하는 UIA 호출 둘 가운데 하나라 유휴 CPU를 줄인다(specs/2026-12-04-overlay-idle-cpu.md D3).
+        //        표식은 SessionStart로 세션이 생긴 뒤에만 뜨므로 그때부터 읽으면 놓치지 않는다.
+        if !titles {
+            continue;
+        }
         let title = element.help_text();
         if title.starts_with("nyang:") {
             tags.push((title, element.runtime_id.clone()));
         }
     }
-    (rooms, tabs, tags)
+    (rooms, tabs, tags, changed)
 }

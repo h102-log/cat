@@ -6,7 +6,7 @@ import type { SheetImages } from "../src/draw";
 import { paintProps, paintSheet, type Bitmap } from "../src/paint";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World } from "../src/world";
-import { params, redraw, route, scaleFor, type HostMessage } from "./route";
+import { gridTick, params, redraw, route, scaleFor, type HostMessage } from "./route";
 
 // 브로커와 끊겼을 때 다시 붙어 보는 간격. 문서에 근거가 없는 시작값이다
 const RECONNECT_MS = 1000;
@@ -34,21 +34,48 @@ new ResizeObserver(([entry]) => {
   canvas.width = box.inlineSize;
   canvas.height = box.blockSize;
   stale = true;
+  wake(performance.now());
 }).observe(canvas, { box: "device-pixel-content-box" });
 
-function connect(): void {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${token}`);
-  socket.onmessage = (event) => route(world, JSON.parse(event.data) as HostMessage, wtWindow, performance.now());
-  // 브로커는 밀린 구독자를 끊는다. 다시 붙으면 스냅숏부터 받는다
-  socket.onclose = () => setTimeout(connect, RECONNECT_MS);
-}
-connect();
+// [의도] 공유 타이머는 8fps 격자에서 표본을 뜨되, 그림이 바뀔 수 없는 틱은 건너뛴다
+// [이유] 자는·쉬는 고양이만 있을 때도 매 틱 깨어나면 웹뷰가 그만큼 CPU를 쓴다(specs/2026-12-04-overlay-idle-cpu.md D3).
+//        World.frame()이 낸 next 전에는 입력이 없는 한 그림이 같고, 입력(ws 메시지·캔버스 크기)이 오면 다음 틱에 깨어난다.
+//        표본을 뜨는 시각은 매 틱 뜨던 setInterval과 같은 격자라서 그림이 바뀌는 순간도 같다
+const STEP = 1000 / SHARED_FPS;
+const origin = performance.now();
+let due = Infinity;
+let timer: ReturnType<typeof setTimeout> | undefined;
 
-setInterval(() => {
+/** at 이후의 첫 틱에 깨어난다. 이미 더 이른 틱에 깨어나기로 했으면 그대로 둔다. */
+function wake(at: number): void {
+  const tick = gridTick(origin, at, STEP);
+  if (tick >= due) return;
+  clearTimeout(timer);
+  due = tick;
+  timer = setTimeout(sample, Math.max(0, tick - performance.now()));
+}
+
+function sample(): void {
+  due = Infinity;
+  const now = performance.now();
   const scale = scaleFor(devicePixelRatio);
-  const frame = world.frame(performance.now(), scale);
+  const frame = world.frame(now, scale);
   if (frame.changed || stale) {
     redraw(ctx, images, atlas, frame.sprites, scale, canvas.width, canvas.height);
     stale = false;
   }
-}, 1000 / SHARED_FPS);
+  // 매 틱 바뀔 수 있으면(next가 지금 이하) 다음 틱에, 아니면 그림이 처음 바뀔 수 있는 틱에 깨어난다
+  if (frame.next !== Infinity) wake(Math.max(frame.next, now + 1));
+}
+
+function connect(): void {
+  const socket = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${token}`);
+  socket.onmessage = (event) => {
+    route(world, JSON.parse(event.data) as HostMessage, wtWindow, performance.now());
+    wake(performance.now());
+  };
+  // 브로커는 밀린 구독자를 끊는다. 다시 붙으면 스냅숏부터 받는다
+  socket.onclose = () => setTimeout(connect, RECONNECT_MS);
+}
+connect();
+wake(origin);
