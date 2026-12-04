@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 냥터미널(Nyang Terminal)은 Windows Terminal(WT) 분할 창마다 픽셀 고양이를 한 마리씩 살게 하고, 그 창에서 도는 Claude Code 세션의 상태를 소리 없는 연출로 보여주는 투명 오버레이 장난감입니다.
 
-**제품 코드는 2단계의 Cat-Broker(`broker/`, Rust 크레이트), 3단계 Canvas 엔진(`engine/`, 상태 → 상황 매핑, 소품, 방 배치와 플레이그라운드), 4단계 WT 오버레이의 1–2번 조각(`overlay/`, Tauri 2 크레이트 `nyang-overlay`: 연결 뼈대, 견고성)까지 있습니다.** 오버레이는 실제 분할 창과 `claude --settings <오버레이가 쓴 파일>`로 띄운 세션을 고양이로 잇습니다. 저하 규칙·hook 설치·종료 UI는 아직 없습니다(`overlay/README.md`). 그 밖에 계획·조사 문서(`docs/`), 로드맵 1–2단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)가 있습니다. 빌드와 테스트 체계는 `broker/`, `engine/`, `overlay/`에 있고(명령은 각 디렉터리의 `README.md`. `overlay/`는 `engine`의 `npm run build`가 먼저입니다), 린트 설정과 CI는 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
+**제품 코드는 2단계의 Cat-Broker(`broker/`, Rust 크레이트), 3단계 Canvas 엔진(`engine/`, 상태 → 상황 매핑, 소품, 방 배치와 플레이그라운드), 4단계 WT 오버레이의 1–3번 조각(`overlay/`, Tauri 2 크레이트 `nyang-overlay`: 연결 뼈대, 견고성, 저하 규칙)까지 있습니다.** 오버레이는 실제 분할 창과 `claude --settings <오버레이가 쓴 파일>`로 띄운 세션을 고양이로 잇고, 가려진 탭의 세션은 탭 머리에, 방과 짝짓지 못한 세션은 창 하단에 그립니다. hook 설치·종료 UI는 아직 없습니다(`overlay/README.md`). 그 밖에 계획·조사 문서(`docs/`), 로드맵 1–2단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)가 있습니다. 빌드와 테스트 체계는 `broker/`, `engine/`, `overlay/`에 있고(명령은 각 디렉터리의 `README.md`. `overlay/`는 `engine`의 `npm run build`가 먼저입니다), 린트 설정과 CI는 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
 
 ## 어느 문서가 기준인가
 
@@ -17,13 +17,13 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `docs/05`: 작업 계획서(WBS). 완성까지 남은 작업의 순서와 동시 세션 분담(레인)을 모은 목차입니다. **다음에 무엇을 할지는 05의 1장을 먼저 봅니다.** 근거와 상세는 03·04·스펙·README가 기준이고, 조각이 머지되거나 결정이 나면 05의 상태 칸을 함께 고칩니다.
 - `docs/06`: 결정 원장. 사용자 결정을 기다리는 항목(`Q번호`)과 이미 정한 것을 한 곳에 모읍니다. **사람이 골라야 하는 것을 새로 만나면 06의 1장에 올리고, 결정이 나면 06에서 닫은 뒤 상세를 출처 문서에 적습니다**(06의 3장).
 - 실험 판정의 최신값은 각 `experiments/NN-*/README.md`의 "판정" 줄에 있습니다. 03의 7.3 체크리스트에는 그 요약을 적어 두었습니다. `NN`은 03 7.1의 항목 번호와 같습니다.
-- 03 8장과 04 10.2의 "결정 필요" 항목(클릭 ♥, 실행기 사용 흐름 등)은 사용자가 정할 일입니다. 임의로 결론 내리지 않습니다. 오버레이 스택(8.3)은 2026-12-04에 Tauri 2·표시 전용으로 정했고, 클릭 ♥(8.1)는 '제거'와 '마우스 올려 두기' 중에서 5단계에 고릅니다.
+- 03 8장과 04 10.2의 "결정 필요" 항목(클릭 ♥ 등)은 사용자가 정할 일입니다. 임의로 결론 내리지 않습니다. 오버레이 스택(8.3)은 2026-12-04에 Tauri 2·표시 전용으로 정했고, 클릭 ♥(8.1)는 '제거'와 '마우스 올려 두기' 중에서 5단계에 고릅니다. 실행기 방식·포커스 배정 폴백(8.2)과 캣워크 후퇴는 2026-12-04에 만들지 않기로 정했습니다(06의 Q10·Q17).
 
-1단계 실험 현황(2026-12-03): 1 UIA 트리 덤프 합격, 2 DPI 합격, 3 `Name` 고정 합격, 4 `terminalSequence` handshake 합격(따라서 매핑 기본 방식은 handshake, 실행기 방식은 폴백), 5 기하 추적 부분 합격(zoom 미확인), 6 비용 조건부 합격(요소 재사용 방식). 2단계 실험 현황(2026-12-03): 7 Hook 지연 합격(http hook p95 64ms), 8 중단 복구 합격(15회 중 15회). 4단계 현황(2026-12-04): 1번 조각(연결 뼈대)을 실제 창에서 확인했고(`overlay/README.md`의 "검증"), 분할 창 4개 유휴 10분에 오버레이 CPU는 코어 1개 기준 1.00%, WT 메모리 증가는 없었습니다. 2번 조각(견고성: 오버레이 창의 cloak 복구, 전경 전환 뒤 z-order 재확인)은 포터블 WT 창에서 확인했고(`overlay/README.md`의 "견고성"), 절전 해제·해상도 변경·모니터 연결 해제 뒤 복구는 확인하지 못했습니다.
+1단계 실험 현황(2026-12-03): 1 UIA 트리 덤프 합격, 2 DPI 합격, 3 `Name` 고정 합격, 4 `terminalSequence` handshake 합격(따라서 매핑 기본 방식은 handshake, 실행기 방식은 폴백), 5 기하 추적 합격(zoom은 2026-12-04에 확인), 6 비용 조건부 합격(요소 재사용 방식). 4단계에 더한 실험 9 탭 머리 합격(2026-12-04). 2단계 실험 현황(2026-12-03): 7 Hook 지연 합격(http hook p95 64ms), 8 중단 복구 합격(15회 중 15회). 4단계 현황(2026-12-04): 1번 조각(연결 뼈대)을 실제 창에서 확인했고(`overlay/README.md`의 "검증"), 분할 창 4개 유휴 10분에 오버레이 CPU는 코어 1개 기준 1.00%, WT 메모리 증가는 없었습니다. 2번 조각(견고성: 오버레이 창의 cloak 복구, 전경 전환 뒤 z-order 재확인)은 포터블 WT 창에서 확인했고(`overlay/README.md`의 "견고성"), 절전 해제·해상도 변경·모니터 연결 해제 뒤 복구는 확인하지 못했습니다. 3번 조각(저하 규칙: 가려진 탭은 탭 머리에, 짝짓지 못한 세션은 창 하단에, 관리자 권한 WT는 건너뜀)도 포터블 WT 창에서 확인했고(`overlay/README.md`의 "저하 규칙"), 관리자 권한 WT의 실제 창은 확인하지 못했습니다.
 
-## 목표 아키텍처 (03 2장, 오버레이 연결 뼈대까지 구현)
+## 목표 아키텍처 (03 2장, 오버레이 저하 규칙까지 구현)
 
-구현된 Cat-Broker가 03 문서와 다르게 둔 곳(`SessionStart` hook은 Node가 아니라 브로커 실행 파일의 하위 명령, Esc 중단은 `Interrupt` hook 등)은 `broker/README.md`의 "문서와 다르게 둔 곳"에 있습니다. 오버레이의 결정(Tauri 2·표시 전용, owner 없이 `SetWindowPos`로 WT 바로 위, UIA 구조 변경 이벤트 미구독, 방 목록은 브로커 ws의 `rooms` 메시지)과 실제 창에서 확인한 결과는 `specs/2026-12-04-wt-overlay-skeleton.md`, `specs/2026-12-04-wt-overlay-robustness.md`와 `overlay/README.md`에 있습니다.
+구현된 Cat-Broker가 03 문서와 다르게 둔 곳(`SessionStart` hook은 Node가 아니라 브로커 실행 파일의 하위 명령, Esc 중단은 `Interrupt` hook 등)은 `broker/README.md`의 "문서와 다르게 둔 곳"에 있습니다. 오버레이의 결정(Tauri 2·표시 전용, owner 없이 `SetWindowPos`로 WT 바로 위, UIA 구조 변경 이벤트 미구독, 방 목록과 가려진 탭은 브로커 ws의 `rooms` 메시지, 짝짓지 못한 세션은 `session`의 `stray`)과 실제 창에서 확인한 결과는 `specs/2026-12-04-wt-overlay-skeleton.md`, `specs/2026-12-04-wt-overlay-robustness.md`, `specs/2026-12-04-wt-overlay-degradation.md`와 `overlay/README.md`에 있습니다.
 
 실행 파일 1개 안에 Cat-Broker(공유 코어)와 WT 오버레이(WebView2, Tauri 권장)가 들어갑니다. 세 데이터 경로가 세션-창 레지스트리(`session_id → WT_SESSION → (창, 표시 문자열, RuntimeId, 사각형)`)에서 만납니다.
 
@@ -39,7 +39,8 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `TextPattern`을 쓰지 않습니다(WT 메모리 증가, microsoft/terminal#19710).
 - 매 주기 `FindAll`로 분할 창을 다시 찾지 않습니다. 그렇게 하면 WT 메모리가 분당 약 1.5–1.8MB씩 일직선으로 늘었습니다. 분할 창 목록은 구조 변경 이벤트가 올 때만 다시 찾고, 주기 폴링은 이미 가진 요소의 사각형과 `HelpText`만 읽습니다.
 - 분할선 이동에는 Win32·UIA 이벤트가 전혀 오지 않으므로 사각형 폴링(약 250ms)이 필요합니다. 창 이동·크기 변경은 이벤트가 옵니다. 구조 변경 이벤트는 한꺼번에 쏟아지므로 모아서(debounce) 처리하고, 분할 생성·닫기 애니메이션(약 200–300ms) 동안 사각형을 몇 번 더 읽습니다.
-- 비활성 탭의 `TermControl`은 UIA에서 사라졌다가 같은 `RuntimeId`로 돌아옵니다. 사라진 `RuntimeId`를 바로 지우지 않아야 탭 전환을 새 분할로 오판하지 않습니다.
+- 비활성 탭의 `TermControl`은 UIA에서 사라졌다가 같은 `RuntimeId`로 돌아옵니다. 사라진 `RuntimeId`를 바로 지우지 않아야 탭 전환을 새 분할로 오판하지 않습니다. zoom 중의 형제 분할 창도 같은 모양으로 사라졌다 돌아옵니다.
+- 탭 머리는 `ControlType == TabItem`(`ClassName`은 `ListViewItem`)으로 찾습니다. `TermControl`의 조상이 아니므로 어느 분할 창이 어느 탭의 것인지는 보이는 동안 선택된 탭으로 기억해야 합니다. 전체 화면에서는 탭 머리가 UIA에서 사라지고, 닫힌 탭의 잡아 둔 요소는 빈 사각형과 오래된 선택 여부를 냅니다.
 - UIA를 읽는 프로세스는 UIA 호출 전에 Per-Monitor-V2 DPI 인식(`SetProcessDpiAwarenessContext(-4)`)을 켜야 합니다. 분할선 근처에서 1px 오차가 날 수 있습니다.
 - WT 창이 전경이 아니면 모든 분할 창이 `HasKeyboardFocus=False`입니다. 창을 활성화하면 마지막 포커스 창이 약 0.4초 먼저 포커스를 받습니다(1회 관찰). 포커스 배정 폴백은 짧게 머문 포커스를 무시해야 합니다.
 - `terminalSequence`는 hook 출력 JSON의 최상위 필드입니다. OSC 0/1/2/9/99/777과 BEL만 허용되고, 대화형 세션에서만 동작하며, `async` hook에서는 동작하지 않습니다.
@@ -54,7 +55,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <스크립트>.ps1 [매개�
 ```
 
 - 대부분의 실험은 `experiments/01-uia-tree-dump/README.md`의 "재현" 절에 있는 2×2 테스트 창(`wt -w nyang-exp1 ...`, 분할 창 p1–p4)을 전제로 합니다. 항목별 정확한 명령은 각 README의 재현·방법 절에 있습니다.
-- 스크립트 사이 의존: `02-dpi/watch.ps1`은 `01-uia-tree-dump/dump.ps1`과 `verify-edges.ps1`을 호출합니다. `04-handshake/hook-location.ps1`은 `run.ps1`을 호출합니다. 항목 5는 `track.ps1`을 먼저 띄운 뒤 `drive.ps1`, 끝나면 `analyze.ps1` 순서입니다.
+- 스크립트 사이 의존: `02-dpi/watch.ps1`은 `01-uia-tree-dump/dump.ps1`과 `verify-edges.ps1`을 호출합니다. `04-handshake/hook-location.ps1`은 `run.ps1`을 호출합니다. 항목 5는 `track.ps1`을 먼저 띄운 뒤 `drive.ps1`, 끝나면 `analyze.ps1` 순서입니다. `05-geometry/zoom.ps1`과 `09-tab-heads/run.ps1`은 포터블 WT 설정에 zoom·탭 옮기기 단축키가 있어야 하고(설정 조각은 `09-tab-heads/README.md`의 "재현"), 테스트 창이 전경일 때만 키를 보냅니다.
 
 새 스크립트를 쓸 때의 관례:
 

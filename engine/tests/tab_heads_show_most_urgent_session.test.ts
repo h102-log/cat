@@ -161,7 +161,8 @@ it("엔진이 본 적 없는 방의 탭도 그리고, 그 방이 보이면 상�
   w.apply({ type: "snapshot", sessions: [session("s1", "r1", "thinking")] });
   w.setRooms(second, 0, [head("t1", 16, ["r1", "r2"])]);
   const [cat] = headCats(w.frame(BOX, 2));
-  expect(cat).toMatchObject({ name: "chatter_alert", palette: Object.keys(atlas.palettes).at(-1) });
+  const breeds = Object.keys(atlas.palettes);
+  expect(cat).toMatchObject({ name: "chatter_alert", palette: breeds[Math.floor(0.8 * breeds.length)] });
 
   w.setRooms(first, BOX + 1000, [head("t2", 376, ["r5"])]);
   const frame = w.frame(BOX + 1000, 2);

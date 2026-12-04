@@ -6,7 +6,7 @@ Windows Terminal의 분할 창마다 픽셀 고양이가 한 마리씩 살면서
   <img src="sprites/breeds-loaf/breeds-3x3@10x.png" width="360" alt="식빵 자세 고양이 9품종 스프라이트 시트">
 </p>
 
-> **현재 상태:** 실험과 초기 구현 단계입니다. WT 분할 창 위에 고양이를 띄우는 오버레이는 연결 뼈대까지 있습니다(4단계 1번 조각. 설치 흐름과 종료 UI가 없고, 창 복구 같은 견고성은 다음 조각입니다). 이 저장소에는 계획·조사 문서, 1–2단계 실험 스크립트와 결과, 세션 상태를 계산하는 Cat-Broker(2단계), 스프라이트 생성기, 세션 상태에 맞는 고양이를 가짜 방에 그려 보는 Canvas 엔진과 브라우저 플레이그라운드(3단계), 실제 분할 창과 실제 세션을 고양이로 잇는 WT 오버레이(4단계)가 있습니다.
+> **현재 상태:** 실험과 초기 구현 단계입니다. WT 분할 창 위에 고양이를 띄우는 오버레이는 연결 뼈대, 견고성, 저하 규칙까지 있습니다(4단계 1–3번 조각. 설치 흐름과 종료 UI가 없고, 4단계 판정이 남았습니다). 이 저장소에는 계획·조사 문서, 1–2단계 실험 스크립트와 결과, 세션 상태를 계산하는 Cat-Broker(2단계), 스프라이트 생성기, 세션 상태에 맞는 고양이를 가짜 방에 그려 보는 Canvas 엔진과 브라우저 플레이그라운드(3단계), 실제 분할 창과 실제 세션을 고양이로 잇는 WT 오버레이(4단계)가 있습니다.
 
 ## 설계 원칙
 
@@ -58,7 +58,7 @@ flowchart LR
 | 1 | UIA·매핑 실험 | 진행 중 (아래 실험 결과) |
 | 2 | Cat-Broker + Hook | 구현 ([broker](broker/README.md), 아래 실험 결과) |
 | 3 | Canvas 엔진 (임시 스프라이트, 브라우저 플레이그라운드) | 구현 (상황·방·프레임 예산·품종 9종, 가짜 이벤트 재생, 단발 오류. 재생 시간과 연출 수치는 2026-12-04에 확정, [engine](engine/README.md)) |
-| 4 | WT 오버레이 | 1번 조각(연결 뼈대) 구현 ([overlay](overlay/README.md)). 창 복구·전체화면 양보·저하 규칙은 남음 |
+| 4 | WT 오버레이 | 1–3번 조각(연결 뼈대, 견고성, 저하 규칙) 구현 ([overlay](overlay/README.md)). 유휴 비용 판정과 사용자 확인이 남음 |
 | 5 | 다듬기 (커서 추적, 도트 에셋 교체, 설치·제거 흐름) | 예정 |
 | 6 | VS Code 렌더러 등 | 이번 계획 범위 밖 |
 
@@ -72,10 +72,10 @@ flowchart LR
 | [2. DPI](experiments/02-dpi/README.md) | 100%↔150% 모니터 사이 이동 | 합격 (최대 1px) |
 | [3. `Name` 고정](experiments/03-name-pin/README.md) | `--title` 시작 제목이 Claude Code 실행 뒤에도 UIA `Name`에 남는지 | 합격 (10회 중 10회) |
 | [4. `terminalSequence` handshake](experiments/04-handshake/README.md) | hook이 쓴 제목 표식을 UIA `HelpText`로 잡는지 | 합격 (20회 중 20회, 지연 p95 105ms) |
-| [5. 기하 추적](experiments/05-geometry/README.md) | 창 이동, 분할선 이동, 분할 생성·닫기, 탭 전환을 따라가는지 | 부분 합격 (24–361ms, zoom은 미확인) |
+| [5. 기하 추적](experiments/05-geometry/README.md) | 창 이동, 분할선 이동, 분할 생성·닫기, 탭 전환, zoom을 따라가는지 | 합격 (24–361ms. zoom은 2026-12-04에 확인, 오버레이 85–267ms) |
 | [6. 비용](experiments/06-cost/README.md) | 오래 폴링할 때 CPU와 WT 메모리 | 조건부 합격 (분할 창 요소를 재사용하는 방식) |
 
-2단계 합격 기준인 [Hook 지연(항목 7)](experiments/07-hook-latency/README.md)은 합격(http hook p95 64ms), [중단 복구(항목 8)](experiments/08-interrupt-recovery/README.md)도 합격(15회 중 15회)입니다. 합격 기준 수치는 모두 벤치마킹 보고서의 제안값입니다.
+4단계에 더한 [탭 머리(항목 9)](experiments/09-tab-heads/README.md)는 합격(탭 머리 사각형과 선택 여부를 UIA로 읽음)입니다. 2단계 합격 기준인 [Hook 지연(항목 7)](experiments/07-hook-latency/README.md)은 합격(http hook p95 64ms), [중단 복구(항목 8)](experiments/08-interrupt-recovery/README.md)도 합격(15회 중 15회)입니다. 합격 기준 수치는 모두 벤치마킹 보고서의 제안값입니다.
 
 실험 환경: Windows 11 (10.0.26300), Windows Terminal 1.25.3131.0, Windows PowerShell 5.1, Claude Code 2.1.332, Node v26.13.0, 100%·150% 배율 모니터.
 
