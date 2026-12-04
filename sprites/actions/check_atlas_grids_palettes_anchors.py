@@ -17,9 +17,11 @@ HERE = os.path.dirname(os.path.abspath(__file__))
 BREEDS = ["ginger_white", "russian_blue", "white", "black"]     # 스펙 D2의 임시 4종
 # 엔진이 고양이 옆에 놓는 짝 (README 3장 표의 동작과 소품)
 PAIRS = {
-    "chatter_alert": ["bubble_dots"], "zoomies_run": ["dust_1", "dust_2"], "paw_push": ["cup"],
-    "sit_look": ["cup_lying", "bubble_question"], "startle_jump": ["bubble_bang"],
+    "chatter_alert": ["bubble_dots", "bubble_bang"], "zoomies_run": ["dust_1", "dust_2", "bubble_bang"], "paw_push": ["cup"],
+    "sit_look": ["cup_lying", "bubble_question", "bubble_bang"], "startle_jump": ["bubble_bang"],
     "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open"],
+    # 단발 오류(A8)의 `!`를 얹는 동작 (specs/2026-12-04-stage1-3-leftovers.md A4)
+    "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang"], "knead_sit": ["bubble_bang"],
 }
 LEG_TOP = 33    # 컵 밀기 격자에서 선 다리만 남는 첫 줄 (check_motion_lift_lean_gaze.py와 같은 값)
 

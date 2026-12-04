@@ -28,7 +28,7 @@ export function session(
   id: string,
   room: string | null,
   phase: Phase,
-  flags: Partial<Pick<SessionView, "zoomies" | "annoyed" | "error_loop">> = {},
+  flags: Partial<Pick<SessionView, "zoomies" | "annoyed" | "error_loop" | "failures">> = {},
 ): SessionMessage {
   return {
     type: "session",
@@ -37,6 +37,7 @@ export function session(
     zoomies: false,
     annoyed: false,
     error_loop: false,
+    failures: 0,
     pane: room === null ? null : { runtime_id: room },
     ...flags,
   };

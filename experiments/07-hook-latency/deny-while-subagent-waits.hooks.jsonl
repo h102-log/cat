@@ -1,0 +1,16 @@
+{"t":1796346487891,"hook_event_name":"SessionStart","session_id":"99a469df-4901-4162-b44a-86487383e807","source":"startup","nyang":{"pid":3796,"wt_session":"2d57cf94-f0cc-4b3c-9a2e-e83a56c8a63f","hwnd":6555218}}
+{"t":1796346501871,"hook_event_name":"UserPromptSubmit","session_id":"99a469df-4901-4162-b44a-86487383e807"}
+{"t":1796346505339,"hook_event_name":"PreToolUse","session_id":"99a469df-4901-4162-b44a-86487383e807","tool_name":"Agent"}
+{"t":1796346505379,"hook_event_name":"SubagentStart","session_id":"99a469df-4901-4162-b44a-86487383e807","agent_id":"a47017c67204c3eb3"}
+{"t":1796346505594,"hook_event_name":"PreToolUse","session_id":"99a469df-4901-4162-b44a-86487383e807","tool_name":"Bash"}
+{"t":1796346505645,"hook_event_name":"PermissionRequest","session_id":"99a469df-4901-4162-b44a-86487383e807","tool_name":"Bash"}
+{"t":1796346508012,"hook_event_name":"PreToolUse","session_id":"99a469df-4901-4162-b44a-86487383e807","agent_id":"a47017c67204c3eb3","tool_name":"Read"}
+{"t":1796346508025,"hook_event_name":"PermissionRequest","session_id":"99a469df-4901-4162-b44a-86487383e807","agent_id":"a47017c67204c3eb3","tool_name":"Read"}
+{"t":1796346511661,"hook_event_name":"Notification","session_id":"99a469df-4901-4162-b44a-86487383e807","notification_type":"permission_prompt"}
+{"t":1796346514042,"hook_event_name":"Notification","session_id":"99a469df-4901-4162-b44a-86487383e807","notification_type":"permission_prompt"}
+{"t":1796346531253,"hook_event_name":"Interrupt","session_id":"99a469df-4901-4162-b44a-86487383e807","source":"user","reason":"permission_denied"}
+{"t":1796346540049,"hook_event_name":"PostToolBatch","session_id":"99a469df-4901-4162-b44a-86487383e807","agent_id":"a47017c67204c3eb3"}
+{"t":1796346543124,"hook_event_name":"SubagentStop","session_id":"99a469df-4901-4162-b44a-86487383e807","agent_id":"a47017c67204c3eb3"}
+{"t":1796346543193,"hook_event_name":"UserPromptSubmit","session_id":"99a469df-4901-4162-b44a-86487383e807"}
+{"t":1796346546415,"hook_event_name":"Stop","session_id":"99a469df-4901-4162-b44a-86487383e807"}
+{"t":1796346578437,"hook_event_name":"SessionEnd","session_id":"99a469df-4901-4162-b44a-86487383e807","reason":"prompt_input_exit"}

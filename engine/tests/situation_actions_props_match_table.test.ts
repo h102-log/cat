@@ -7,7 +7,8 @@ import { oneShotMs, pose, type Part, type Situation } from "../src/situation";
 import { FRAME_MS } from "../src/timing";
 import { atlas } from "./fixtures";
 
-// sprites/actions/README.md 3장 표의 고양이 동작과 소품. 엔진이 그리지 않는 줄(A8 단발 오류, C3·C4, D1·D2)은 뺐다.
+// sprites/actions/README.md 3장 표의 고양이 동작과 소품. 엔진이 그리지 않는 줄(C3·C4, D1·D2)은 뺐다.
+// A8 단발 오류는 상황이 아니라 다른 상황 위에 얹는 `!`라 여기 없다 (tests/single_failure_bang_bubble.test.ts)
 // A7은 밀리는 동안 세운 컵이 보이고(D7), C1의 상자는 닫힌 모양으로 떨어진 뒤 열린다
 const TABLE: Record<Situation, { actions: string[]; props: string[] }> = {
   A1: { actions: ["sleep_curl"], props: [] },

@@ -20,7 +20,6 @@ paths:
   - 'engine/src/world.ts'
   - 'engine/tests/broker_messages_replace_sessions.test.ts'
   - 'engine/tests/draw_sprites_props_and_flip.test.ts'
-  - 'engine/tests/engine_src_has_no_host_globals.test.ts'
   - 'engine/tests/fixtures.ts'
   - 'engine/tests/frame_and_rect_reject_bad_input.test.ts'
   - 'engine/tests/frame_budget_shared_timer.test.ts'
@@ -31,8 +30,6 @@ paths:
   - 'engine/tests/situation_priority_pairs.test.ts'
   - 'engine/tests/timeline_covers_every_situation.test.ts'
   - 'engine/tests/zoomies_stays_in_room_and_turns.test.ts'
-  - 'engine/vite.config.ts'
-  - 'specs/2026-12-03-action-motion-fixes.md'
   - 'sprites/actions/README.md'
   - 'sprites/actions/atlas.json'
   - 'sprites/actions/check_atlas_grids_palettes_anchors.py'
@@ -54,13 +51,9 @@ paths:
 - D8 `timing.ts`의 `idle_loaf`·`sleep_curl`은 500–1000ms(1–2fps), 공유 타이머는 플레이그라운드에 하나(6–12fps)다. 1번 조각에서 사용자가 확정한 값과 어긋나면 묻는다 (가정 · 대안: 대기·수면은 정지 프레임)
 
 아직 남은 것
-- R1 (미결) `idle_loaf` 500ms·`sleep_curl` 1000ms·공유 타이머 8fps는 묻지 않고 놓은 시작값이다 — engine/src/timing.ts:8 1번 조각 스펙의 D6(전 동작 125ms, 가정)·R2(미결)와 다르다. 그대로 둘지와 값은 사용자가 플레이그라운드에서 보고 정한다
-- R2 (미결) 연출 수치(이웃 간격 8px, 우다다 96도트/초, 점프 4도트, 상자 낙하·머무는 시간, C2 2회, E1 프레임 순서)는 문서에 없어 놓은 시작값이다 — engine/src/tuning.ts:5 사용자가 플레이그라운드에서 보고 정한다
-- R3 (미검증) 사용자가 무대를 보지 않았다 — engine/playground/main.ts:132 어두운 배경의 `black`, 팔레트만 바꾼 3종의 얼굴, C2 좌우 보기, 밀리는 컵과 누운 컵 자리, 상자 낙하를 `npm run dev`로 본다
 - R4 (수용) 반복 동작은 상황 시작 시각이 아니라 모든 고양이가 함께 쓰는 시계로 프레임을 고른다 — engine/src/situation.ts:87 A10(같은 표본에서 같은 프레임)을 지키려는 것이고, 상황에 들어선 순간 동작이 중간 프레임에서 시작할 수 있다
 - R5 (수용) 위아래로 맞닿은 옆방을 구경할 때는 오른쪽을 본다 — engine/src/world.ts:160 `sit_look`에 위·아래를 보는 프레임이 없다
 - R6 (수용) 말풍선과 누운 컵은 고양이 칸 밖에 놓여, 방이 그보다 좁으면 옆방 쪽으로 나간다 — engine/src/situation.ts:119 벽 밖으로 나갈 때 숨기는 것은 우다다의 먼지 구름뿐이다
-- R7 (보류) PR #14 리뷰 지적 가운데 고치지 않은 것이 있다 — engine/playground/main.ts:18 새로 고침 뒤 배율 라디오와 실제 배율이 어긋날 수 있음. 같은 파일 216행의 '전체' 칸은 글자마다 12개 값을 덮어씀. engine/tests/engine_src_has_no_host_globals.test.ts는 타이머·`new Image()`를 보지 않음. engine/vite.config.ts는 개발 서버로 저장소 루트를 내줌. `specs/2026-12-03-action-motion-fixes.md`의 R1·R2를 닫은 배율·속도 기록이 없음
 
 지금 하려는 일이 위 결정을 뒤집으면, 고치기 전에 그때 무엇을 왜 정했는지 알리고 뒤집을지 묻는다.
 위 남은 것에 걸리면, 지금 어떤 상태인지 알리고 이번에 어떻게 할지 묻는다.

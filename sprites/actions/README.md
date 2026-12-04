@@ -169,7 +169,7 @@
 | `props.png`, `props@10x.png` | 소품 시트. 칸 순서는 종이컵(세움, 누움), 상자(닫힘, 열림), 먼지 구름 2프레임, 말풍선 `...` `!` `💢` `?` `♥` |
 | `check_situations_cover_table_and_fit_scene.py` | 상황 시트 점검: 3장 표와 컷의 대조, 장면 칸 크기, 컵·상자·말풍선을 놓는 자리 (7장 26~28) |
 | `situations.png`, `situations@10x.png` | 상황 19개 미리보기 시트. 장면 칸은 64×64이고 5칸씩 4줄에 3장 표의 순서(A1~E1)로 놓임. C3은 빈 칸 |
-| `atlas.png`, `atlas.json` | Canvas 엔진([`../../engine/`](../../engine/))이 읽는 투명 배경 아틀라스와 매니페스트. 칸은 48×48이고 동작마다 한 줄(`ACTIONS` 순서). 매니페스트에는 칸 크기, 바닥선, 동작별 줄 번호와 프레임 수, 프레임별 영역 글자 격자(`grids`), 소품 격자(`props`), 임시 품종 4종의 팔레트(`palettes`), 동작별·프레임별 소품 자리(`anchors`)가 있음. `atlas.png`에는 기준 품종만 있고 소품은 들어 있지 않음. 다른 품종과 소품은 엔진이 격자를 팔레트로 칠해 만듦 |
+| `atlas.png`, `atlas.json` | Canvas 엔진([`../../engine/`](../../engine/))이 읽는 투명 배경 아틀라스와 매니페스트. 칸은 48×48이고 동작마다 한 줄(`ACTIONS` 순서). 매니페스트에는 칸 크기, 바닥선, 동작별 줄 번호와 프레임 수, 프레임별 영역 글자 격자(`grids`), 소품 격자(`props`), 임시 품종 4종의 팔레트(`palettes`), 동작별·프레임별 소품 자리(`anchors`)가 있음. A8의 말풍선 `!`는 하던 동작 위에 얹으므로, 그 자리를 `startle_jump` 말고도 엔진이 얹는 동작 6종(`idle_loaf`, `loaf_blink`, `knead_sit`, `chatter_alert`, `sit_look`, `zoomies_run`)에 같은 말풍선 규칙(머리 오른쪽 위)으로 냄. `atlas.png`에는 기준 품종만 있고 소품은 들어 있지 않음. 다른 품종과 소품은 엔진이 격자를 팔레트로 칠해 만듦 |
 | `check_atlas_cells_manifest_and_regen.py` | 아틀라스 점검: 아틀라스 칸과 동작 시트의 일치, 매니페스트와 생성기의 일치, 커밋된 산출물이 생성기로 다시 만든 것과 같은지 |
 | `check_atlas_grids_palettes_anchors.py` | 아틀라스 격자 점검: 매니페스트의 격자·소품·팔레트·소품 자리와 생성기의 일치, 소품 자리와 상황 시트 자리(`prop_at`)의 일치, `ginger_white`로 칠한 격자와 `atlas.png`·`props.png`의 일치, 네 팔레트가 격자의 글자를 모두 갖는지 |
 

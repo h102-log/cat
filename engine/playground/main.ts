@@ -213,7 +213,8 @@ const inputs = names.map((name) => {
 });
 
 const all = document.querySelector<HTMLInputElement>("#all-ms")!;
-all.addEventListener("input", () => {
+// 치는 동안이 아니라 입력을 마쳤을 때 한 번만 12개 값을 바꾼다
+all.addEventListener("change", () => {
   if (!(all.valueAsNumber > 0)) return;
   for (const input of inputs) {
     input.value = all.value;
@@ -221,6 +222,10 @@ all.addEventListener("input", () => {
   }
 });
 
+// [의도] 브라우저가 되살린 배율 라디오(뒤로 가기 등)와 실제 배율이 어긋나지 않게, 첫 배치 직전에 체크된 것에서 읽는다
+// [이유] 크롬 158은 폼 상태를 이 모듈의 첫 줄이 실행된 뒤에 되살린다. 모듈 첫 줄에서 읽었을 때는 뒤로 돌아오면
+//        라디오 3·실제 배율 1이었다(bfcache를 끈 크롬에서 확인, specs/2026-12-04-stage1-3-leftover-checks.md A1)
+scale = Number(document.querySelector<HTMLInputElement>("input[name=scale]:checked")!.value);
 layout();
 requestAnimationFrame(draw);
 setInterval(tick, 1000 / SHARED_FPS);

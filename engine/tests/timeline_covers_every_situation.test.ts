@@ -4,7 +4,7 @@
 import { expect, it } from "vitest";
 import { TIMELINE } from "../playground/timeline";
 import { SHARED_FPS } from "../src/timing";
-import type { RoomState } from "../src/world";
+import type { Room, RoomState } from "../src/world";
 import { world } from "./fixtures";
 
 const STEP = 1000 / SHARED_FPS;
@@ -41,6 +41,42 @@ it("시간 순서로 적혀 있고 단계마다 설명이 있다", () => {
 it("A1–A7·A9·B1–B3·C1·C2·E1이 모두 한 번 이상 나온다", () => {
   const shown = new Set(log.flatMap((entry) => entry.rooms.map((r) => r.situation)));
   expect([...shown].sort()).toEqual(["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A9", "B1", "B2", "B3", "C1", "C2", "E1"]);
+});
+
+// 스펙: specs/2026-12-04-stage1-3-leftovers.md
+// A5 타임라인의 단발 오류 단계에서 약 1초 동안 `bubble_bang`이 하나 그려지고 그 방은 A9가 아니다.
+//    직후 Thinking으로 바뀌어도 끊기지 않는다
+it("A8: 단발 오류 단계에서 그 방에 !가 약 1초 이어서 뜨고, 그 사이 Thinking으로 바뀐다", () => {
+  const failed = TIMELINE.flatMap((step) => (step.msg?.type === "session" && Number(step.msg.failures) > 0 ? [{ at: step.at, msg: step.msg }] : []));
+  expect(failed.length).toBeGreaterThan(0);
+  const room = failed[0].msg.pane!.runtime_id;
+
+  // 그 방에 그린 것만 보려고 같은 타임라인을 방의 사각형과 함께 다시 재생한다
+  let pick = 0;
+  const w = world(() => (pick++ % 4) / 4);
+  let stage: Room[] = [];
+  let next = 0;
+  const during: string[] = [];
+  for (let t = 0; t <= failed[0].at + 3000; t += STEP) {
+    for (; next < TIMELINE.length && TIMELINE[next].at <= t; next++) {
+      const step = TIMELINE[next];
+      if (step.rooms) {
+        stage = step.rooms;
+        w.setRooms(step.rooms, t);
+      }
+      if (step.msg) w.apply(step.msg);
+    }
+    const frame = w.frame(t, 1);
+    const { rect } = stage.find((r) => r.runtime_id === room)!;
+    const bangs = frame.sprites.filter((s) => s.name === "bubble_bang" && s.x >= rect.x && s.x < rect.x + rect.w && s.y >= rect.y && s.y < rect.y + rect.h);
+    expect(bangs.length).toBeLessThanOrEqual(1);
+    if (bangs.length === 1) during.push(of(frame.rooms, room)!.situation);
+  }
+  expect(during.length * STEP).toBeGreaterThanOrEqual(500);
+  expect(during.length * STEP).toBeLessThanOrEqual(2000);
+  expect(during).not.toContain("A9");
+  expect(during[0]).not.toBe("A3");
+  expect(during.at(-1)).toBe("A3");
 });
 
 it("C4: 사라졌다 돌아온 방은 같은 팔레트이고 상자가 다시 떨어지지 않는다", () => {
