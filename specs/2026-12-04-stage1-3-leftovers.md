@@ -34,7 +34,7 @@
 - [x] A12 05의 1–3단계 행, 06의 Q1·Q16(닫힘)·Q14(좁힘)·Q11·Q12(막는 곳), 03의 5.3·6.2·6.3·7.3, broker·engine·sprites/actions·루트 README, 실험 7 README가 이 스펙과 어긋나지 않는다 → 수동: 문서마다 닫은 번호(Q1·Q16·V1, 05의 2.1–2.5·3.1–3.4)와 "단발 오류"·"100ms"·"압축"·"시작값"을 검색해 대조. 01은 고치지 않음
 
 ## 남은 것
-- [ ] R1 (미검증) 실제 오버레이 창에서 단발 오류 `!`를 보지 않았다 — engine/src/world.ts:114 오버레이 페이지(`engine/overlay/route.ts`)는 같은 `World.apply()`를 쓴다. 4단계 확인 세션 V2(05의 6장)에서 실패하는 도구 호출을 한 번 내 본다
+- [x] R1 (미검증) 실제 오버레이 창에서 단발 오류 `!`를 보지 않았다 — engine/src/world.ts:114 오버레이 페이지(`engine/overlay/route.ts`)는 같은 `World.apply()`를 쓴다. 4단계 확인 세션 V2(05의 6장)에서 실패하는 도구 호출을 한 번 내 본다 → specs/2026-12-04-single-failure-bang-in-overlay.md
 - [x] R2 (미검증) 사용자가 권한을 거부했을 때 `PostToolUseFailure`가 오는지와 그 `is_interrupt` 값을 녹화하지 않았다 — broker/src/state.rs:309 온다면 거부에도 `!`가 뜬다. 권한 거부가 든 세션을 브로커의 `--raw` 로그로 녹화해 본다 → specs/2026-12-04-stage1-3-leftover-checks.md
 - [x] R3 (미결) `!`를 띄우는 상황 목록(D6)은 묻지 않고 놓았다 — engine/src/situation.ts:56 사용자는 V1에서 타임라인의 한 사례(Thinking 직전의 r2)만 봤다. 길이 1초는 V1에서 확정했다 → specs/2026-12-04-stage1-3-leftover-checks.md
 - [x] R4 (미결) 대기 중 수동 `/compact`가 도는 동안(녹화에서 9.9초) 고양이는 Idle로 보인다 — broker/src/state.rs:309 수동 압축은 `UserPromptSubmit`·`Stop`을 내지 않고 `PreCompact`·`PostCompact`는 등록하지 않았다. 압축 중을 따로 보일지는 정하지 않았다 → specs/2026-12-04-stage1-3-leftover-checks.md
