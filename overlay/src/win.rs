@@ -5,7 +5,7 @@ use std::sync::mpsc::{self, Sender};
 
 use cat_broker::state::Rect;
 use windows::Win32::Foundation::{HWND, LPARAM, RECT, WPARAM};
-use windows::Win32::Graphics::Dwm::{DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute};
+use windows::Win32::Graphics::Dwm::{DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute, DwmSetWindowAttribute};
 use windows::Win32::System::Threading::GetCurrentThreadId;
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
@@ -64,12 +64,25 @@ pub fn process_of(window: isize) -> u32 {
     pid
 }
 
-/// 그릴 곳이 없는 상태인지: 최소화됐거나 다른 가상 데스크톱에 있다(DWM cloak).
-pub fn hidden(window: isize) -> bool {
+/// DWM cloak 값(`DWMWA_CLOAKED`). 0이 아니면 창이 보이는 것으로 취급되지만 화면에 합성되지 않는다.
+pub fn cloaked(window: isize) -> u32 {
     let mut cloaked = 0u32;
     unsafe {
         let _ = DwmGetWindowAttribute(hwnd(window), DWMWA_CLOAKED, &mut cloaked as *mut u32 as *mut c_void, size_of::<u32>() as u32);
-        IsIconic(hwnd(window)).as_bool() || cloaked != 0
+    }
+    cloaked
+}
+
+/// 그릴 곳이 없는 상태인지: 최소화됐거나 다른 가상 데스크톱에 있다(DWM cloak).
+pub fn hidden(window: isize) -> bool {
+    unsafe { IsIconic(hwnd(window)) }.as_bool() || cloaked(window) != 0
+}
+
+/// 오버레이 창의 cloak을 푼다(`DWMWA_CLOAK = FALSE`).
+pub fn uncloak(overlay: isize) {
+    let off = BOOL(0);
+    unsafe {
+        let _ = DwmSetWindowAttribute(hwnd(overlay), DWMWA_CLOAK, &off as *const BOOL as *const c_void, size_of::<BOOL>() as u32);
     }
 }
 
