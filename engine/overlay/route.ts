@@ -52,8 +52,8 @@ export function params(search: string): { port: number; token: string; window: n
 }
 
 // [의도] 도트 하나를 몇 장치 픽셀로 그릴지 화면 배율에서 정한다
-// [이유] 계획서 v2(01 문서)의 "정수 배율(2×, 3×)"을 100%에서 2배로 읽은 시작값이다(specs/2026-12-04-wt-overlay-skeleton.md D9).
+// [이유] 사용자가 처음의 round(2 × devicePixelRatio)에서 줄여 고른 값이다(specs/2026-12-04-overlay-cat-scale.md D1).
 //        04 문서 10.2 결정 5(125%·200%에서의 배율)는 정해지지 않았다
 export function scaleFor(devicePixelRatio: number): number {
-  return Math.max(1, Math.round(2 * devicePixelRatio));
+  return Math.max(1, Math.round(devicePixelRatio));
 }

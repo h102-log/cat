@@ -38,7 +38,7 @@
 
 ## 남은 것
 - [x] R1 (미결) `SessionStart` hook이 Claude Code의 시작 제목을 기다리는 것(상한 1초, `startup`·`resume`)은 묻지 않고 넣은 수정이다 — broker/src/hook.rs:24 Claude Code 2.1.336이 먼저 끝난 hook의 표식을 버려서 넣었다. Claude Code가 잰 hook 시간이 58–65ms에서 304–332ms가 됐다. 계획서의 "Hook 추가 지연 100ms 미만"을 이 hook에 적용할지(`experiments/07-hook-latency/README.md`의 결정 필요)와 함께 사용자가 정한다 → specs/2026-12-04-stage1-3-leftovers.md
-- [ ] R2 (미결) 배율 `round(2 × devicePixelRatio)`와 고양이 자리(방 아랫변 가운데)는 시작값이다 — engine/overlay/route.ts:57 고양이가 Claude Code 입력줄 자리와 겹쳐 글자를 가린다. 04 문서 10.2 결정 5와 함께 사용자가 정한다
+- [x] R2 (미결) 배율 `round(2 × devicePixelRatio)`와 고양이 자리(방 아랫변 가운데)는 시작값이다 — engine/overlay/route.ts:57 고양이가 Claude Code 입력줄 자리와 겹쳐 글자를 가린다. 04 문서 10.2 결정 5와 함께 사용자가 정한다 → specs/2026-12-04-overlay-cat-scale.md
 - [ ] R3 (미결) 브로커의 이웃 간격 8px, WinEvent 뒤 조용한 시간 100ms, 빈 창 재탐색 2초, ws 재접속 1초는 문서에 없어 놓은 시작값이다 — broker/src/state.rs:27 나머지는 overlay/src/tracker.rs:21, overlay/src/track.rs:15, engine/overlay/main.ts:12
 - [ ] R4 (미결) 유휴 CPU가 코어 1개 기준 1.00%로 계획서의 "1% 미만" 경계에 있다 — overlay/README.md:69 판정은 이 조각의 범위 밖이다. 측정은 hook 수정 전 빌드(`d2be0d7`)로 했다(수정은 hook 하위 명령에만 닿는다)
 - [x] R5 (보류) WT를 클릭해 앞으로 가져올 때 7회 중 1회는 오버레이가 다음 250ms 주기에야 WT 위로 돌아왔다 — overlay/src/tracker.rs:137 전경 이벤트와 z-order 변화의 경합으로 보인다(추론). 견고성 조각에서 다룬다 → specs/2026-12-04-wt-overlay-robustness.md
