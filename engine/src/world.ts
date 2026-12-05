@@ -1,6 +1,6 @@
 // 방 목록과 브로커 메시지를 받아, 어느 순간에 무엇을 어디에 그릴지 낸다. 타이머와 캔버스는 호스트가 맡는다.
 import type { SceneAtlas } from "./atlas";
-import { touching, type Rect } from "./rooms";
+import { HOME_AT, homeOf, touching, type At, type Rect } from "./rooms";
 import { baseSituation, changesAt, clockFor, MAY_BANG, mostUrgent, oneShotMs, ownSituation, pose, type SessionView, type Situation } from "./situation";
 import { TUNING } from "./tuning";
 
@@ -8,6 +8,10 @@ import { TUNING } from "./tuning";
 export interface Room {
   runtime_id: string;
   rect: Rect;
+  /** 방 안의 고양이 자리. 처음 기본 자리(HOME_AT)면 브로커가 보내지 않는다 */
+  at?: At;
+  /** 사용자가 고양이를 마우스로 쥐고 끄는 중인지. 거짓이면 브로커가 보내지 않는다 */
+  held?: boolean;
 }
 
 /** 가려진 탭 하나. rect는 탭 머리의 사각형이고 panes는 그 탭에서 본 분할 창들이다 (`broker/README.md`). */
@@ -67,13 +71,16 @@ interface Cat {
   palette: string;
   /** 지금 보이는 방의 사각형. 방이 사라진 동안은 null이다 */
   rect: Rect | null;
+  /** 방 안의 자리와, 사용자가 쥐고 있는지. 마지막으로 받은 방 목록의 값이다 */
+  at: At;
+  held: boolean;
   /** 한 번만 재생하는 연출이 시작된 시각. 없으면 -Infinity다 */
   bornAt: number;
   shrunkAt: number;
   blinkAt: number;
   shown: Situation;
   since: number;
-  /** 쉬는 고양이가 멈추기까지를 세기 시작한 시각과, 그때의 상황·방 사각형·세션 메시지(`clockFor`) */
+  /** 쉬는 고양이가 멈추기까지를 세기 시작한 시각과, 그때의 상황·방 사각형·자리·세션 메시지(`clockFor`) */
   still: Still;
 }
 
@@ -86,7 +93,8 @@ interface Standing {
 
 // [의도] 상황·방 사각형·그 세션의 메시지 가운데 하나라도 바뀌면 쉬던 고양이가 다시 움직인다
 // [이유] 사용자가 고른 규칙이다(specs/2026-12-04-overlay-idle-cpu.md D5). 브로커는 상태가 바뀔 때만 세션 메시지를 보내므로
-//        새 메시지 객체는 그 세션에 무언가 일어났다는 뜻이다
+//        새 메시지 객체는 그 세션에 무언가 일어났다는 뜻이다. 방 고양이는 사용자가 쥐거나 끌어 자리가 바뀌어도
+//        다시 움직인다 (specs/2026-12-05-cat-drag.md D7)
 interface Still {
   since: number;
   key: string;
@@ -151,15 +159,17 @@ export class World {
     for (const [id, cat] of this.cats) {
       if (!seen.has(id)) cat.rect = null;
     }
-    for (const { runtime_id, rect } of rooms) {
+    for (const { runtime_id, rect, at = HOME_AT, held = false } of rooms) {
       const cat = this.cats.get(runtime_id);
       if (!cat) {
-        this.cats.set(runtime_id, { palette: this.pickBreed(), rect, bornAt: t, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "C1", since: t, still: fresh(t) });
+        this.cats.set(runtime_id, { palette: this.pickBreed(), rect, at, held, bornAt: t, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "C1", since: t, still: fresh(t) });
         continue;
       }
       // 새 방이 생기면서 좁아졌으면 분할된 것이다. 분할선만 옮긴 것은 치지 않는다
       if (hasNew && cat.rect && (rect.w < cat.rect.w || rect.h < cat.rect.h)) cat.shrunkAt = t;
       cat.rect = rect;
+      cat.at = at;
+      cat.held = held;
     }
   }
 
@@ -221,23 +231,24 @@ export class World {
         cat.since = t;
       }
       const since = shown === "C1" ? cat.bornAt : shown === "C2" ? cat.shrunkAt : shown === "E1" ? cat.blinkAt : cat.since;
-      const stillSince = restSince(cat.still, `${shown} ${rect.x} ${rect.y} ${rect.w} ${rect.h}`, session?.view, t);
+      const stillSince = restSince(cat.still, `${shown} ${rect.x} ${rect.y} ${rect.w} ${rect.h} ${cat.at.x} ${cat.at.y} ${cat.held}`, session?.view, t);
       // `!`를 얹지 않는 상황으로 그려진 실패는 버린다. 그 상황이 끝난 뒤에 뜨면 무엇에 대한 `!`인지 알 수 없다
       const bang = session !== undefined && t < session.bangAt + TUNING.bangMs && MAY_BANG.includes(shown);
       if (session && !bang) session.bangAt = -Infinity;
       next = Math.min(next, changesAt(shown, t, frameMs, stillSince), bang ? session!.bangAt + TUNING.bangMs : Infinity);
 
-      // 제자리: 칸 아랫변을 방 아랫변에 맞추고 가로 가운데에 둔다
-      const homeX = rect.x + Math.floor((rect.w - size) / 2);
-      const homeY = rect.y + rect.h - size;
+      // 제자리: 처음에는 칸 아랫변을 방 아랫변에 맞추고 가로 가운데에 둔다. 사용자가 끌어 옮기면 그 자리다
+      const { x: homeX, y: homeY } = homeOf(rect, cat.at, size);
+      // 쥔 고양이는 벽까지 달릴 자리가 없는 것으로 쳐 제자리에서 뛰게 한다 (specs/2026-12-05-cat-drag.md D7)
+      const room = cat.held ? 0 : 1;
       const watched = near.find((other) => own.get(other.id) === (base === "B2" ? "A7" : "A9"));
       const parts = pose(atlas, frameMs, {
         situation: shown,
         t: clockFor(shown, t, stillSince),
         since,
         lookLeft: watched !== undefined && watched.rect.x + watched.rect.w / 2 < rect.x + rect.w / 2,
-        left: Math.floor((homeX - rect.x) / scale),
-        right: Math.floor((rect.x + rect.w - homeX - size) / scale),
+        left: room * Math.floor((homeX - rect.x) / scale),
+        right: room * Math.floor((rect.x + rect.w - homeX - size) / scale),
         top: Math.floor((homeY - rect.y) / scale),
         bang,
       });
@@ -281,7 +292,7 @@ export class World {
       let cat = this.cats.get(view.pane.runtime_id);
       if (!cat) {
         // 엔진이 본 적 없는 방이다(웹뷰가 다시 뜬 뒤의 가려진 탭). 품종만 정해 두면 그 방이 보일 때 상자 없이 같은 품종으로 나온다
-        cat = { palette: this.pickBreed(), rect: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "A1", since: t, still: fresh(t) };
+        cat = { palette: this.pickBreed(), rect: null, at: HOME_AT, held: false, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "A1", since: t, still: fresh(t) };
         this.cats.set(view.pane.runtime_id, cat);
       }
       const actor = this.heads.get(tab.runtime_id) ?? { shown: "A1", since: t, still: fresh(t) };

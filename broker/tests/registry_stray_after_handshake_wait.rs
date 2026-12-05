@@ -3,7 +3,7 @@
 //    `stray`가 아닌 세션의 메시지는 지금과 같다
 // D5 "매핑 실패"는 브로커가 정한다. `pane` 없이 2초(시작값)가 지난 세션을 `stray`로 내보낸다
 mod common;
-use cat_broker::state::{Core, HookEvent, Output, Pane, Rect, Registration};
+use cat_broker::state::{Core, HookEvent, Output, Pane, Rect, Registration, Room};
 use common::*;
 use serde_json::json;
 
@@ -12,7 +12,12 @@ const B: &str = "bbbbbbbb-0000-0000-0000-000000000002";
 const WT: u64 = 7;
 const WAIT: u64 = 2_000;
 
-fn room(id: &str) -> Pane {
+fn room(id: &str) -> Room {
+    Room::new(id, Rect { x: 0, y: 0, w: 400, h: 240 })
+}
+
+/// 그 방에 짝지어진 세션의 `pane`.
+fn pane(id: &str) -> Pane {
     Pane { runtime_id: id.into(), rect: Rect { x: 0, y: 0, w: 400, h: 240 } }
 }
 
@@ -63,7 +68,7 @@ fn a_stray_session_stops_being_stray_when_it_is_paired() {
     core.set_rooms(WAIT, WT, vec![room("r1")]);
     let out = core.bind_tag(WAIT + 500, "nyang:aaaaaaaa", "r1");
     assert_eq!(announced(&out, A), [false]);
-    assert!(matches!(&out[..], [Output::Session { view, .. }] if view.pane == Some(room("r1"))));
+    assert!(matches!(&out[..], [Output::Session { view, .. }] if view.pane == Some(pane("r1"))));
 }
 
 // 같은 방에 다른 세션의 표식이 뜨면 먼저 있던 세션은 방을 잃는다. 그때부터 다시 2초를 센다.
@@ -104,7 +109,7 @@ fn a_session_without_wt_session_is_paired_by_its_tag_or_goes_stray() {
     core.on_event(0, &bare(B, 2));
     core.set_rooms(0, WT, vec![room("r1")]);
     core.bind_tag(400, "nyang:aaaaaaaa", "r1");
-    assert_eq!(view(&mut core, A, WAIT).unwrap().pane, Some(room("r1")));
+    assert_eq!(view(&mut core, A, WAIT).unwrap().pane, Some(pane("r1")));
     assert!(!stray(&mut core, A, WAIT));
     assert!(stray(&mut core, B, WAIT));
 }

@@ -9,7 +9,7 @@
 // D8 이웃은 엔진과 같은 규칙·같은 시작값(간격 8px)으로 계산한다 (engine/src/rooms.ts, engine/src/tuning.ts)
 mod common;
 use cat_broker::server::App;
-use cat_broker::state::{Core, Output, Pane, Rect};
+use cat_broker::state::{Core, Output, Pane, Rect, Room};
 use common::*;
 use serde_json::{Value, json};
 
@@ -26,16 +26,21 @@ const W: i32 = 400;
 const H: i32 = 240;
 const GAP: i32 = 6;
 
-fn room(id: &str, x: i32, y: i32) -> Pane {
+fn room(id: &str, x: i32, y: i32) -> Room {
+    Room::new(id, Rect { x, y, w: W, h: H })
+}
+
+/// 그 방에 짝지어진 세션의 `pane`.
+fn pane(id: &str, x: i32, y: i32) -> Pane {
     Pane { runtime_id: id.into(), rect: Rect { x, y, w: W, h: H } }
 }
 
-fn grid() -> Vec<Pane> {
+fn grid() -> Vec<Room> {
     vec![room("r1", 0, 0), room("r2", W + GAP, 0), room("r3", 0, H + GAP), room("r4", W + GAP, H + GAP)]
 }
 
 /// 세션들을 등록하고 방 목록의 방에 차례로 짝짓는다.
-fn settle(core: &mut Core, window: u64, rooms: Vec<Pane>, sessions: &[(&str, &str)]) {
+fn settle(core: &mut Core, window: u64, rooms: Vec<Room>, sessions: &[(&str, &str)]) {
     for (session, _) in sessions {
         // 같은 PID로 등록하면 /clear로 보고 이전 세션을 지우므로 세션마다 다른 PID를 준다.
         core.on_event(0, &start(session, "startup", Some(session.as_bytes()[0] as u32)));
@@ -105,7 +110,7 @@ fn a_help_text_tag_binds_its_session_to_that_room() {
     core.on_event(0, &start(A, "startup", Some(1)));
     core.set_rooms(0, WT, grid());
     let out = core.bind_tag(10, "nyang:aaaaaaaa", "r2");
-    assert!(matches!(&out[..], [Output::Session { view, .. }] if view.pane == Some(room("r2", W + GAP, 0))));
+    assert!(matches!(&out[..], [Output::Session { view, .. }] if view.pane == Some(pane("r2", W + GAP, 0))));
     // 짝지어진 뒤에는 표식을 다시 요청하지 않는다.
     let (reply, _) = core.on_event(20, &start(A, "compact", Some(1)));
     assert_eq!(reply.terminal_sequence, None);
@@ -119,7 +124,7 @@ fn the_pane_rect_follows_its_room() {
     let mut core = Core::default();
     settle(&mut core, WT, grid(), &[(A, "r1")]);
     let moved = Rect { x: 0, y: 0, w: 300, h: H };
-    let out = core.set_rooms(10, WT, vec![Pane { runtime_id: "r1".into(), rect: moved }, room("r2", 300 + GAP, 0)]);
+    let out = core.set_rooms(10, WT, vec![Room::new("r1", moved), room("r2", 300 + GAP, 0)]);
     assert!(out.iter().any(|o| matches!(o, Output::Session { view, .. } if view.pane.as_ref().is_some_and(|p| p.rect == moved))));
     assert_eq!(view(&mut core, A, 10).unwrap().pane.unwrap().rect, moved);
 }
@@ -143,7 +148,7 @@ fn a_later_session_takes_the_room_over() {
     core.on_event(5, &start(B, "startup", Some(2)));
     core.bind_tag(10, "nyang:bbbbbbbb", "r1");
     assert_eq!(view(&mut core, A, 10).unwrap().pane, None);
-    assert_eq!(view(&mut core, B, 10).unwrap().pane, Some(room("r1", 0, 0)));
+    assert_eq!(view(&mut core, B, 10).unwrap().pane, Some(pane("r1", 0, 0)));
 }
 
 // A3: r1의 오른쪽(r2)과 아래(r3)는 벽을 맞대고, r4는 대각선이다.
@@ -194,10 +199,10 @@ fn a_room_missing_from_the_list_keeps_its_session() {
     let mut core = Core::default();
     settle(&mut core, WT, grid(), &[(A, "r1"), (B, "r2")]);
     core.set_rooms(10, WT, vec![room("t2", 0, 0)]);
-    assert_eq!(view(&mut core, A, 10).unwrap().pane, Some(room("r1", 0, 0)));
+    assert_eq!(view(&mut core, A, 10).unwrap().pane, Some(pane("r1", 0, 0)));
     // 숨은 탭의 두 방은 여전히 벽을 맞대고 있다.
     two_tools(&mut core, A, 100);
     assert_eq!(levels(&mut core, B, 100).1, 21);
     core.set_rooms(200, WT, grid());
-    assert_eq!(view(&mut core, A, 200).unwrap().pane, Some(room("r1", 0, 0)));
+    assert_eq!(view(&mut core, A, 200).unwrap().pane, Some(pane("r1", 0, 0)));
 }

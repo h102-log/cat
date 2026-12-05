@@ -19,7 +19,7 @@ use tokio::sync::broadcast;
 
 use crate::late;
 use crate::reconcile::Reconciler;
-use crate::state::{Core, HookEvent, Ms, Output, Pane, Tab};
+use crate::state::{Core, HookEvent, Ms, Output, Room, Tab};
 
 // [의도] 시간만 흘러 바뀌는 상태(권한 지연, 소음 감쇠)와 보정 루프를 한 주기로 돌린다.
 // [이유] 실험 항목 8의 합격 기준이 "5초 안에 대기 또는 수면으로 복귀"(03 문서 7.2, 제안값)이므로 그보다 충분히 짧게 둔다.
@@ -117,13 +117,22 @@ impl App {
     /// 오버레이의 UIA 추적이 읽은 WT 창 하나의 모습을 반영한다.
     /// `rooms`는 지금 보이는 분할 창 전체(창이 사라졌으면 빈 목록), `tabs`는 가려진 탭 가운데 분할 창을 본 적이 있는 것,
     /// `tags`는 `HelpText`가 표식인 방의 (표식, RuntimeId)다.
-    pub fn update_window(&self, window: u64, rooms: Vec<Pane>, tabs: Vec<Tab>, tags: &[(String, String)]) {
+    pub fn update_window(&self, window: u64, rooms: Vec<Room>, tabs: Vec<Tab>, tags: &[(String, String)]) {
         let now = unix_ms();
         let mut core = self.core.lock().unwrap();
         let mut outputs = core.set_window(now, window, rooms, tabs);
         for (tag, runtime_id) in tags {
             outputs.extend(core.bind_tag(now, tag, runtime_id));
         }
+        self.publish(&core, now, &outputs);
+    }
+
+    /// WT 창 하나의 방 목록만 다시 알린다. 가려진 탭은 그대로 둔다.
+    /// 고양이를 끄는 동안 오버레이가 분할 창을 다시 읽지 않고 자리만 바꿔 넘길 때 쓴다(specs/2026-12-05-cat-drag.md D5).
+    pub fn update_rooms(&self, window: u64, rooms: Vec<Room>) {
+        let now = unix_ms();
+        let mut core = self.core.lock().unwrap();
+        let outputs = core.set_rooms(now, window, rooms);
         self.publish(&core, now, &outputs);
     }
 }

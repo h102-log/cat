@@ -4,15 +4,15 @@ use std::ffi::c_void;
 use std::sync::mpsc::{self, Sender};
 
 use cat_broker::state::Rect;
-use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, RECT, WPARAM};
+use windows::Win32::Foundation::{CloseHandle, HANDLE, HWND, LPARAM, POINT, RECT, WPARAM};
 use windows::Win32::Graphics::Dwm::{DWMWA_CLOAK, DWMWA_CLOAKED, DWMWA_EXTENDED_FRAME_BOUNDS, DwmGetWindowAttribute, DwmSetWindowAttribute};
 use windows::Win32::Security::{GetTokenInformation, TOKEN_ELEVATION, TOKEN_QUERY, TokenElevation};
 use windows::Win32::System::Threading::{GetCurrentThreadId, OpenProcess, OpenProcessToken, PROCESS_QUERY_LIMITED_INFORMATION};
 use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
-use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
+use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, GetDpiForWindow, SetProcessDpiAwarenessContext};
 use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
-    EVENT_SYSTEM_MINIMIZESTART, FindWindowExW, GW_HWNDPREV, GWL_EXSTYLE, GetMessageW, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
+    EVENT_SYSTEM_MINIMIZESTART, FindWindowExW, GW_HWNDPREV, GWL_EXSTYLE, GetCursorPos, GetMessageW, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
     GetWindowRect, GetWindowThreadProcessId, HWND_TOP, IDYES, IsIconic, IsWindowVisible, MB_ICONERROR, MB_ICONINFORMATION, MB_ICONQUESTION,
     MB_OK, MB_SETFOREGROUND, MB_YESNO, MESSAGEBOX_RESULT, MESSAGEBOX_STYLE, MSG, MessageBoxW, OBJID_CARET, OBJID_CURSOR, OBJID_WINDOW,
     PM_NOREMOVE, PeekMessageW, PostThreadMessageW, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
@@ -78,6 +78,18 @@ pub fn elevated(pid: u32) -> Option<bool> {
         read.ok()?;
         Some(elevation.TokenIsElevated != 0)
     }
+}
+
+/// 창이 놓인 화면의 DPI. 100%가 96이다.
+pub fn dpi(window: isize) -> u32 {
+    unsafe { GetDpiForWindow(hwnd(window)) }
+}
+
+/// 커서 자리(화면 기준 물리 px). 잠금 화면이나 UAC 화면이 떠 있는 동안에는 읽지 못한다.
+pub fn cursor() -> Option<(i32, i32)> {
+    let mut point = POINT::default();
+    unsafe { GetCursorPos(&mut point) }.ok()?;
+    Some((point.x, point.y))
 }
 
 /// DWM cloak 값(`DWMWA_CLOAKED`). 0이 아니면 창이 보이는 것으로 취급되지만 화면에 합성되지 않는다.
@@ -182,13 +194,19 @@ pub fn tell(title: &str, text: &str, error: bool) {
     message_box(title, text, MB_OK | if error { MB_ICONERROR } else { MB_ICONINFORMATION });
 }
 
-/// 훅 스레드가 추적 스레드를 깨우는 까닭.
+/// 훅 스레드가 추적 스레드를 깨우는 까닭. 아래 셋은 마우스 훅(`mouse.rs`)이 보낸다. 좌표는 화면 기준 물리 px다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wake {
     /// WT 창이 움직였거나, 앞으로 나왔거나, 최소화됐거나 복원됐다. 오버레이를 곧바로 다시 맞춘다.
     Moved,
     /// WT 안에서 무언가 생기거나 사라졌다. 분할 창 목록을 다시 찾을 낌새로만 쓴다.
     Hint,
+    /// 사용자가 이 WT 창의 고양이를 (x, y)에서 눌러 끌기 시작했다.
+    Grab { wt: isize, x: i32, y: i32 },
+    /// 끄는 중에 커서가 움직였다. 자리는 추적 스레드가 읽는다.
+    Pull,
+    /// 끌던 고양이를 (x, y)에서 놓았다.
+    Drop { x: i32, y: i32 },
 }
 
 thread_local! {
