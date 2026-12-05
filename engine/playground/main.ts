@@ -1,5 +1,5 @@
 // 플레이그라운드. 위쪽은 가짜 2×2 방에 가짜 이벤트 타임라인을 재생하는 무대이고,
-// 아래쪽은 동작 15종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다.
+// 아래쪽은 동작 18종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다.
 // 파일 불러오기, 타이머, DOM은 여기서 맡고 엔진(../src)은 그리기만 한다 (스펙 D4).
 import atlasJson from "../../sprites/actions/atlas.json";
 import atlasUrl from "../../sprites/actions/atlas.png";
@@ -7,7 +7,7 @@ import type { SceneAtlas } from "../src/atlas";
 import { drawFrame, drawSprites, type SheetImages } from "../src/draw";
 import { paintProps, paintSheet, type Bitmap } from "../src/paint";
 import { frameAt } from "../src/player";
-import type { Situation } from "../src/situation";
+import type { IdleAct, Situation } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World, type Frame, type Room } from "../src/world";
 import { STAGE, TIMELINE } from "./timeline";
@@ -61,6 +61,8 @@ const SITUATIONS: Record<Situation, string> = {
   D5: "착지",
   E1: "턴 완료 순간",
 };
+// 쉬는 고양이가 Idle 위에 얹어 하는 유휴 동작의 이름 (sprites/actions/README.md 3장)
+const ACTS: Record<IdleAct, string> = { amble: "어슬렁", groom: "그루밍", stretch: "기지개", blink: "깜빡임", gaze: "눈길", look: "두리번" };
 
 const roomsCanvas = document.querySelector<HTMLCanvasElement>("#rooms")!;
 const roomsCtx = roomsCanvas.getContext("2d")!;
@@ -77,7 +79,8 @@ breedSelect.append(...breeds.map((breed) => new Option(breed)));
 let picked = 0;
 const nextBreed = () => (picked++ % breeds.length) / breeds.length;
 
-let world = new World(atlas, frameMs, nextBreed);
+// 유휴 동작은 타임라인이 끝난 뒤 저절로 나올 때 무작위로 고른다
+let world = new World(atlas, frameMs, nextBreed, undefined, Math.random);
 let stageRooms: Room[] = [];
 let clock = 0; // 타임라인 시각(ms). 일시정지하면 멈춘다
 let nextStep = 0;
@@ -152,7 +155,8 @@ function drawRooms(frame: Frame): void {
     for (const room of frame.rooms) {
       const { rect } = stageRooms.find((r) => r.runtime_id === room.runtime_id)!;
       // 화면 배율이 높으면 글자가 방보다 길어지므로 방 너비 안으로 눌러 쓴다
-      roomsCtx.fillText(`${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]} · ${room.palette}`, rect.x + pad, rect.y + pad, rect.w - 2 * pad);
+      const act = room.act ? ` + ${ACTS[room.act]}` : "";
+      roomsCtx.fillText(`${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act} · ${room.palette}`, rect.x + pad, rect.y + pad, rect.w - 2 * pad);
     }
     roomsCtx.restore();
   });
@@ -172,6 +176,7 @@ function tick(): void {
       world.setRooms(step.rooms, clock);
     }
     if (step.msg) world.apply(step.msg);
+    if (step.act) world.ask(step.act.room, step.act.kind);
     stepInfo.textContent = `${nextStep + 1}/${TIMELINE.length} · ${step.at / 1000}초 · ${step.label}`;
   }
   const frame = world.frame(clock, scale);
@@ -188,7 +193,7 @@ playButton.addEventListener("click", () => {
 
 document.querySelector<HTMLButtonElement>("#restart")!.addEventListener("click", () => {
   picked = breeds.indexOf(breedSelect.value);
-  world = new World(atlas, frameMs, nextBreed);
+  world = new World(atlas, frameMs, nextBreed, undefined, Math.random);
   stageRooms = [];
   clock = 0;
   nextStep = 0;
@@ -220,7 +225,7 @@ const inputs = names.map((name) => {
 });
 
 const all = document.querySelector<HTMLInputElement>("#all-ms")!;
-// 치는 동안이 아니라 입력을 마쳤을 때 한 번만 15개 값을 바꾼다
+// 치는 동안이 아니라 입력을 마쳤을 때 한 번만 동작 수만큼의 값을 바꾼다
 all.addEventListener("change", () => {
   if (!(all.valueAsNumber > 0)) return;
   for (const input of inputs) {

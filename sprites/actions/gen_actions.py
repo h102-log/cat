@@ -607,6 +607,80 @@ BUBBLE_ANGER = (4, 2, "wwGwwGww wwGwwGww GGGwwGGG wwwwwwww wwwwwwww GGGwwGGG wwG
 BUBBLE_QUESTION = (5, 2, "wKKKKw KKwwKK wwwwKK wwwKKw wwKKww wwwwww wwKKww wwKKww")
 BUBBLE_HEART = (4, 2, "wGGwwGGw GYGGGGGG GGGGGGGG GGGGGGGG wGGGGGGw wwGGGGww wwwGGwww")
 
+# 아래 세 포즈는 쉬는 고양이가 가끔 혼자 하는 유휴 동작에 쓴다 (specs/2026-12-05-idle-acts.md D2, D7).
+# 중력의 세 포즈처럼 있는 키포즈의 머리·몸을 그대로 두고 다리·얼굴만 새로 그려, 그 포즈의 품종 입히기를 그대로 쓴다 (README 7장 32~34)
+
+# 걷기 (43x40): 달리기의 머리·몸통(0~27번 줄)에 놀람의 선 다리를 이었다. 꼬리는 달리기의 것이라 털이 서 있지 않다
+WALK = ZOOM[:28] + STARTLE[28:]
+
+# 그루밍 (33x39): 정면 앉기의 귀·이마(0~10번 줄)와 꾹꾹이의 감은 눈 아래에, 입가로 든 오른쪽 앞발을 그렸다.
+# 든 앞발이 있던 자리(31~37번 줄)는 그늘진 배와 뒷발로 메웠다. 혀를 내밀어 핥는 모양, 앞발을 2칸 내린 모양
+GROOM = ALERT[:11] + KNEAD_FACE + """
+..#tUU#..#hhhhhmmmmmm#YYY#mmmmS#.
+...#UU#...##hhhhmmmm#ppYpp#mmS#..
+...#UU#...#T#vvhhhmm#ppppp#mS#...
+...#tt#..#TkkTvvvhhh#ppppp###....
+...#tt#.#TTkkkkkvvvvv#kkk###.....
+..#UUU##TTTkkkkkkkknn#kkkk#......
+..#tU##TkkTTkkkkkckcc#kkkk#......
+..#tU#TTTkkTkkkkkkccc#kkkk#......
+..#U##kTTkkkkkkkkkcccc#kkk#......
+..#U#TkkTTkkkTkkkkkcccc#kk#......
+..#t#TTkkkkkk#kkkkk#ccc#kk#......
+...##kTTkkkkk#vkkkk#cc#vkk#......
+....#kkkkkkkk##kkkk#v#vvkk#......
+....#kkkkkkkkk#kkkk#vvvvk#.......
+.....#kkkkkkTT#kkkk#vvvvk#.......
+.....#TkkkTTTT#pppp#vvvpp#.......
+......#kkkkkkkk#pppp#vppp#.......
+.......###################.......
+""".strip("\n").split("\n")
+GROOM_REST = (9, 21, """
+    #hhhhhmmmmmmmmmmmmmmmS#
+    .##hhhhmmmmmmmmmmmmmS#.
+    .#T#vvhhhmmm#####mmS#..
+    #TkkTvvvhhh#ppppp#S##..
+    TTkkkkkvvvv#ppppp###...
+    TTkkkkkkkkn#ppppp#.....
+""")
+
+# 기지개 (43x32): 선 자세의 머리(0~19번 줄의 0~24번 열)를 그대로 두고, 앞다리를 턱 밑으로 뻗고 엉덩이를 든 몸을 새로 그렸다.
+# 다리가 눕는 만큼 격자가 낮아 머리가 달리기 키포즈(39줄)보다 7칸 내려온다. 엉덩이와 꼬리는 귀 블록이 덮는 열(0~24번) 밖에 둔다
+STRETCH = """
+.................###..................###..
+................#fee#................#ttt#.
+................#efe#................#tttt#
+.##............#efiie#................##tt#
+#fe##..........#efiie#.................#UU#
+#ifee##.......#efiiiie#................#UU#
+#iifeee########efiiiie#...............#tt#.
+#iiifhhhSSSShSSeffiiie#.........#####.#tt#.
+.#iiifhSShSShSShhhfffee#......##kkkkk##Ut#.
+.#iiifhSShShhShhhhhhhSh#....##kkTkkkkkkUU#.
+.#iifhhShSShShhhhhhhhhh#...#kkkTTkkkTkkkt#.
+..#fhhhShShhShhhhhhhhhhh#.#kkkTTkkkTTkkkk#.
+..#ShhhShShhShhhhhhhhhhhS##kkTTkkkTTkkkkk#.
+..#ShhhhhShhhhhhhhhhhhhhh#kkkTkkkkTkkkkkk#.
+..#hhhhhhhhhhhhhhhhhhhhhS#kkTTkkkTTkkkkkk#.
+..#hhhhhhhhhhhhhhhhhSSSSS#kkTkkkkTkkkkkkkk#
+..#hhhhhhhhhhhjKKjhhhhhSh#kkkkkkkkkkkkkkkk#
+..#hjKKjhhhhhhKKWWjhhhhhS#kkkkkkkkkkkkkkkk#
+..#hKKWKhhhhhhKKKWKhhhhh#vkkkkkkkkkkkkkkkk#
+..#hKKKKhhhhhhKKKKKhhSSS#vkkkkkkk#kkkkkkkk#
+..#hhKKKmmmmmhjKKjhhhhh#vvkkkkkk#.#kkkkkkk#
+..#ShhKKmNNNmmmhhhhhhh##vvkkkkk#..#kkkkkk#.
+...#hhmmmmNmmMmmhhhhhvvvvkkkk##..#vv#kkkk#.
+...#SmmmmmMMMmmmhhhh#vvvkkk##....#vv#kkkk#.
+....##SmmmMYMmmmhvvvvvkkk##......#vv#kkkk#.
+......###mmmmmmhvvvvkkk##........#vv#kkk#..
+...######vvvvvvvkkkkk##..........#vv#kkk#..
+.##pppkkkkkkkkkkkkk##...........#vvv#kkk#..
+#ppppkkkkkk#########............#vv#pppk#..
+.####vvvvvv#.....................###ppp#...
+..#ppvvvv##.........................###....
+...######..................................
+""".strip("\n").split("\n")
+
 # 아래는 키포즈를 프레임으로 늘리는 조각이다 (README 5장 5단계).
 # 프레임 사이에 몸이 흔들리지 않게, 키포즈에서 바뀌는 곳만 (x, y, 줄들)로 적어 patch로 덮는다.
 # 몸이 움직이는 프레임은 zoomies_run의 띄움, paw_push의 숙임, land_squash의 낮춤뿐이다 (README 7장 19, 20, 31)
@@ -828,6 +902,42 @@ HELD_SWEAT = [(2, 11, ".#. #w# #w# .#."), (0, 16, ".#. #w# .#.")]
 HELD_SWEAT_B = [(0, 12, ".#. #w# #w# .#."), (3, 16, ".#. #w# .#.")]
 
 
+# walk_amble: 다리만 바꾼다. 키포즈(네 다리로 섬) 사이에 먼 앞다리와 가까운 뒷다리를 내디딘 모양,
+# 가까운 앞다리와 먼 뒷다리를 내디딘 모양이 번갈아 온다. 내딛는 발은 바닥에서 1~2칸 뜬다
+WALK_LEGS = [
+    (0, 32, """
+        .........#vvvv####kkkkk#ccc#kkkkkk#........
+        ........#vvvv#...#kkkk#######kkkkk##.......
+        .......#vvvv#....#kkkk#...#kkkkk#vv#.......
+        ......#vvvv#......#kkkk#..#kkkk##vvv#......
+        ......#vvv#.......#kkkk#.#pppk#.#vvv#......
+        .......###.........#pppk##ppp#..#vvv#......
+        ...................#ppp#..###....###.......
+        ....................###....................
+    """),
+    (0, 32, """
+        ..........#vvv###kkkkk##ccc#kkkkkk#........
+        ..........#vvv#.#kkkk#.######kkkkkk#.......
+        ...........#vvv##kkkk#.#vvv#.#kkkkk#.......
+        ...........#vv##kkkk#.#vvv#...#kkkk#.......
+        ...........#vv#pppk#..#vv#.....#kkk#.......
+        ...........#vv##ppp#...##.....#pppk#.......
+        ..........#vvv#.###...........#ppp#........
+        ...........###.................###.........
+    """),
+]
+
+# stretch_bow: 눈을 감는다. 눈 줄(16~21번)만 바꾼다
+STRETCH_SHUT = (2, 16, """
+    #hhhhhhhhhhhhhhhhhhhhSh#
+    #hhhhhhhhhhhhhhhhhhhhhS#
+    #hhhhhhhhhhhhKKKhhhhhh#
+    #hhKKhhhhhhhKhhhKhhSSS#
+    #hKhhKmmmmmhhhhhhhhhh#
+    #ShhhhmNNNmmmhhhhhhh##
+""")
+
+
 def build(coat=lambda layout, rows: rows):
     """동작 -> 프레임 격자들. coat(배치, 격자)는 조각을 덮은 키포즈 격자에 품종을 입힌다 (coats.py).
 
@@ -859,6 +969,10 @@ def build(coat=lambda layout, rows: rows):
         "fall_flail": [fall(), fall(STARTLE_FULL_B, ZOOM_LEGS[2])],
         # 일어서며 세운 털이 반쯤 눕는다
         "land_squash": [coat("startle", LAND_LOW), coat("startle", patch(LAND_HALF, STARTLE_HALF))],
+        "walk_amble": [coat("zoom", WALK), coat("zoom", patch(WALK, WALK_LEGS[0])),
+                       coat("zoom", WALK), coat("zoom", patch(WALK, WALK_LEGS[1]))],
+        "groom_paw": [sit(GROOM), sit(GROOM, GROOM_REST)],
+        "stretch_bow": [coat("bow", STRETCH), coat("bow", patch(STRETCH, STRETCH_SHUT))],
     }
 
 
@@ -955,7 +1069,7 @@ BREED_SHEET_BG = ["#0C0C0C", "#FAFAFA"]
 
 
 def breed_sheet(scale):
-    """품종마다 한 줄, 동작 15종의 모든 프레임을 ACTIONS 순서로 늘어놓은 시트. 어두운 배경과 밝은 배경으로 한 벌씩이다."""
+    """품종마다 한 줄, 동작 18종의 모든 프레임을 ACTIONS 순서로 늘어놓은 시트. 어두운 배경과 밝은 배경으로 한 벌씩이다."""
     cols = sum(map(len, ACTIONS.values()))
     band = len(ATLAS_BREEDS) * CELL
     im = Image.new("RGBA", (cols * CELL, len(BREED_SHEET_BG) * band), (0, 0, 0, 0))

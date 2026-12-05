@@ -21,6 +21,10 @@ export const FRAME_MS: Record<string, number> = {
   held_dangle: 125,
   fall_flail: 125,
   land_squash: 125,
+  // 유휴 동작의 세 값도 시작값이다 (specs/2026-12-05-idle-acts.md D7). 느리게 넘겨야 다시 그리는 횟수가 적다
+  walk_amble: 250,
+  groom_paw: 250,
+  stretch_bow: 250,
 };
 
 /** 모든 고양이를 한 번에 표본하는 빈도. 03 문서 4.14의 "6–12fps 공유 타이머" 안에서 골라 사용자가 확정한 값이고, 타이머는 호스트가 돌린다. */

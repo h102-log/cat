@@ -1,7 +1,7 @@
 // 방 목록과 브로커 메시지를 받아, 어느 순간에 무엇을 어디에 그릴지 낸다. 타이머와 캔버스는 호스트가 맡는다.
 import type { SceneAtlas } from "./atlas";
 import { HOME_AT, homeOf, touching, type At, type Rect } from "./rooms";
-import { baseSituation, changesAt, clockFor, fallMs, MAY_BANG, mostUrgent, oneShotMs, ownSituation, pose, type SessionView, type Situation } from "./situation";
+import { actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, oneShotMs, ownSituation, pose, type Act, type IdleAct, type SessionView, type Situation } from "./situation";
 import { TUNING } from "./tuning";
 
 /** 분할 창 하나. 4단계에서는 오버레이의 UIA 추적이 넘긴다. */
@@ -54,6 +54,8 @@ export interface RoomState {
   runtime_id: string;
   situation: Situation;
   palette: string;
+  /** 지금 하는 유휴 동작. 하지 않으면 없다. 그동안에도 situation은 A2다 */
+  act?: IdleAct;
 }
 
 export interface Frame {
@@ -88,6 +90,8 @@ interface Cat {
   since: number;
   /** 쉬는 고양이가 멈추기까지를 세기 시작한 시각과, 그때의 상황·방 사각형·자리·세션 메시지(`clockFor`) */
   still: Still;
+  /** 지금 하는 유휴 동작. 방이 보이고 상황이 Idle(A2)인 동안에만 있다 */
+  act: Act | null;
 }
 
 /** 방 밖(방들의 아래쪽, 탭 머리)에 선 고양이가 지금 연기하는 상황과 그 시작 시각. */
@@ -124,6 +128,20 @@ function fresh(t: number): Still {
 // 좁아졌을 때 두리번거려도 되는 기본 상황 (스펙 D4)
 const MAY_LOOK_AROUND: Situation[] = ["A2", "A3", "A4", "B2", "B3"];
 
+/** frame()이 방 고양이 하나에 대해 먼저 정해 두는 것. 유휴 동작을 시킬 때는 모든 방의 상황을 알아야 한다. */
+interface Staged {
+  id: string;
+  cat: Cat;
+  shown: Situation;
+  bang: boolean;
+  /** 제자리의 고양이 칸에서 방의 왼쪽·오른쪽 벽까지 남은 도트 수 */
+  left: number;
+  right: number;
+}
+
+/** 벽까지 dots 도트가 남았을 때 어슬렁으로 걸을 수 있는 걸음 수. */
+const stridesIn = (dots: number) => Math.floor(dots / TUNING.ambleStepDots);
+
 export class World {
   // [의도] 사라진 방의 고양이를 지우지 않는다
   // [이유] 탭을 바꾸면 분할 창이 UIA에서 사라졌다가 같은 RuntimeId로 돌아온다(CLAUDE.md "실험으로 확인된 구현 제약").
@@ -139,17 +157,27 @@ export class World {
   //        사용자가 정했다 (specs/2026-12-04-wt-overlay-degradation.md D1·D3). 자리와 배율은 시작값이다 (같은 스펙 D6·D7)
   private strays = new Map<string, Standing & { palette: string; slot: number }>();
   private heads = new Map<string, Standing>();
+  // [의도] 유휴 동작은 창(World)마다 한 번에 한 마리만 한다. idleDue는 다음 동작을 시킬 시각이고, 쉬는 방 고양이가 없거나
+  //        누가 동작하는 동안에는 null이다
+  // [이유] 웹뷰가 다시 그리는 비용은 넓이·마릿수와 무관해(초당 1회에 약 1%) 고양이마다가 아니라 창 단위로 세어야
+  //        고양이가 늘어도 유휴 CPU가 같다. 사용자가 "창마다 평균 1분에 한 번"을 골랐다 (specs/2026-12-05-idle-acts.md D1·D6)
+  private idleDue: number | null = null;
+  /** ask()로 시킨 유휴 동작. 다음 frame()에서 시작한다 */
+  private asked = new Map<string, IdleAct>();
   private last = "[]";
 
   /**
    * rng는 0 이상 1 미만의 수를 돌려준다. 새 고양이의 품종을 고르는 데 쓴다.
    * terminal은 이 캔버스가 덮는 WT 창의 핸들이다. 주지 않으면 stray 세션을 그리지 않는다.
+   * dice도 0 이상 1 미만의 수를 돌려준다. 유휴 동작의 때·고양이·종류·방향·거리를 고르는 데 쓰고, 주지 않으면 rng다.
+   * 품종을 차례로 돌려 주는 호스트(플레이그라운드)의 순서가 유휴 동작 때문에 밀리지 않게 따로 받는다.
    */
   constructor(
     private atlas: SceneAtlas,
     private frameMs: Record<string, number>,
     private rng: () => number,
     private terminal?: number,
+    private dice: () => number = rng,
   ) {}
 
   private pickBreed(): string {
@@ -163,12 +191,15 @@ export class World {
     const hasNew = rooms.some((room) => !this.cats.has(room.runtime_id));
     const seen = new Set(rooms.map((room) => room.runtime_id));
     for (const [id, cat] of this.cats) {
-      if (!seen.has(id)) cat.rect = null;
+      if (!seen.has(id)) {
+        cat.rect = null;
+        cat.act = null;
+      }
     }
     for (const { runtime_id, rect, at = HOME_AT, held = false, gravity = false } of rooms) {
       const cat = this.cats.get(runtime_id);
       if (!cat) {
-        this.cats.set(runtime_id, { palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: t, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "C1", since: t, still: fresh(t) });
+        this.cats.set(runtime_id, { palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: t, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "C1", since: t, still: fresh(t), act: null });
         continue;
       }
       // 새 방이 생기면서 좁아졌으면 분할된 것이다. 분할선만 옮긴 것은 치지 않는다
@@ -202,6 +233,62 @@ export class World {
     }
   }
 
+  /**
+   * 방 runtime_id의 고양이에게 유휴 동작 kind를 시킨다. 다음 frame()에서 시작하고, 하던 고양이가 있으면 그만둔다.
+   * 그때 그 고양이가 Idle(A2)이 아니거나 걸을 틈이 없는 방의 어슬렁이면 하지 않는다. 플레이그라운드가 동작을 보이려고 쓴다.
+   */
+  ask(runtime_id: string, kind: IdleAct): void {
+    this.asked.set(runtime_id, kind);
+  }
+
+  /** 유휴 동작 하나를 시각 t에 시작하게 짠다. 어느 쪽으로도 가장 적은 걸음 수만큼 틈이 없는 방의 어슬렁은 null이다. */
+  private cast(kind: IdleAct, { left, right }: Staged, t: number): Act | null {
+    let dir: -1 | 1 = this.dice() < 0.5 ? -1 : 1;
+    if (kind !== "amble") return { kind, since: t, dir, strides: 0 };
+    const [fewest, most] = TUNING.ambleStrides;
+    const fits = (side: -1 | 1) => stridesIn(side < 0 ? left : right);
+    if (fits(dir) < fewest) dir = dir < 0 ? 1 : -1;
+    if (fits(dir) < fewest) return null;
+    return { kind, since: t, dir, strides: Math.min(fits(dir), fewest + Math.floor(this.dice() * (most - fewest + 1))) };
+  }
+
+  /** 하던 유휴 동작을 잇거나 그만두게 하고, 때가 되면 쉬는 고양이 한 마리에게 새로 시킨다. */
+  private direct(staged: Staged[], t: number): void {
+    // `!`가 뜬 고양이는 하지 않는다. 유휴 동작의 그림에는 `!`의 자리가 없다
+    const resting = staged.filter(({ shown, bang }) => shown === "A2" && !bang);
+    for (const { cat } of staged) {
+      // [의도] 세션 상태가 바뀌었거나 옆방을 구경하거나 쥐였으면 하던 동작을 끝까지 하지 않고 그 자리에서 그만둔다
+      // [이유] 상태 표시가 유휴 동작 때문에 늦어지면 안 된다 (specs/2026-12-05-idle-acts.md D4)
+      if (cat.act && (!resting.some((other) => other.cat === cat) || t >= cat.act.since + actMs(cat.act, this.frameMs))) cat.act = null;
+    }
+    for (const [id, kind] of this.asked) {
+      const actor = resting.find((other) => other.id === id);
+      const act = actor && this.cast(kind, actor, t);
+      if (!act) continue;
+      for (const { cat } of staged) cat.act = null;
+      actor.cat.act = act;
+    }
+    this.asked.clear();
+
+    if (resting.length === 0) {
+      // 쉬는 고양이가 다시 생기면 그때부터 간격을 새로 센다. 방금 일을 마친 고양이가 곧바로 돌아다니지 않는다
+      this.idleDue = null;
+    } else if (!staged.some(({ cat }) => cat.act)) {
+      if (this.idleDue === null) {
+        const [soonest, latest] = TUNING.idleGapMs;
+        this.idleDue = t + soonest + this.dice() * (latest - soonest);
+      } else if (t >= this.idleDue) {
+        const actor = resting[Math.floor(this.dice() * resting.length)];
+        const canWalk = Math.max(stridesIn(actor.left), stridesIn(actor.right)) >= TUNING.ambleStrides[0];
+        const kinds = IDLE_ACTS.filter((kind) => kind !== "amble" || canWalk);
+        let roll = this.dice() * kinds.reduce((sum, kind) => sum + TUNING.idleActWeights[kind], 0);
+        const kind = kinds.find((each) => (roll -= TUNING.idleActWeights[each]) < 0) ?? kinds[kinds.length - 1];
+        actor.cat.act = this.cast(kind, actor, t);
+        this.idleDue = null;
+      }
+    }
+  }
+
   /** 시각 t에 그릴 것. scale은 도트 하나의 캔버스 픽셀 수(정수)다. */
   frame(t: number, scale: number): Frame {
     const { atlas, frameMs } = this;
@@ -220,7 +307,8 @@ export class World {
     const sprites: Sprite[] = [];
     const rooms: RoomState[] = [];
     let next = Infinity;
-    for (const { id, cat, rect } of visible) {
+    // 먼저 모든 방의 상황을 정하고, 유휴 동작을 시킨 뒤에 그린다. 동작이 시작되는 틱에 그 첫 그림이 나온다
+    const staged = visible.map(({ id, cat, rect }) => {
       const near = visible.filter((other) => other.id !== id && touching(rect, other.rect, TUNING.neighborGapPx));
       const base = baseSituation(own.get(id)!, near.map((other) => own.get(other.id)!));
 
@@ -264,24 +352,35 @@ export class World {
       // `!`를 얹지 않는 상황으로 그려진 실패는 버린다. 그 상황이 끝난 뒤에 뜨면 무엇에 대한 `!`인지 알 수 없다
       const bang = session !== undefined && t < session.bangAt + TUNING.bangMs && MAY_BANG.includes(shown);
       if (session && !bang) session.bangAt = -Infinity;
-      next = Math.min(next, changesAt(shown, t, frameMs, stillSince), bang ? session!.bangAt + TUNING.bangMs : Infinity);
+      const left = Math.floor((homeX - rect.x) / scale);
+      const right = Math.floor((rect.x + rect.w - homeX - size) / scale);
+      return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right };
+    });
+    this.direct(staged, t);
+    if (this.idleDue !== null) next = Math.min(next, this.idleDue);
+    for (const { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right } of staged) {
+      const act = cat.act ?? undefined;
+      // 유휴 동작을 하는 동안에는 매 틱 표본을 뜬다
+      next = Math.min(next, act ? t : changesAt(shown, t, frameMs, stillSince), bang ? session!.bangAt + TUNING.bangMs : Infinity);
 
       const watched = near.find((other) => own.get(other.id) === (base === "B2" ? "A7" : "A9"));
       const parts = pose(atlas, frameMs, {
         situation: shown,
-        t: clockFor(shown, t, stillSince),
+        // 유휴 동작은 멈춘 시계가 아니라 지금 시각으로 그린다. 끝나면 멈춰 있던 프레임으로 돌아간다
+        t: act ? t : clockFor(shown, t, stillSince),
         since,
         lookLeft: watched !== undefined && watched.rect.x + watched.rect.w / 2 < rect.x + rect.w / 2,
-        left: Math.floor((homeX - rect.x) / scale),
-        right: Math.floor((rect.x + rect.w - homeX - size) / scale),
+        left,
+        right,
         top: Math.floor((homeY - rect.y) / scale),
         bang,
         drop,
+        act,
       });
       for (const part of parts) {
         sprites.push({ ...part, palette: part.kind === "cat" ? cat.palette : "", x: homeX + part.x * scale, y: homeY + part.y * scale });
       }
-      rooms.push({ runtime_id: id, situation: shown, palette: cat.palette });
+      rooms.push({ runtime_id: id, situation: shown, palette: cat.palette, ...(act && { act: act.kind }) });
     }
 
     // 방들의 아래쪽: 보이는 방들을 감싸는 사각형의 오른쪽 아래부터 왼쪽으로 한 칸씩. 칸과 품종은 stray인 동안 세션에 남는다
@@ -318,7 +417,7 @@ export class World {
       let cat = this.cats.get(view.pane.runtime_id);
       if (!cat) {
         // 엔진이 본 적 없는 방이다(웹뷰가 다시 뜬 뒤의 가려진 탭). 품종만 정해 두면 그 방이 보일 때 상자 없이 같은 품종으로 나온다
-        cat = { palette: this.pickBreed(), rect: null, at: HOME_AT, held: false, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "A1", since: t, still: fresh(t) };
+        cat = { palette: this.pickBreed(), rect: null, at: HOME_AT, held: false, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "A1", since: t, still: fresh(t), act: null };
         this.cats.set(view.pane.runtime_id, cat);
       }
       const actor = this.heads.get(tab.runtime_id) ?? { shown: "A1", since: t, still: fresh(t) };

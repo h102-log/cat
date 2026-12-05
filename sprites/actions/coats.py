@@ -32,6 +32,8 @@ LAYOUTS = {
     "push": dict(head="stand", tip=14, box=False),
     "zoom": dict(head="stand", tip=14, box=False),
     "startle": dict(head="stand", tip=7, box=False),
+    # 기지개: 엉덩이를 들어 꼬리가 머리 위 높이까지 올라간다 (gen_actions.STRETCH)
+    "bow": dict(head="stand", tip=3, box=False),
 }
 
 

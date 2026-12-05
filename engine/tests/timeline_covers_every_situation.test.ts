@@ -3,8 +3,11 @@
 //     주 세션 `Stop` 뒤 서브에이전트가 도는 구간은 Idle이 아니다
 // 스펙: specs/2026-12-05-cat-gravity.md
 // A7 플레이그라운드 타임라인에 쥠(D3)·낙하(D4)·착지(D5)가 나온다
+// 스펙: specs/2026-12-05-idle-acts.md
+// A9 플레이그라운드 타임라인에 여섯 동작이 한 번씩 나온다
 import { expect, it } from "vitest";
 import { TIMELINE } from "../playground/timeline";
+import { IDLE_ACTS } from "../src/situation";
 import { SHARED_FPS } from "../src/timing";
 import type { Room, RoomState } from "../src/world";
 import { world } from "./fixtures";
@@ -23,6 +26,7 @@ function replay(): { t: number; rooms: RoomState[] }[] {
       const step = TIMELINE[next];
       if (step.rooms) w.setRooms(step.rooms, t);
       if (step.msg) w.apply(step.msg);
+      if (step.act) w.ask(step.act.room, step.act.kind);
     }
     log.push({ t, rooms: w.frame(t, 1).rooms });
   }
@@ -56,6 +60,20 @@ it("D3–D5: 중력을 켠 방은 쥠 → 낙하 → 착지, 끈 방은 쥠 → 
   expect(falls.length).toBeGreaterThanOrEqual(2);
   for (const order of falls) expect(order.at(-1)).toBe(order[0]);
   expect(falls.map((order) => order.slice(1, -1).join(" ")).sort()).toEqual(["D3 D4 D5", "D3 D5"]);
+});
+
+it("유휴 동작 여섯 가지가 한 번씩 나오고, 그동안 그 방의 상황은 Idle(A2)이다", () => {
+  const acting = log.flatMap((entry) => entry.rooms.flatMap((room) => (room.act ? [{ t: entry.t, room }] : [])));
+  // 같은 방의 같은 동작이 틱마다 이어지면 한 번이다
+  const runs = acting.filter(({ t, room }, i) => {
+    const before = acting[i - 1];
+    return !before || before.room.runtime_id !== room.runtime_id || before.room.act !== room.act || t - before.t > STEP;
+  });
+  expect(runs.map(({ room }) => room.act).sort()).toEqual([...IDLE_ACTS].sort());
+  expect(new Set(acting.map(({ room }) => room.situation))).toEqual(new Set(["A2"]));
+  // 타임라인이 시킨 동작이다. 시킨 방에서 나온다
+  const asked = TIMELINE.flatMap((step) => (step.act ? [`${step.act.room} ${step.act.kind}`] : []));
+  expect(runs.map(({ room }) => `${room.runtime_id} ${room.act}`)).toEqual(asked);
 });
 
 // 스펙: specs/2026-12-04-stage1-3-leftovers.md

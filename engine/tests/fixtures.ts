@@ -43,7 +43,7 @@ export function session(
   };
 }
 
-/** 팔레트를 항상 첫 번째 것으로 배정하는 World. */
-export function world(rng: () => number = () => 0): World {
-  return new World(atlas, FRAME_MS, rng);
+/** 팔레트를 항상 첫 번째 것으로 배정하는 World. dice는 유휴 동작을 고르는 난수다 (specs/2026-12-05-idle-acts.md). */
+export function world(rng: () => number = () => 0, dice: () => number = () => 0): World {
+  return new World(atlas, FRAME_MS, rng, undefined, dice);
 }

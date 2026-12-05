@@ -113,6 +113,48 @@ export function clockFor(situation: Situation, t: number, stillSince: number): n
   return RESTS.includes(situation) ? Math.min(t, stillSince + TUNING.restPauseMs) : t;
 }
 
+// [의도] 유휴 동작은 상황이 아니다. Idle(A2)인 방 고양이 위에 얹는 연출이고, 상황과 1분 멈춤 시계는 그대로 둔다
+// [이유] 사용자가 "가끔, 유휴 CPU 1% 유지"를 골랐다(specs/2026-12-05-idle-acts.md D1). 상황으로 올리면 동작이 끝날 때마다
+//        꼬리 살랑임 1분(다시 그리기 120회)이 따라붙어 그 기준을 넘고, 세션 상태를 그리는 순서에도 끼어든다(같은 스펙 D4)
+/** 쉬는 고양이가 가끔 혼자 하는 동작: 어슬렁, 그루밍, 기지개, 깜빡임, 눈길, 두리번. */
+export type IdleAct = "amble" | "groom" | "stretch" | "blink" | "gaze" | "look";
+export const IDLE_ACTS: IdleAct[] = ["amble", "groom", "stretch", "blink", "gaze", "look"];
+
+/** 고양이 한 마리가 지금 하는 유휴 동작. */
+export interface Act {
+  kind: IdleAct;
+  /** 시작한 시각(ms) */
+  since: number;
+  /** 어슬렁이 먼저 가는 쪽이고 기지개가 보는 쪽이다. -1이 왼쪽이다 */
+  dir: -1 | 1;
+  /** 어슬렁이 한쪽으로 걷는 걸음 수 */
+  strides: number;
+}
+
+// 유휴 동작은 길이가 같은 단계 여럿이고 그림은 단계가 넘어갈 때만 바뀐다. 다시 그리는 횟수가 단계 수를 넘지 않는다
+function actStepMs(kind: IdleAct, frameMs: Record<string, number>): number {
+  if (kind === "amble") return frameMs.walk_amble;
+  if (kind === "groom") return frameMs.groom_paw;
+  if (kind === "stretch") return frameMs.stretch_bow;
+  if (kind === "blink") return frameMs.loaf_blink;
+  return kind === "gaze" ? TUNING.gazeHoldMs : TUNING.lookStepMs;
+}
+
+function actSteps(act: Act): number {
+  // 어슬렁: 떠나기 전 한 단계, 갈 때 걸음마다, 돌아선 한 단계, 올 때 걸음마다
+  if (act.kind === "amble") return 2 * act.strides + 2;
+  if (act.kind === "groom") return 2 * TUNING.groomLicks;
+  if (act.kind === "stretch") return TUNING.stretchFrames.length;
+  if (act.kind === "blink") return TUNING.blinkFrames.length;
+  // 눈길: 왼쪽, 오른쪽. 두리번: 오른쪽 → 정면 → 왼쪽 → 정면
+  return act.kind === "gaze" ? 2 : 4;
+}
+
+/** 유휴 동작의 길이(ms). */
+export function actMs(act: Act, frameMs: Record<string, number>): number {
+  return actSteps(act) * actStepMs(act.kind, frameMs);
+}
+
 /** 그릴 것 하나. 자리는 제자리에 놓인 고양이 칸의 왼쪽 위에서 잰 도트 수다. */
 export interface Part {
   kind: "cat" | "prop";
@@ -140,6 +182,8 @@ export interface PoseInput {
   bang?: boolean;
   /** 낙하(D4)가 시작된 높이. 제자리에서 위로 잰 도트 수다 */
   drop?: number;
+  /** Idle(A2) 위에 얹는 유휴 동작. 있으면 t는 멈춘 시계가 아니라 지금 시각이어야 한다 */
+  act?: Act;
 }
 
 /** 고양이 옆에 놓는 소품. 자리는 그 동작·프레임의 `atlas.anchors` 값이고, x·y는 고양이 칸이 제자리에서 옮겨진 도트 수다. */
@@ -170,8 +214,27 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
   switch (situation) {
     case "A1":
       return [cat("sleep_curl", loop("sleep_curl"))];
-    case "A2":
-      return [cat("idle_loaf", loop("idle_loaf"))];
+    case "A2": {
+      const { act } = input;
+      if (!act) return [cat("idle_loaf", loop("idle_loaf"))];
+      const step = Math.min(Math.max(0, Math.floor((t - act.since) / actStepMs(act.kind, frameMs))), actSteps(act) - 1);
+      if (act.kind === "amble") {
+        // 갈 때 strides걸음, 돌아서서 strides걸음. walk_amble은 머리가 왼쪽이라 오른쪽으로 걸을 때 뒤집는다
+        const back = step > act.strides;
+        const away = back ? 2 * act.strides + 1 - step : step;
+        const room = Math.max(0, act.dir < 0 ? input.left : input.right);
+        const frame = (back ? step - act.strides - 1 : step) % atlas.actions.walk_amble.frames;
+        return [cat("walk_amble", frame, act.dir * Math.min(away * TUNING.ambleStepDots, room), 0, (back ? -act.dir : act.dir) > 0)];
+      }
+      if (act.kind === "groom") return [cat("groom_paw", step % atlas.actions.groom_paw.frames)];
+      // stretch_bow도 머리가 왼쪽이다
+      if (act.kind === "stretch") return [cat("stretch_bow", TUNING.stretchFrames[step], 0, 0, act.dir > 0)];
+      if (act.kind === "blink") return [cat("loaf_blink", TUNING.blinkFrames[step])];
+      // loaf_gaze는 0번이 왼쪽, 1번이 오른쪽을 본다
+      if (act.kind === "gaze") return [cat("loaf_gaze", step)];
+      // 두리번: C2와 같은 순서(오른쪽 → 정면 → 왼쪽 → 정면)이고 말풍선은 없다
+      return [cat("sit_look", step % 2 === 0 ? 1 : 0, 0, 0, step === 2)];
+    }
     case "A3":
       return withProp("chatter_alert", "bubble_dots");
     case "A4":
