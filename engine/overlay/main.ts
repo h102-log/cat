@@ -45,6 +45,7 @@ const STEP = 1000 / SHARED_FPS;
 const origin = performance.now();
 let due = Infinity;
 let timer: ReturnType<typeof setTimeout> | undefined;
+let painting = 0; // 낙하·착지 동안 걸어 둔 화면 갱신 요청
 
 /** at 이후의 첫 틱에 깨어난다. 이미 더 이른 틱에 깨어나기로 했으면 그대로 둔다. */
 function wake(at: number): void {
@@ -56,6 +57,9 @@ function wake(at: number): void {
 }
 
 function sample(): void {
+  // 격자 틱, 화면 갱신, 끄는 동안의 방 목록 가운데 먼저 온 것이 표본을 뜨고 나머지 예약은 지운다
+  clearTimeout(timer);
+  cancelAnimationFrame(painting);
   due = Infinity;
   const now = performance.now();
   const scale = scaleFor(devicePixelRatio);
@@ -66,6 +70,10 @@ function sample(): void {
   }
   // 매 틱 바뀔 수 있으면(next가 지금 이하) 다음 틱에, 아니면 그림이 처음 바뀔 수 있는 틱에 깨어난다
   if (frame.next !== Infinity) wake(Math.max(frame.next, now + 1));
+  // [의도] 낙하·착지 동안에는 화면이 갱신될 때마다 표본을 뜬다. 위에서 건 격자 틱은 예비로 남는다
+  // [이유] 8fps 격자에서는 떨어지는 고양이가 뚝뚝 끊겨 보였다(specs/2026-12-05-smooth-fall.md D1). 화면 갱신 알림은
+  //        창이 가려지면 오지 않을 수 있어, 그때는 전처럼 격자에서 그린다(같은 스펙 D3)
+  if (frame.smooth) painting = requestAnimationFrame(sample);
 }
 
 const atOnce = holdWatcher(wtWindow);
@@ -77,7 +85,6 @@ function connect(): void {
     route(world, msg, wtWindow, performance.now());
     if (atOnce(msg)) {
       // 고양이를 끄는 동안과 놓는 순간에는 격자를 기다리지 않는다 (specs/2026-12-05-cat-drag.md D6)
-      clearTimeout(timer);
       sample();
     } else {
       wake(performance.now());
