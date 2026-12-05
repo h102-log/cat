@@ -18,4 +18,4 @@
 ## 남은 것
 - [ ] R1 (미검증) 화면에 합성된 모습은 보지 않았다 — engine/overlay/route.ts:57 `PrintWindow`로 오버레이 창만 1회 찍었다(150% 화면의 배율 3, Thinking에서 Idle로 넘어가는 한 턴). `!`가 읽히는 크기인지는 사용자가 확인 세션 V2(05의 6장)에서 화면으로 본다
 
-닿는 곳: specs/2026-12-04-stage1-3-leftovers.md, engine/README.md, docs/05-nyang-terminal-work-plan.md
+닿는 곳: specs/2026-12-04-stage1-3-leftovers.md

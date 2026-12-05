@@ -20,4 +20,4 @@
 - [ ] R1 (미검증) 사용자가 새 배율의 실제 화면을 보지 않았다 — overlay/README.md:68 A2의 픽셀 확인은 2026-12-04에 포터블 WT 테스트 창에서 했다. 크기가 적당한지와 말풍선·소품이 읽히는지는 사용자가 본다(05의 V2). `overlay/target/release/nyang-overlay.exe`를 실행해 보고, `taskkill /IM nyang-overlay.exe /T /F`로 끝낸다
 - [ ] R2 (미결) 고양이 자리(방 아랫변 가운데)는 시작값이다 — engine/src/world.ts:167 잇는 스펙 R2에서 배율을 뺀 나머지다. 배율 2에서도 칸(96px)이 Claude Code 입력줄 자리와 겹친다. 사용자가 정한다
 
-닿는 곳: engine/overlay/route.ts, engine/tests/overlay_scale_follows_device_pixel_ratio.test.ts, engine/tests/overlay_host_routes_rooms_and_redraws.test.ts, engine/README.md, overlay/README.md, specs/2026-12-04-wt-overlay-skeleton.md, docs/05-nyang-terminal-work-plan.md, docs/06-nyang-terminal-decision-ledger.md
+닿는 곳: engine/overlay/route.ts, engine/tests/overlay_scale_follows_device_pixel_ratio.test.ts, engine/tests/overlay_host_routes_rooms_and_redraws.test.ts, specs/2026-12-04-wt-overlay-skeleton.md
