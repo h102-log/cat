@@ -122,6 +122,7 @@ paths:
   - 'experiments/06-cost/results-overlay-d2-final.json'
   - 'experiments/06-cost/results-overlay-d2-main.json'
   - 'experiments/06-cost/results-overlay-diagnostics.json'
+  - 'experiments/06-cost/results-overlay-near-idle-30.json'
   - 'experiments/07-hook-latency/README.md'
   - 'experiments/07-hook-latency/deny-while-subagent-waits.hooks.jsonl'
   - 'experiments/09-tab-heads/README.md'
