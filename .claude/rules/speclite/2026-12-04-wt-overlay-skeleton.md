@@ -15,7 +15,6 @@ paths:
   - 'engine/tests/overlay_host_routes_rooms_and_redraws.test.ts'
   - 'engine/tsconfig.json'
   - 'engine/vite.config.ts'
-  - 'experiments/01-uia-tree-dump/README.md'
   - 'experiments/04-handshake/README.md'
   - 'experiments/07-hook-latency/README.md'
   - 'overlay/.gitignore'
@@ -57,6 +56,5 @@ paths:
 - R9 (미검증) 사용자가 실제 화면을 보지 않았다 — overlay/README.md:11
 - R10 (미검증) MSVC 툴체인으로는 빌드해 보지 않았다 — overlay/Cargo.toml:1
 - R11 (수용) hook을 겸하는 실행 파일(24MB)의 hook 시간은 수정 전 58–65ms로 `cat-broker.exe`(41–77ms, 실험 항목 7)와 같은 범위였다 — overlay/src/main.rs:12
-- R12 (보류) `experiments/01-uia-tree-dump/README.md`의 2×2 재현 명령이 2회 중 2회 왼쪽 3개·오른쪽 1개 배치를 만들었다 — experiments/01-uia-tree-dump/README.md:29
 
 위는 결론만이다. 뒤집거나 걸리면 고치기 전에 출처에서 근거를 읽고 사용자에게 묻는다. 무관하면 언급하지 않는다.

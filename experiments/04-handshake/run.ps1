@@ -1,6 +1,8 @@
 ﻿# 1단계 실험 항목 4: SessionStart hook의 terminalSequence(OSC 2)로 쓴 세션 표식이 UIA HelpText에 나타나는지, 언제·얼마나 오래 보이는지 잰다.
-# 사용: powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 [-Runs 20] [-Window nyang-exp1] [-Dir <claude 작업 폴더>] [-Settings <hook 설정 파일>]
+# 사용: powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 [-Runs 20] [-Window nyang-exp1] [-Dir <claude 작업 폴더>] [-Settings <hook 설정 파일>] [-Wt <wt.exe>]
 # 회차마다 테스트 창에 분할 창을 열어 claude --settings <hook 설정>을 띄우고, 새 분할 창의 HelpText를 50ms마다 읽은 뒤 그 claude만 종료한다.
+# -Wt에 포터블 WT의 wt.exe를 주면 그 WT로 분할 창을 열고, 그 폴더에서 뜬 WT 프로세스의 창만 읽는다(WT 회귀 검사, docs/05의 5.5.1).
+# 주지 않으면 PATH의 wt를 부르고 모든 WT 창을 읽는다(처음 실험과 같음).
 param(
     [int]$Runs = 20,
     [string]$Window = 'nyang-exp1',
@@ -8,7 +10,8 @@ param(
     [string]$Settings,
     [int]$TimeoutSec = 15,
     [int]$HoldSec = 3,
-    [string]$Json
+    [string]$Json,
+    [string]$Wt
 )
 
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
@@ -16,8 +19,18 @@ Add-Type -AssemblyName UIAutomationClient, UIAutomationTypes
 $AE = [System.Windows.Automation.AutomationElement]
 $Scope = [System.Windows.Automation.TreeScope]
 function New-ClassCondition($cls) { New-Object System.Windows.Automation.PropertyCondition($AE::ClassNameProperty, $cls) }
+$wtExe = 'wt'
+$wtDir = $null
+if ($Wt) { $wtExe = (Resolve-Path $Wt).Path; $wtDir = Split-Path -Parent $wtExe }
+# [이유] -Wt를 주면 사용자가 쓰는 WT의 창은 읽지 않는다. 매번 FindAll로 분할 창을 찾으면 그 WT의 메모리가 늘기 때문이다(CLAUDE.md "실험으로 확인된 구현 제약").
+function Test-TestWindow($w) {
+    if (-not $wtDir) { return $true }
+    $p = Get-Process -Id $w.Current.ProcessId -ErrorAction SilentlyContinue
+    return [bool]($p -and $p.Path -and $p.Path.StartsWith($wtDir))
+}
 function Get-TermControls {
     foreach ($w in $AE::RootElement.FindAll($Scope::Children, (New-ClassCondition 'CASCADIA_HOSTING_WINDOW_CLASS'))) {
+        if (-not (Test-TestWindow $w)) { continue }
         foreach ($p in $w.FindAll($Scope::Descendants, (New-ClassCondition 'TermControl'))) {
             [pscustomobject]@{ Rid = $p.GetRuntimeId() -join '.'; El = $p }
         }
@@ -47,7 +60,7 @@ for ($i = 1; $i -le $Runs; $i++) {
     $beforeClaude = Get-ClaudePids
 
     $launch = Get-Now
-    & wt -w $Window sp -d $Dir --title "exp4-t$i" powershell -NoProfile -EncodedCommand $enc
+    & $wtExe -w $Window sp -d $Dir --title "exp4-t$i" powershell -NoProfile -EncodedCommand $enc
 
     $new = $null
     while (-not $new -and (Get-Now) - $launch -lt $TimeoutSec * 1000) {

@@ -1287,6 +1287,7 @@ Cat-Broker에 보정 루프를 새 기능으로 넣고, 세 가지 검사를 둡
 
 - [x] 1. UIA 트리 덤프: 2×2 분할을 Accessibility Insights로 저장. 합격: `TermControl` 4개, 사각형 오차 ±2px, 포커스 창 정확히 출력
   - **결과 (2026-12-02): 합격.** `TermControl` 4개, 오차는 100% 배율 0px·150% 배율 최대 1px, 포커스 창 일치. Accessibility Insights 대신 PowerShell 스크립트로 읽었습니다. [실험 기록](../experiments/01-uia-tree-dump/README.md)
+  - **회귀 (2026-12-06, WT 미리보기판 1.26.3133.0): 합격.** 9.1의 회귀 검사입니다. `TermControl` 4개, 100%·150% 모두 오차 0px, 포커스 창 일치, `Name`·`HelpText`·`RuntimeId`도 처음과 같았습니다. 안정판의 최신이 처음 실험과 같은 1.25.3131.0이라 미리보기판으로 봤습니다. [기록](../experiments/01-uia-tree-dump/README.md#회귀-검사-2026-12-06-wt-미리보기판-12631330)
 - [x] 2. DPI: 100%↔150% 모니터 이동. 합격: 오버레이 사각형 오차 ±2px
   - **결과 (2026-12-02): 합격.** 6번 대조에서 최대 오차 1px. 오버레이가 아직 없어 UIA 사각형을 WT가 그린 픽셀과 대조했고, 창은 `SetWindowPos`로 옮겼습니다(끌기 중간 상태는 미시험). [실험 기록](../experiments/02-dpi/README.md)
 - [x] 3. `Name` 고정: `wt -w 0 sp --title "nyang:t1" claude`로 실행. 합격: Claude Code가 제목을 바꾼 뒤에도 `Name` 유지(10회 중 10회)
@@ -1294,6 +1295,7 @@ Cat-Broker에 보정 루프를 새 기능으로 넣고, 세 가지 검사를 둡
 - [x] 4. `terminalSequence` handshake: OSC 2 출력, `HelpText` 250ms 폴링. 합격: 감지율 95% 이상, 지연 1초 이하. 불합격이면 실행기 방식을 기본으로
   - **결과 (2026-12-02): 합격.** 20회 중 20회 감지, 지연 p95 105ms. 시험 범위는 `SessionStart`(startup) hook과 앞 탭까지입니다. 6.1의 규칙에 따라 매핑 기본 방식은 handshake이고, 실행기 방식은 폴백으로 남깁니다. [실험 기록](../experiments/04-handshake/README.md)
   - **추가 (2026-12-04, Claude Code 2.1.336):** 시작 화면보다 먼저 끝난 hook의 표식은 제목에 나타나지 않았습니다(Rust 실행 파일 hook 4회 중 4회). 위 20회의 Node hook은 그보다 늦게 끝났습니다. hook이 Claude Code의 시작 제목을 기다리게 한 뒤에는 5회 중 5회 짝지어졌습니다(`SessionStart` 수신부터 343–495ms). [기록](../overlay/README.md#handshake-표식과-hook이-끝나는-시점)
+  - **회귀 (2026-12-06, WT 미리보기판 1.26.3133.0, Claude Code 2.1.337): 합격.** 9.1의 회귀 검사입니다. 분할 창을 지켜본 19회 중 19회와 덧붙인 1회를 감지했고 지연 p95는 342ms였습니다(1회는 스크립트가 claude가 아닌 분할 창을 지켜봐 판정에서 뺌). 안정판 포터블 사본 대조는 20회 중 20회, p95 329ms라 지연이 105ms에서 늘어난 것은 Claude Code 쪽 변화로 보입니다(추론). 실제 오버레이도 미리보기판 창에서 짝짓기·탭 머리·늦은 handshake를 1회씩 확인했습니다. [기록](../experiments/04-handshake/README.md#회귀-검사-2026-12-06-wt-미리보기판-12631330)
 - [x] 5. 기하 추적: 분할선 드래그, 창 이동, 분할 생성·닫기, 탭 전환, zoom. 합격: 500ms 안에 따라잡고 비활성 탭·zoom 오판 없음
   - **결과 (2026-12-02): 부분 합격.** zoom을 뺀 조작은 24–361ms 안에 새 기하가 UIA에 반영됐고, 탭 전환 뒤 같은 `RuntimeId`로 돌아왔습니다. 분할선 이동은 이벤트가 오지 않아 폴링으로만 알 수 있습니다. **zoom은 시험하지 못했습니다**(사람이 직접 확인해야 함). [실험 기록](../experiments/05-geometry/README.md)
   - **결과 (2026-12-04, zoom): 합격.** 포터블 WT 테스트 창의 설정에만 zoom 단축키를 걸어 보냈습니다. zoom을 켜면 형제 분할 창이 비활성 탭처럼 UIA에서 사라지고 확대된 창만 같은 `RuntimeId`로 커졌으며, 끄면 넷 다 같은 `RuntimeId`로 돌아왔습니다(3회 왕복). 오버레이를 붙이자 단축키 뒤 85–267ms에 새 방 목록을 한 번 냈고(6회), 돌아온 고양이는 같은 품종에 상자가 없었습니다. [실험 기록](../experiments/05-geometry/README.md#zoom-2026-12-04)
