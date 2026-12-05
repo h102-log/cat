@@ -41,4 +41,4 @@ docs/05-nyang-terminal-work-plan.md 다음작업
 - [ ] R6 (수용) `Place::Top` 경로는 실제 창에서 닿지 않아 단위 테스트만 둔다 — overlay/src/geometry.rs:40 분할 창이 있는 WT 창 바로 위에는 항상 WT가 소유한 창(`PseudoConsoleWindow`, IME 창)이 있었다. WT가 그 창들을 두지 않게 바뀌면 실제 창에서 다시 본다
 - [x] R7 (보류) 이 조각의 측정 환경(포터블 WT 테스트 창, 분할 창 2개)에서 유휴 CPU가 잇는 스펙의 기록(실행 파일만 0.44%, 웹뷰 포함 1.00%)보다 높게 나왔다 — overlay/README.md:131 2분씩 4회에 실행 파일만 0.70–0.90%, 웹뷰 포함 1.78–2.38%(코어 1개 기준)이고 수정 전·최종 빌드의 차이는 없었다. 까닭은 보지 않았다. 05의 4.4.1(30분 측정) 때 같은 조건으로 다시 잰다 → specs/2026-12-04-stage4-verdict.md
 
-닿는 곳: overlay/src/geometry.rs, overlay/src/tracker.rs, overlay/src/win.rs, overlay/tests/overlay_uncloaks_only_while_terminal_shows.rs, overlay/README.md, docs/03-nyang-terminal-plan-v2-revisions.md, docs/05-nyang-terminal-work-plan.md, docs/06-nyang-terminal-decision-ledger.md, CLAUDE.md
+닿는 곳: overlay/src/geometry.rs, overlay/src/tracker.rs, overlay/src/win.rs, overlay/tests/overlay_uncloaks_only_while_terminal_shows.rs
