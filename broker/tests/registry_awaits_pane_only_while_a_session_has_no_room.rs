@@ -4,15 +4,15 @@
 // A2 이 조각의 release 빌드를 D2 조건에서 30분 재면 … 세션 4개가 모두 분할 창과 짝지어졌는지가 기록돼 있다
 //    (제목을 덜 읽어도 handshake는 그대로 되어야 한다)
 mod common;
-use cat_broker::state::{Core, Pane, Rect};
+use cat_broker::state::{Core, Rect, Room};
 use common::*;
 
 const A: &str = "aaaaaaaa-0000-0000-0000-000000000001";
 const B: &str = "bbbbbbbb-0000-0000-0000-000000000002";
 const WT: u64 = 7;
 
-fn room(id: &str) -> Pane {
-    Pane { runtime_id: id.into(), rect: Rect { x: 0, y: 0, w: 400, h: 240 } }
+fn room(id: &str) -> Room {
+    Room::new(id, Rect { x: 0, y: 0, w: 400, h: 240 })
 }
 
 #[test]

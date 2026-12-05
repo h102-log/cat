@@ -6,7 +6,7 @@ import type { SheetImages } from "../src/draw";
 import { paintProps, paintSheet, type Bitmap } from "../src/paint";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World } from "../src/world";
-import { gridTick, params, redraw, route, scaleFor, type HostMessage } from "./route";
+import { gridTick, holdWatcher, params, redraw, route, scaleFor, type HostMessage } from "./route";
 
 // 브로커와 끊겼을 때 다시 붙어 보는 간격. 문서에 근거가 없는 시작값이다
 const RECONNECT_MS = 1000;
@@ -68,11 +68,20 @@ function sample(): void {
   if (frame.next !== Infinity) wake(Math.max(frame.next, now + 1));
 }
 
+const atOnce = holdWatcher(wtWindow);
+
 function connect(): void {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${token}`);
   socket.onmessage = (event) => {
-    route(world, JSON.parse(event.data) as HostMessage, wtWindow, performance.now());
-    wake(performance.now());
+    const msg = JSON.parse(event.data) as HostMessage;
+    route(world, msg, wtWindow, performance.now());
+    if (atOnce(msg)) {
+      // 고양이를 끄는 동안과 놓는 순간에는 격자를 기다리지 않는다 (specs/2026-12-05-cat-drag.md D6)
+      clearTimeout(timer);
+      sample();
+    } else {
+      wake(performance.now());
+    }
   };
   // 브로커는 밀린 구독자를 끊는다. 다시 붙으면 스냅숏부터 받는다
   socket.onclose = () => setTimeout(connect, RECONNECT_MS);

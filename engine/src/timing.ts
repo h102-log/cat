@@ -17,6 +17,10 @@ export const FRAME_MS: Record<string, number> = {
   knead_sit: 125,
   sit_look: 125,
   box_peek: 125,
+  // 쥠·낙하·착지의 세 값은 시작값이고 사용자가 보고 정하지 않았다 (specs/2026-12-05-cat-gravity.md D12)
+  held_dangle: 125,
+  fall_flail: 125,
+  land_squash: 125,
 };
 
 /** 모든 고양이를 한 번에 표본하는 빈도. 03 문서 4.14의 "6–12fps 공유 타이머" 안에서 골라 사용자가 확정한 값이고, 타이머는 호스트가 돌린다. */

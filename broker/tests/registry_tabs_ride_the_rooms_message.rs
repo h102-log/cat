@@ -2,13 +2,13 @@
 // A6 브로커는 방이나 `tabs`가 바뀌면 `rooms` 메시지를 한 번 내고 스냅숏에도 싣는다. `tabs`가 비면 메시지는 지금과 같다
 // D9 `rooms`의 `tabs`는 비활성 탭의 id·사각형·방 목록이고 비면 뺀다
 use cat_broker::server::App;
-use cat_broker::state::{Pane, Rect, Tab};
+use cat_broker::state::{Rect, Room, Tab};
 use serde_json::{Value, json};
 
 const WT: u64 = 7;
 
-fn room(id: &str) -> Pane {
-    Pane { runtime_id: id.into(), rect: Rect { x: 2, y: 61, w: 1730, h: 1144 } }
+fn room(id: &str) -> Room {
+    Room::new(id, Rect { x: 2, y: 61, w: 1730, h: 1144 })
 }
 
 /// 탭 머리 하나. 사각형은 150% 모니터에서 잰 선택되지 않은 탭의 것이다 (experiments/09-tab-heads/README.md).

@@ -1,5 +1,5 @@
 // 플레이그라운드. 위쪽은 가짜 2×2 방에 가짜 이벤트 타임라인을 재생하는 무대이고,
-// 아래쪽은 동작 12종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다.
+// 아래쪽은 동작 15종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다.
 // 파일 불러오기, 타이머, DOM은 여기서 맡고 엔진(../src)은 그리기만 한다 (스펙 D4).
 import atlasJson from "../../sprites/actions/atlas.json";
 import atlasUrl from "../../sprites/actions/atlas.png";
@@ -56,6 +56,9 @@ const SITUATIONS: Record<Situation, string> = {
   B3: "옆방 Error 루프",
   C1: "새 방 입주",
   C2: "내 방이 좁아짐",
+  D3: "쥠",
+  D4: "낙하",
+  D5: "착지",
   E1: "턴 완료 순간",
 };
 
@@ -217,7 +220,7 @@ const inputs = names.map((name) => {
 });
 
 const all = document.querySelector<HTMLInputElement>("#all-ms")!;
-// 치는 동안이 아니라 입력을 마쳤을 때 한 번만 12개 값을 바꾼다
+// 치는 동안이 아니라 입력을 마쳤을 때 한 번만 15개 값을 바꾼다
 all.addEventListener("change", () => {
   if (!(all.valueAsNumber > 0)) return;
   for (const input of inputs) {

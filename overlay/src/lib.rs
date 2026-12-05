@@ -1,6 +1,10 @@
 //! 냥터미널 WT 오버레이. Cat-Broker를 같은 프로세스에 넣고, WT 창마다 투명 웹뷰 창을 하나씩 띄운다.
 //! 웹뷰 페이지는 `engine/overlay.html`(빌드하면 `engine/dist`)이고 브로커의 ws만으로 그릴 것을 받는다.
+pub mod drag;
 pub mod geometry;
+pub mod menu;
+mod mouse;
+pub mod place;
 pub mod setup;
 pub mod track;
 mod tracker;
@@ -45,7 +49,7 @@ pub fn run(mut opts: server::Options) {
 
     tauri::Builder::default()
         .setup(move |tauri_app| {
-            tracker::spawn(tauri_app.handle().clone(), app, port, token.clone());
+            tracker::spawn(tauri_app.handle().clone(), app, port, token.clone(), dir);
             setup::tray(tauri_app.handle(), port, token.clone())?;
             if asks {
                 setup::ask_first_run(port, token);

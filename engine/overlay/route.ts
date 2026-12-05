@@ -34,6 +34,29 @@ export function route(world: World, msg: HostMessage, window: number, t: number)
   }
 }
 
+/** msg가 이 창의 방 목록을 실었으면 그 가운데 사용자가 쥔 방이 있는지를, 아니면 undefined를 낸다. */
+export function heldIn(msg: HostMessage, window: number): boolean | undefined {
+  if (msg.type === "rooms") return msg.window === window ? msg.rooms.some((room) => room.held === true) : undefined;
+  if (msg.type !== "snapshot") return undefined;
+  return (msg.rooms.find((r) => r.window === window)?.rooms ?? []).some((room) => room.held === true);
+}
+
+// [의도] 고양이를 끄는 동안과 놓는 순간의 방 목록만 공유 타이머의 격자를 기다리지 않고 곧바로 그리게 한다
+// [이유] 8fps 격자대로면 끌려오는 고양이가 커서보다 최대 125ms 늦는다. 그 밖의 메시지는 격자 그대로라서
+//        쉬는 창의 비용은 그대로다 (specs/2026-12-05-cat-drag.md D6, specs/2026-12-04-overlay-idle-cpu.md D3).
+//        놓는 순간에도 곧바로 그려야 마지막 자리가 다음 틱까지 밀리지 않는다
+/** 메시지마다 불러, 그 메시지를 받은 즉시 표본을 떠야 하는지를 낸다. window는 이 오버레이 창이 덮는 WT 창이다. */
+export function holdWatcher(window: number): (msg: HostMessage) => boolean {
+  let holding = false;
+  return (msg) => {
+    const held = heldIn(msg, window);
+    if (held === undefined) return false;
+    const atOnce = held || holding;
+    holding = held;
+    return atOnce;
+  };
+}
+
 /** 캔버스를 투명으로 지우고 그린다. 아래의 터미널이 비쳐야 하므로 배경은 칠하지 않는다. */
 export function redraw(
   ctx: CanvasRenderingContext2D,

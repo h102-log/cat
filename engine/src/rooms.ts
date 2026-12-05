@@ -6,6 +6,24 @@ export interface Rect {
   h: number;
 }
 
+/** 방 안에서 고양이 칸이 놓이는 곳. 방의 여유(방 − 칸)에 대한 가로·세로 비율(0–1)이다. */
+export interface At {
+  x: number;
+  y: number;
+}
+
+/** 처음 기본 자리: 방 아랫변 가운데. */
+export const HOME_AT: At = { x: 0.5, y: 1 };
+
+// [의도] 고양이 칸의 제자리를 한 식으로 낸다. 방 안으로 가두지 않는다
+// [이유] 오버레이(`overlay/src/place.rs`)가 같은 식으로 마우스가 잡을 칸을 계산하므로 두 곳이 같은 픽셀을 내야 한다
+//        (specs/2026-12-05-cat-drag.md D4·D5, 사례 표는 tests/home-cases.json). 칸보다 좁은 방에서는 여유가 음수라
+//        칸이 방 밖으로 고르게 넘치는데, 자리를 옮길 수 있기 전의 그림과 같게 두려고 그대로 둔다
+/** 방 rect 안에서 한 변이 size px인 고양이 칸의 왼쪽 위. */
+export function homeOf(rect: Rect, at: At, size: number): { x: number; y: number } {
+  return { x: rect.x + Math.floor((rect.w - size) * at.x), y: rect.y + Math.floor((rect.h - size) * at.y) };
+}
+
 /** 두 방이 벽을 맞대고 있는지. 한 축에서는 변이 겹치고 다른 축에서는 gap 이하로 떨어져 있어야 한다. */
 export function touching(a: Rect, b: Rect, gap: number): boolean {
   // 음수면 그 축에서 겹친다

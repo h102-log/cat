@@ -9,7 +9,7 @@
 // A7 "늦은 handshake가 도는 동안 오버레이는 빠르게 읽고 그 세션은 새로 `stray`가 되지 않는다. 끝나고도 방이 없으면 `stray`가 된다.
 //     이미 `stray`인 세션은 다시 거는 동안에도 `stray`다"
 mod common;
-use cat_broker::state::{Core, Output, Pane, Rect};
+use cat_broker::state::{Core, Output, Rect, Room};
 use common::*;
 
 const A: &str = "aaaaaaaa-0000-0000-0000-000000000001";
@@ -19,8 +19,8 @@ const B: &str = "bbbbbbbb-0000-0000-0000-000000000002";
 const WT: u64 = 100;
 const OTHER: u64 = 200;
 
-fn room(id: &str, x: i32) -> Pane {
-    Pane { runtime_id: id.into(), rect: Rect { x, y: 0, w: 400, h: 240 } }
+fn room(id: &str, x: i32) -> Room {
+    Room::new(id, Rect { x, y: 0, w: 400, h: 240 })
 }
 
 /// 지금 시작할 늦은 handshake: (세션, 아는 PID).

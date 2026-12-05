@@ -25,7 +25,7 @@ export interface SessionView {
   stray?: boolean;
 }
 
-export type Situation = "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "A7" | "A9" | "B1" | "B2" | "B3" | "C1" | "C2" | "E1";
+export type Situation = "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "A7" | "A9" | "B1" | "B2" | "B3" | "C1" | "C2" | "D3" | "D4" | "D5" | "E1";
 
 // [의도] 한 세션에 여러 신호가 겹치면 아래 순서에서 앞선 것을 그린다
 // [이유] 권한 지연 > 권한 대기 > Error 루프 > 옆방 소음 짜증 > 우다다 > 옆방 구경 > Thinking > 조용한 작업 > Idle.
@@ -69,10 +69,16 @@ export function baseSituation(own: Situation, neighbors: Situation[]): Situation
 export const MAY_BANG: Situation[] = ["A2", "A3", "A4", "A5", "B2", "B3", "E1"];
 
 /** 한 번만 재생하는 연출의 길이(ms). */
-export function oneShotMs(situation: "C1" | "C2" | "E1", frameMs: Record<string, number>): number {
+export function oneShotMs(situation: "C1" | "C2" | "D5" | "E1", frameMs: Record<string, number>): number {
   if (situation === "C1") return TUNING.boxFallMs + TUNING.boxPeekLowMs + TUNING.boxPeekMs;
   if (situation === "C2") return TUNING.lookAroundCycles * 4 * frameMs.sit_look;
+  if (situation === "D5") return TUNING.landFrames.length * frameMs.land_squash;
   return TUNING.blinkFrames.length * frameMs.loaf_blink;
+}
+
+/** 제자리에서 drop 도트 위에 놓인 고양이가 바닥에 닿기까지의 시간(ms). 등가속이라 높을수록 오래 걸린다. */
+export function fallMs(drop: number): number {
+  return 1000 * Math.sqrt((2 * drop) / TUNING.fallDotsPerSec2);
 }
 
 // [의도] 입력이 없을 때 그림이 t 뒤에 처음 바뀔 수 있는 시각을 낸다. 호스트는 그때까지 공유 타이머의 틱을 건너뛴다
@@ -132,6 +138,8 @@ export interface PoseInput {
   top: number;
   /** 단발 오류(A8)의 `!`를 얹을지. MAY_BANG에 없는 상황에서는 얹지 않는다 */
   bang?: boolean;
+  /** 낙하(D4)가 시작된 높이. 제자리에서 위로 잰 도트 수다 */
+  drop?: number;
 }
 
 /** 고양이 옆에 놓는 소품. 자리는 그 동작·프레임의 `atlas.anchors` 값이고, x·y는 고양이 칸이 제자리에서 옮겨진 도트 수다. */
@@ -220,6 +228,18 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
       const step = Math.floor(elapsed / frameMs.sit_look) % 4;
       const frame = step % 2 === 0 ? 1 : 0;
       return [cat("sit_look", frame, 0, 0, step === 2), prop("bubble_question", "sit_look", frame)];
+    }
+    case "D3":
+      // 쥐인 동안. 자리는 호스트가 방 목록으로 옮긴다
+      return [cat("held_dangle", loop("held_dangle"))];
+    case "D4": {
+      // 놓인 높이에서 제자리까지 등가속으로 떨어진다. 떨어진 거리는 ½·가속도·시간²이다
+      const fallen = (TUNING.fallDotsPerSec2 / 2) * (elapsed / 1000) ** 2;
+      return [cat("fall_flail", loop("fall_flail"), 0, -Math.max(0, Math.round((input.drop ?? 0) - fallen)))];
+    }
+    case "D5": {
+      const step = Math.min(Math.floor(elapsed / frameMs.land_squash), TUNING.landFrames.length - 1);
+      return [cat("land_squash", TUNING.landFrames[step])];
     }
     case "E1": {
       const step = Math.min(Math.floor(elapsed / frameMs.loaf_blink), TUNING.blinkFrames.length - 1);

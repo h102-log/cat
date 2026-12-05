@@ -1,6 +1,8 @@
 // 스펙: specs/2026-12-03-canvas-engine-situations-rooms.md
 // A11 가짜 이벤트 타임라인을 재생하면 A1–A7·A9·B1–B3·C1–C4·E1이 모두 한 번 이상 나오고,
 //     주 세션 `Stop` 뒤 서브에이전트가 도는 구간은 Idle이 아니다
+// 스펙: specs/2026-12-05-cat-gravity.md
+// A7 플레이그라운드 타임라인에 쥠(D3)·낙하(D4)·착지(D5)가 나온다
 import { expect, it } from "vitest";
 import { TIMELINE } from "../playground/timeline";
 import { SHARED_FPS } from "../src/timing";
@@ -38,9 +40,22 @@ it("시간 순서로 적혀 있고 단계마다 설명이 있다", () => {
   });
 });
 
-it("A1–A7·A9·B1–B3·C1·C2·E1이 모두 한 번 이상 나온다", () => {
+it("A1–A7·A9·B1–B3·C1·C2·D3–D5·E1이 모두 한 번 이상 나온다", () => {
   const shown = new Set(log.flatMap((entry) => entry.rooms.map((r) => r.situation)));
-  expect([...shown].sort()).toEqual(["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A9", "B1", "B2", "B3", "C1", "C2", "E1"]);
+  expect([...shown].sort()).toEqual(["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A9", "B1", "B2", "B3", "C1", "C2", "D3", "D4", "D5", "E1"]);
+});
+
+it("D3–D5: 중력을 켠 방은 쥠 → 낙하 → 착지, 끈 방은 쥠 → 착지 순서로 나오고 하던 상황으로 돌아간다", () => {
+  const held = TIMELINE.flatMap((step) => (step.rooms ?? []).filter((room) => room.held).map((room) => room.runtime_id));
+  const after = (id: string) => {
+    const seen = log.flatMap((entry) => of(entry.rooms, id)?.situation ?? []);
+    const order = seen.filter((situation, i) => situation !== seen[i - 1]);
+    return order.slice(order.indexOf("D3") - 1);
+  };
+  const falls = [...new Set(held)].map(after);
+  expect(falls.length).toBeGreaterThanOrEqual(2);
+  for (const order of falls) expect(order.at(-1)).toBe(order[0]);
+  expect(falls.map((order) => order.slice(1, -1).join(" ")).sort()).toEqual(["D3 D4 D5", "D3 D5"]);
 });
 
 // 스펙: specs/2026-12-04-stage1-3-leftovers.md

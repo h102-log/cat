@@ -82,6 +82,57 @@ pub struct Pane {
     pub rect: Rect,
 }
 
+/// 방 안에서 고양이 칸이 놓이는 곳. 방의 여유(방 − 칸)에 대한 가로·세로 비율(0–1)이다.
+/// `engine/src/rooms.ts`의 `At`과 같다 (specs/2026-12-05-cat-drag.md D4).
+#[derive(Debug, Clone, Copy, PartialEq, Serialize, Deserialize)]
+pub struct At {
+    pub x: f64,
+    pub y: f64,
+}
+
+impl At {
+    /// 처음 기본 자리: 방 아랫변 가운데.
+    pub const HOME: At = At { x: 0.5, y: 1.0 };
+
+    fn is_home(&self) -> bool {
+        *self == At::HOME
+    }
+}
+
+impl Default for At {
+    fn default() -> At {
+        At::HOME
+    }
+}
+
+/// `rooms` 메시지의 방 하나: 분할 창과 그 방 고양이의 자리. 오버레이의 추적 스레드가 채운다.
+// [의도] 세션의 `pane`(`Pane`)과 타입을 나눠, 고양이를 끄는 동안 바뀌는 값이 세션 메시지에 섞이지 않게 한다.
+// [이유] 자리가 `pane`에 실리면 끄는 걸음마다 `session` 메시지가 다시 나가고, 엔진은 새 세션 메시지를
+//        그 세션에 무언가 일어난 것으로 본다 (specs/2026-12-05-cat-drag.md D5).
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Room {
+    pub runtime_id: String,
+    pub rect: Rect,
+    /// 처음 기본 자리면 내보내지 않는다.
+    #[serde(default, skip_serializing_if = "At::is_home")]
+    pub at: At,
+    /// 사용자가 마우스로 쥐고 끄는 중인지. 거짓이면 내보내지 않는다.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub held: bool,
+    /// 놓으면 바닥으로 떨어지는 고양이인지(우클릭 메뉴 "놓으면 떨어지기"). 거짓이면 내보내지 않는다.
+    /// 떨어질 자리는 오버레이가 정해 `at`에 싣고, 이 값은 엔진이 그 사이의 낙하를 그릴지를 정한다
+    /// (specs/2026-12-05-cat-gravity.md D9).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub gravity: bool,
+}
+
+impl Room {
+    /// 처음 기본 자리에 놓인, 쥐지 않은, 떨어지지 않는 방.
+    pub fn new(runtime_id: impl Into<String>, rect: Rect) -> Room {
+        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, gravity: false }
+    }
+}
+
 /// 가려진 탭 하나. 오버레이의 UIA 추적이 채운다. 사각형은 탭 머리의 것이고 그 WT 창 왼쪽 위 기준 물리 px다.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Tab {
@@ -141,7 +192,7 @@ pub enum Output {
     /// `tabs`는 가려진 탭 가운데 분할 창을 본 적이 있는 것이고, 비면 내보내지 않는다.
     Rooms {
         window: u64,
-        rooms: Vec<Pane>,
+        rooms: Vec<Room>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         tabs: Vec<Tab>,
     },
@@ -317,7 +368,7 @@ impl Session {
 pub struct Core {
     sessions: BTreeMap<String, Session>,
     /// WT 창(최상위 창 핸들)별로 지금 보이는 방. 방이 없는 창은 넣지 않는다.
-    rooms: BTreeMap<u64, Vec<Pane>>,
+    rooms: BTreeMap<u64, Vec<Room>>,
     /// WT 창별로 가려진 탭. 없는 창은 넣지 않는다.
     tabs: BTreeMap<u64, Vec<Tab>>,
 }
@@ -570,14 +621,14 @@ impl Core {
     }
 
     /// WT 창 하나에서 지금 보이는 방 전체를 알린다. 가려진 탭은 그대로 둔다.
-    pub fn set_rooms(&mut self, now: Ms, window: u64, rooms: Vec<Pane>) -> Vec<Output> {
+    pub fn set_rooms(&mut self, now: Ms, window: u64, rooms: Vec<Room>) -> Vec<Output> {
         let tabs = self.tabs.get(&window).cloned().unwrap_or_default();
         self.set_window(now, window, rooms, tabs)
     }
 
     /// WT 창 하나에서 지금 보이는 방 전체와 가려진 탭을 알린다. 어느 쪽이든 바뀌었을 때만 한 번 내보내고,
     /// 그 방들에 짝지어진 세션의 사각형과 이웃을 다시 맞춘다.
-    pub fn set_window(&mut self, now: Ms, window: u64, rooms: Vec<Pane>, tabs: Vec<Tab>) -> Vec<Output> {
+    pub fn set_window(&mut self, now: Ms, window: u64, rooms: Vec<Room>, tabs: Vec<Tab>) -> Vec<Output> {
         let mut out = Vec::new();
         if self.rooms.get(&window).map_or(&[][..], Vec::as_slice) == rooms && self.tabs.get(&window).map_or(&[][..], Vec::as_slice) == tabs {
             return out;
@@ -602,7 +653,11 @@ impl Core {
     pub fn bind_tag(&mut self, now: Ms, tag_text: &str, runtime_id: &str) -> Vec<Output> {
         let mut out = Vec::new();
         let Some(id) = self.session_by_tag(tag_text).map(str::to_string) else { return out };
-        let found = self.rooms.iter().find_map(|(window, rooms)| rooms.iter().find(|r| r.runtime_id == runtime_id).map(|r| (*window, r.clone())));
+        // 세션에는 방의 id와 사각형만 넣는다. 고양이 자리(`at`·`held`)는 방의 것이다(`Room`의 주석).
+        let found = self
+            .rooms
+            .iter()
+            .find_map(|(window, rooms)| rooms.iter().find(|r| r.runtime_id == runtime_id).map(|r| (*window, Pane { runtime_id: r.runtime_id.clone(), rect: r.rect })));
         let Some((window, pane)) = found else { return out };
         // 방 하나에는 세션 하나다. 같은 방에 있던 다른 세션은 방을 잃는다.
         for (other, s) in self.sessions.iter_mut() {

@@ -5,15 +5,15 @@
 //     다른 세션이 방을 빼앗아 다시 짝을 잃으면 그때부터 2초 동안 다시 붙잡는다
 // 오버레이는 `Core::awaits_handshake`로 주기를 정하고, `Core::awaits_pane`으로 제목을 읽을지 정한다
 mod common;
-use cat_broker::state::{Core, Pane, Rect};
+use cat_broker::state::{Core, Rect, Room};
 use common::*;
 
 const A: &str = "aaaaaaaa-0000-0000-0000-000000000001";
 const B: &str = "bbbbbbbb-0000-0000-0000-000000000002";
 const WT: u64 = 7;
 
-fn room(id: &str) -> Pane {
-    Pane { runtime_id: id.into(), rect: Rect { x: 0, y: 0, w: 400, h: 240 } }
+fn room(id: &str) -> Room {
+    Room::new(id, Rect { x: 0, y: 0, w: 400, h: 240 })
 }
 
 #[test]

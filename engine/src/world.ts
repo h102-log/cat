@@ -1,13 +1,19 @@
 // 방 목록과 브로커 메시지를 받아, 어느 순간에 무엇을 어디에 그릴지 낸다. 타이머와 캔버스는 호스트가 맡는다.
 import type { SceneAtlas } from "./atlas";
-import { touching, type Rect } from "./rooms";
-import { baseSituation, changesAt, clockFor, MAY_BANG, mostUrgent, oneShotMs, ownSituation, pose, type SessionView, type Situation } from "./situation";
+import { HOME_AT, homeOf, touching, type At, type Rect } from "./rooms";
+import { baseSituation, changesAt, clockFor, fallMs, MAY_BANG, mostUrgent, oneShotMs, ownSituation, pose, type SessionView, type Situation } from "./situation";
 import { TUNING } from "./tuning";
 
 /** 분할 창 하나. 4단계에서는 오버레이의 UIA 추적이 넘긴다. */
 export interface Room {
   runtime_id: string;
   rect: Rect;
+  /** 방 안의 고양이 자리. 처음 기본 자리(HOME_AT)면 브로커가 보내지 않는다 */
+  at?: At;
+  /** 사용자가 고양이를 마우스로 쥐고 끄는 중인지. 거짓이면 브로커가 보내지 않는다 */
+  held?: boolean;
+  /** 놓으면 바닥으로 떨어지는 고양이인지("놓으면 떨어지기"). 거짓이면 브로커가 보내지 않는다 */
+  gravity?: boolean;
 }
 
 /** 가려진 탭 하나. rect는 탭 머리의 사각형이고 panes는 그 탭에서 본 분할 창들이다 (`broker/README.md`). */
@@ -67,13 +73,20 @@ interface Cat {
   palette: string;
   /** 지금 보이는 방의 사각형. 방이 사라진 동안은 null이다 */
   rect: Rect | null;
+  /** 방 안의 자리와, 사용자가 쥐고 있는지. 마지막으로 받은 방 목록의 값이다 */
+  at: At;
+  held: boolean;
+  /** 쥐였다 놓였거나, 중력이 켜진 채 자리가 옮겨진 시각. 없으면 -Infinity다 */
+  droppedAt: number;
+  /** 그때 떨어지기 시작한 자리. 떨어지지 않고 놓인 자리에 내려앉으면 null이다 */
+  fallFrom: At | null;
   /** 한 번만 재생하는 연출이 시작된 시각. 없으면 -Infinity다 */
   bornAt: number;
   shrunkAt: number;
   blinkAt: number;
   shown: Situation;
   since: number;
-  /** 쉬는 고양이가 멈추기까지를 세기 시작한 시각과, 그때의 상황·방 사각형·세션 메시지(`clockFor`) */
+  /** 쉬는 고양이가 멈추기까지를 세기 시작한 시각과, 그때의 상황·방 사각형·자리·세션 메시지(`clockFor`) */
   still: Still;
 }
 
@@ -86,7 +99,8 @@ interface Standing {
 
 // [의도] 상황·방 사각형·그 세션의 메시지 가운데 하나라도 바뀌면 쉬던 고양이가 다시 움직인다
 // [이유] 사용자가 고른 규칙이다(specs/2026-12-04-overlay-idle-cpu.md D5). 브로커는 상태가 바뀔 때만 세션 메시지를 보내므로
-//        새 메시지 객체는 그 세션에 무언가 일어났다는 뜻이다
+//        새 메시지 객체는 그 세션에 무언가 일어났다는 뜻이다. 방 고양이는 사용자가 쥐거나 끌어 자리가 바뀌어도
+//        다시 움직인다 (specs/2026-12-05-cat-drag.md D7)
 interface Still {
   since: number;
   key: string;
@@ -151,15 +165,25 @@ export class World {
     for (const [id, cat] of this.cats) {
       if (!seen.has(id)) cat.rect = null;
     }
-    for (const { runtime_id, rect } of rooms) {
+    for (const { runtime_id, rect, at = HOME_AT, held = false, gravity = false } of rooms) {
       const cat = this.cats.get(runtime_id);
       if (!cat) {
-        this.cats.set(runtime_id, { palette: this.pickBreed(), rect, bornAt: t, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "C1", since: t, still: fresh(t) });
+        this.cats.set(runtime_id, { palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: t, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "C1", since: t, still: fresh(t) });
         continue;
       }
       // 새 방이 생기면서 좁아졌으면 분할된 것이다. 분할선만 옮긴 것은 치지 않는다
       if (hasNew && cat.rect && (rect.w < cat.rect.w || rect.h < cat.rect.h)) cat.shrunkAt = t;
+      // [의도] 쥐였다 놓인 고양이는 착지하고, 중력이 켜진 고양이는 그 전에 앞 자리에서 새 자리까지 떨어진다.
+      //        쥐지 않았어도 중력이 켜진 채 자리가 옮겨지면(공중에 있던 고양이의 중력을 메뉴로 켬) 똑같이 떨어진다
+      // [이유] 떨어질 자리는 오버레이의 추적 스레드가 정해 `at`으로 보내고 그 사이만 엔진이 그린다
+      //        (specs/2026-12-05-cat-gravity.md D8·D9). 사라졌다 돌아온 방은 그동안의 일을 본 적이 없으므로 치지 않는다
+      if (cat.rect && !held && (cat.held || (gravity && (at.x !== cat.at.x || at.y !== cat.at.y)))) {
+        cat.droppedAt = t;
+        cat.fallFrom = gravity ? cat.at : null;
+      }
       cat.rect = rect;
+      cat.at = at;
+      cat.held = held;
     }
   }
 
@@ -201,8 +225,22 @@ export class World {
       const base = baseSituation(own.get(id)!, near.map((other) => own.get(other.id)!));
 
       const session = inRoom.get(id);
+      // 제자리: 처음에는 칸 아랫변을 방 아랫변에 맞추고 가로 가운데에 둔다. 사용자가 끌어 옮기면 그 자리다
+      const { x: homeX, y: homeY } = homeOf(rect, cat.at, size);
+      // 떨어지기 시작한 자리에서 제자리까지의 높이(도트)와 바닥에 닿는 시각
+      const drop = cat.fallFrom ? Math.max(0, (homeY - homeOf(rect, cat.fallFrom, size).y) / scale) : 0;
+      const landedAt = cat.droppedAt + fallMs(drop);
       let shown = base;
-      if (t < cat.bornAt + oneShotMs("C1", frameMs)) {
+      // [의도] 쥠·낙하·착지는 그 고양이의 다른 연출(입주 상자, 권한 대기·지연 포함)을 모두 덮는다
+      // [이유] 사용자가 손으로 옮기는 1초 남짓이고 끝나면 하던 상황으로 돌아간다. 상황 사이의 순서(ownSituation)는
+      //        그대로다 (specs/2026-12-05-cat-gravity.md D11)
+      if (cat.held) {
+        shown = "D3";
+      } else if (t < landedAt) {
+        shown = "D4";
+      } else if (t < landedAt + oneShotMs("D5", frameMs)) {
+        shown = "D5";
+      } else if (t < cat.bornAt + oneShotMs("C1", frameMs)) {
         shown = "C1";
       } else if (t < cat.shrunkAt + oneShotMs("C2", frameMs) && MAY_LOOK_AROUND.includes(base)) {
         shown = "C2";
@@ -220,16 +258,14 @@ export class World {
         cat.shown = shown;
         cat.since = t;
       }
-      const since = shown === "C1" ? cat.bornAt : shown === "C2" ? cat.shrunkAt : shown === "E1" ? cat.blinkAt : cat.since;
-      const stillSince = restSince(cat.still, `${shown} ${rect.x} ${rect.y} ${rect.w} ${rect.h}`, session?.view, t);
+      const starts: Partial<Record<Situation, number>> = { C1: cat.bornAt, C2: cat.shrunkAt, D4: cat.droppedAt, D5: landedAt, E1: cat.blinkAt };
+      const since = starts[shown] ?? cat.since;
+      const stillSince = restSince(cat.still, `${shown} ${rect.x} ${rect.y} ${rect.w} ${rect.h} ${cat.at.x} ${cat.at.y} ${cat.held}`, session?.view, t);
       // `!`를 얹지 않는 상황으로 그려진 실패는 버린다. 그 상황이 끝난 뒤에 뜨면 무엇에 대한 `!`인지 알 수 없다
       const bang = session !== undefined && t < session.bangAt + TUNING.bangMs && MAY_BANG.includes(shown);
       if (session && !bang) session.bangAt = -Infinity;
       next = Math.min(next, changesAt(shown, t, frameMs, stillSince), bang ? session!.bangAt + TUNING.bangMs : Infinity);
 
-      // 제자리: 칸 아랫변을 방 아랫변에 맞추고 가로 가운데에 둔다
-      const homeX = rect.x + Math.floor((rect.w - size) / 2);
-      const homeY = rect.y + rect.h - size;
       const watched = near.find((other) => own.get(other.id) === (base === "B2" ? "A7" : "A9"));
       const parts = pose(atlas, frameMs, {
         situation: shown,
@@ -240,6 +276,7 @@ export class World {
         right: Math.floor((rect.x + rect.w - homeX - size) / scale),
         top: Math.floor((homeY - rect.y) / scale),
         bang,
+        drop,
       });
       for (const part of parts) {
         sprites.push({ ...part, palette: part.kind === "cat" ? cat.palette : "", x: homeX + part.x * scale, y: homeY + part.y * scale });
@@ -281,7 +318,7 @@ export class World {
       let cat = this.cats.get(view.pane.runtime_id);
       if (!cat) {
         // 엔진이 본 적 없는 방이다(웹뷰가 다시 뜬 뒤의 가려진 탭). 품종만 정해 두면 그 방이 보일 때 상자 없이 같은 품종으로 나온다
-        cat = { palette: this.pickBreed(), rect: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "A1", since: t, still: fresh(t) };
+        cat = { palette: this.pickBreed(), rect: null, at: HOME_AT, held: false, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "A1", since: t, still: fresh(t) };
         this.cats.set(view.pane.runtime_id, cat);
       }
       const actor = this.heads.get(tab.runtime_id) ?? { shown: "A1", since: t, still: fresh(t) };

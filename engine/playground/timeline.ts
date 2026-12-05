@@ -1,5 +1,5 @@
 // 가짜 방과 가짜 브로커 메시지를 시간 순서로 적은 타임라인. 화면(main.ts)과 테스트가 같은 순서를 재생한다.
-// 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·E1이 한 번씩 나온다.
+// 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·D3–D5·E1이 한 번씩 나온다.
 import type { Rect } from "../src/rooms";
 import type { Phase } from "../src/situation";
 import type { BrokerMessage, Room, SessionMessage } from "../src/world";
@@ -34,6 +34,16 @@ const RECT: Record<string, Rect> = {
 
 const FOUR: Room[] = ["r1", "r2", "r3", "r4"].map((id) => ({ runtime_id: id, rect: RECT[id] }));
 const FIVE: Room[] = [...FOUR.slice(0, 3), { runtime_id: "r4", rect: RECT.r4_half }, { runtime_id: "r5", rect: RECT.r5 }];
+
+/** 방 네 개 가운데 적어 준 방의 자리·쥠·중력만 바꾼 방 목록. 사용자가 고양이를 끌 때 오버레이가 보내는 방 목록을 흉내 낸다. */
+function four(changes: Record<string, Partial<Room>>): Room[] {
+  return FOUR.map((room) => ({ ...room, ...changes[room.runtime_id] }));
+}
+
+// r1은 "놓으면 떨어지기"를 켠 고양이다. 위에서 놓으면 오버레이가 같은 가로 자리의 바닥을 자리로 보낸다
+const R1_LANDED: Partial<Room> = { at: { x: 0.25, y: 1 }, gravity: true };
+// r3은 떨어지기를 끈 고양이다. 놓은 자리에 그대로 있다
+const R3_PLACED: Partial<Room> = { at: { x: 0.7, y: 0.3 } };
 
 /** 브로커의 `session` 메시지 모양으로 만든 가짜 세션 모습. 엔진은 방의 사각형을 방 목록에서 읽으므로 `pane.rect`는 뺐다. */
 function session(id: string, room: string, phase: Phase, flags: Partial<SessionMessage> = {}): SessionMessage {
@@ -84,4 +94,14 @@ export const TIMELINE: Step[] = [
   { at: 71000, label: "탭 복귀 — 같은 고양이가 상자 없이 돌아옴(C4)", rooms: FIVE },
   { at: 74000, label: "r5 닫기 — 연출 없이 사라짐(C3)", rooms: FOUR },
   { at: 77000, label: "r1 세션 종료 — 다시 잠(A1)", msg: { type: "removed", session_id: "s1" } },
+  { at: 80000, label: "r1 고양이를 마우스로 쥠 — 당황해 버둥거림(D3)", rooms: four({ r1: { held: true, gravity: true } }) },
+  ...[
+    { x: 0.45, y: 0.75 },
+    { x: 0.4, y: 0.5 },
+    { x: 0.3, y: 0.25 },
+    { x: 0.25, y: 0.05 },
+  ].map((at, i) => ({ at: 80500 + i * 250, label: "r1 쥔 채 위로 끌어 올림(D3)", rooms: four({ r1: { at, held: true, gravity: true } }) })),
+  { at: 82500, label: "r1 \"놓으면 떨어지기\"를 켠 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 다시 잠(A1)", rooms: four({ r1: R1_LANDED }) },
+  { at: 85000, label: "r3 고양이를 쥐고 위로 옮김(D3)", rooms: four({ r1: R1_LANDED, r3: { ...R3_PLACED, held: true } }) },
+  { at: 87000, label: "r3 떨어지기를 끈 고양이를 놓음 — 놓은 자리에 착지(D5) 뒤 Idle(A2)", rooms: four({ r1: R1_LANDED, r3: R3_PLACED }) },
 ];
