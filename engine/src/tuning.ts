@@ -22,4 +22,9 @@ export const TUNING = {
   blinkFrames: [0, 1, 1, 0],
   /** 단발 오류(A8)의 `!`를 띄워 두는 시간(ms). sprites/actions/README.md 3장 A8의 "약 1초"다 */
   bangMs: 1000,
+  /**
+   * 대기·수면이 그대로 이어지면 멈추기까지의 시간(ms). 유휴 CPU를 1% 아래로 줄이려고 사용자가 제안값을 그대로 받았다
+   * (specs/2026-12-04-overlay-idle-cpu.md D5)
+   */
+  restPauseMs: 60_000,
 };

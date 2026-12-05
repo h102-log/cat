@@ -62,8 +62,8 @@ taskkill /IM nyang-overlay.exe /T /F
 | --- | --- |
 | `src/main.rs` | 인자가 `hook`이면 창도 브로커도 띄우지 않고 `cat_broker::hook`만 돌고 끝납니다. 아니면 오버레이를 띄웁니다 |
 | `src/lib.rs` | DPI 인식을 켜고, 브로커를 묶어(`server::bind`) 포트·토큰을 정한 뒤 Tauri 앱과 추적 스레드를 띄웁니다 |
-| `src/tracker.rs` | 추적 스레드. WT 창마다 오버레이 창을 만들고, 250ms마다 분할 창의 사각형과 제목, 가려진 탭의 탭 머리 사각형을 읽어 `App::update_window`로 브로커에 넘깁니다 |
-| `src/track.rs` | 분할 창 목록을 언제 다시 찾을지, 어느 분할 창이 어느 탭의 것인지, 어느 WT 창에 붙을지 정합니다. UIA와 Win32를 부르지 않습니다 |
+| `src/tracker.rs` | 추적 스레드. WT 창마다 오버레이 창을 만들고, 250ms(가만있으면 1초)마다 분할 창의 사각형, 짝을 기다리는 세션이 있으면 분할 창 제목, 가려진 탭의 탭 머리 사각형을 읽어 `App::update_window`로 브로커에 넘깁니다 |
+| `src/track.rs` | 분할 창 목록을 언제 다시 찾을지, 몇 ms마다 읽을지, 어느 분할 창이 어느 탭의 것인지, 어느 WT 창에 붙을지 정합니다. UIA와 Win32를 부르지 않습니다 |
 | `src/geometry.rs` | 화면 좌표 → WT 창 기준 좌표, z-order 결정, cloak을 풀지의 결정. Win32를 부르지 않습니다 |
 | `src/uia.rs` | UI Automation(COM). `ClassName == "TermControl"`(분할 창)이거나 `ControlType == TabItem`(탭 머리)인 요소를 `FindAll` 한 번으로 찾고 `BoundingRectangle`·`HelpText`·`RuntimeId`·선택 여부를 읽습니다 |
 | `src/win.rs` | Win32 호출과 WinEvent 훅(WT 프로세스 한정, `WINEVENT_OUTOFCONTEXT`), 프로세스가 관리자 권한인지(`TokenElevation`) |
@@ -72,9 +72,9 @@ taskkill /IM nyang-overlay.exe /T /F
 
 ## 동작
 
-- **창:** WT 최상위 창(`CASCADIA_HOSTING_WINDOW_CLASS`)마다 오버레이 창을 하나 만들고, `DWMWA_EXTENDED_FRAME_BOUNDS`(그림자와 보이지 않는 테두리를 뺀 경계)에 맞춥니다. 확장 스타일은 `WS_EX_LAYERED`·`WS_EX_TRANSPARENT`·`WS_EX_NOACTIVATE`·`WS_EX_TOOLWINDOW`로 고정하고 `WS_EX_APPWINDOW`는 뺍니다(03 문서 4.12). tao가 스타일을 다시 계산해 덮어쓸 수 있어 주기마다 확인합니다.
-- **z-order:** 전역 topmost도 owner 관계도 쓰지 않고, `SetWindowPos`로 WT 바로 위에 끼웁니다(스펙 D6). WT가 앞으로 나오거나 움직이면 WinEvent로 곧바로 맞추고 30ms 뒤에 한 번 더 맞춥니다. 그 밖에는 250ms 주기에 다시 맞춥니다. 한 번 더 맞추는 까닭은 아래 "전경 전환"에 있고, 30ms는 시작값입니다.
-- **분할 창 읽기:** 250ms마다 이미 가진 요소의 사각형과 `HelpText`만 읽습니다. 분할 창 목록(`FindAll`)은 사각형이 바뀌었거나, 읽기가 실패했거나, WT 프로세스에서 창이 생기거나 사라지는 WinEvent가 온 뒤 100ms 조용해졌을 때만 다시 찾습니다(스펙 D7). 분할 창이 하나도 없으면 2초마다 찾아봅니다. 100ms와 2초는 문서에 근거가 없는 시작값입니다.
+- **창:** WT 최상위 창(`CASCADIA_HOSTING_WINDOW_CLASS`, 주기마다 `FindWindowExW`로 이 클래스만 찾음)마다 오버레이 창을 하나 만들고, `DWMWA_EXTENDED_FRAME_BOUNDS`(그림자와 보이지 않는 테두리를 뺀 경계)에 맞춥니다. 확장 스타일은 `WS_EX_LAYERED`·`WS_EX_TRANSPARENT`·`WS_EX_NOACTIVATE`·`WS_EX_TOOLWINDOW`로 고정하고 `WS_EX_APPWINDOW`는 뺍니다(03 문서 4.12). tao가 스타일을 다시 계산해 덮어쓸 수 있어 주기마다 확인합니다.
+- **z-order:** 전역 topmost도 owner 관계도 쓰지 않고, `SetWindowPos`로 WT 바로 위에 끼웁니다(스펙 D6). WT가 앞으로 나오거나 움직이면 WinEvent로 곧바로 맞추고 30ms 뒤에 한 번 더 맞춥니다. 그 밖에는 폴링 주기(250ms 또는 1초)마다 다시 맞춥니다. 한 번 더 맞추는 까닭은 아래 "전경 전환"에 있고, 30ms는 시작값입니다.
+- **분할 창 읽기:** 주기마다 이미 가진 요소의 사각형만 읽고, 방과 짝짓지 못한 세션이 있을 때만 `HelpText`도 읽습니다. 주기는 250ms이고, WT 창이 전경이 아니거나 마지막 변화(분할 창 사각형, WT 창 이동·전경·최소화 WinEvent, WT 프로세스에서 창이 생기거나 사라지는 WinEvent, 붙거나 떨어진 WT 창) 뒤 5초가 지나면 1초로 늦춥니다. 막 시작해 짝짓기 유예(2초) 안에 있는 세션이 있으면 늦추지 않습니다. 유예가 지나 창 하단으로 간 세션은 늦추기를 막지 않고, 제목은 주기마다 계속 읽습니다(같은 스펙 D6). 그래서 오래 가만있다가 분할선을 처음 옮기면 최대 약 1초 늦게 따라갑니다([유휴 CPU 스펙](../specs/2026-12-04-overlay-idle-cpu.md) D4). 분할 창 목록(`FindAll`)은 사각형이 바뀌었거나, 읽기가 실패했거나, WT 프로세스에서 창이 생기거나 사라지는 WinEvent가 온 뒤 100ms 조용해졌을 때만 다시 찾습니다(스펙 D7). 분할 창이 하나도 없으면 2초마다 찾아봅니다. 100ms와 2초는 문서에 근거가 없는 시작값입니다.
 - **좌표:** 방 사각형은 WT 창 경계의 왼쪽 위 기준 물리 px입니다. 오버레이 창을 그 경계에 맞추고 캔버스의 픽셀 수를 장치 픽셀 수와 같게 두므로 캔버스 좌표와 같습니다.
 - **숨김:** WT가 최소화됐거나 다른 가상 데스크톱에 있으면(`DWMWA_CLOAKED`) 방을 비웁니다. 탭을 바꾸면 그 탭의 분할 창이 UIA에서 사라져 방 목록에서 빠지고, 돌아오면 같은 `RuntimeId`로 돌아옵니다. zoom을 켜도 형제 분할 창이 같은 모습으로 사라졌다 돌아옵니다([실험 항목 5](../experiments/05-geometry/README.md#zoom-2026-12-04)).
 - **가려진 탭:** 탭 머리(`TabItem`)는 분할 창을 다시 찾을 때 같은 `FindAll`에서 함께 찾습니다. 탭 머리와 분할 창은 UIA에서 부모·자식이 아니라서, 다시 찾은 뒤 처음 맞는 조용한 주기에 보이는 분할 창을 그때 선택된 탭의 것으로 기억합니다(선택된 탭이 정확히 하나일 때만). 기억한 분할 창이 하나도 보이지 않는 탭을 가려진 탭으로 보고, 그 탭 머리의 사각형과 분할 창 목록을 `tabs`로 브로커에 넘깁니다. 주기마다 더 읽는 것은 가려진 탭 하나에 사각형 1번입니다. 탭 머리가 하나도 찾아지지 않으면(전체 화면) 기억을 지우지 않고, 사각형이 빈 탭(닫힌 탭, 전체 화면)은 건너뛰며 그 때문에 다시 찾지 않습니다([실험 항목 9](../experiments/09-tab-heads/README.md)).
@@ -90,18 +90,21 @@ taskkill /IM nyang-overlay.exe /T /F
 
 | 값 | 위치 | 근거 | 상태 |
 | --- | --- | --- | --- |
-| 분할 창 폴링 250ms | `src/tracker.rs:19` | 분할선 이동에는 이벤트가 오지 않음. 250ms로 실험 5의 기준(500ms 안)을 충족했고 handshake 폴링 2–4Hz(03 문서 4.1)와 맞음 | 근거 있음 |
-| WinEvent 뒤 조용한 시간 100ms | `src/tracker.rs:21` | 없음. WinEvent는 한꺼번에 쏟아짐(실험 5) | 시작값 (Q14) |
-| WinEvent 뒤 z-order 재확인 30ms | `src/tracker.rs:26` | WT의 z-order가 전경이 되고 0.8–6.2ms 뒤에 바뀜(20회). 넣은 뒤 40회 모두 62ms 안에 WT 위로 돌아옴 | 시작값 (Q14) |
+| 분할 창 폴링 250ms | `src/track.rs:29` | 분할선 이동에는 이벤트가 오지 않음. 250ms로 실험 5의 기준(500ms 안)을 충족했고 handshake 폴링 2–4Hz(03 문서 4.1)와 맞음 | 근거 있음 |
+| 가만있을 때 폴링 1초 | `src/track.rs:31` | 유휴 CPU를 1% 아래로 줄이려고 늦춤 | 확정 (2026-12-04, [유휴 CPU 스펙](../specs/2026-12-04-overlay-idle-cpu.md) D4) |
+| 가만있다고 볼 때까지 5초 | `src/track.rs:33` | 없음 | 시작값 (Q14) |
+| 쉬는 고양이가 멈추기까지 1분 | `../engine/src/tuning.ts:29` | 그림을 한 번 바꿀 때마다 웹뷰에 고정 비용이 듦(초당 1회에 약 1%) | 확정 (2026-12-04, [유휴 CPU 스펙](../specs/2026-12-04-overlay-idle-cpu.md) D5) |
+| WinEvent 뒤 조용한 시간 100ms | `src/tracker.rs:18` | 없음. WinEvent는 한꺼번에 쏟아짐(실험 5) | 시작값 (Q14) |
+| WinEvent 뒤 z-order 재확인 30ms | `src/tracker.rs:23` | WT의 z-order가 전경이 되고 0.8–6.2ms 뒤에 바뀜(20회). 넣은 뒤 40회 모두 62ms 안에 WT 위로 돌아옴 | 시작값 (Q14) |
 | 분할 창이 없을 때 다시 찾기 2초 | `src/track.rs:17` | 없음 | 시작값 (Q14) |
 | ws 재접속 1초 | `../engine/overlay/main.ts:12` | 없음 | 시작값 (Q14) |
 | 이웃 간격 8px | `../broker/src/state.rs:27`, `../engine/src/tuning.ts:8` | 150%에서 분할 창 사이가 6px(실험 1) | 확정 (2026-12-04, V1에서 엔진 값과 함께) |
 | 짝짓기 유예 2초 | `../broker/src/state.rs:31` | 짝짓기가 `SessionStart` 343–495ms 뒤에 끝남, hook의 시작 제목 대기 상한 1초 | 시작값 (Q14) |
 | hook의 시작 제목 대기 상한 1초 | `../broker/src/hook.rs:24` | 대기가 없으면 표식이 4회 중 4회 버려짐 | 대기는 확정 (2026-12-04, Q1). 1초는 그때 함께 둠 |
 | 고양이 배율 `round(1 × devicePixelRatio)` | `../engine/overlay/route.ts:60` | 사용자가 `round(2 × …)`에서 줄여 고름 | 확정 (2026-12-04) |
-| 고양이 자리(방 아랫변 가운데) | `../engine/src/world.ts:197` | 없음. 입력줄 자리와 겹침 | 시작값 (Q2) |
-| 창 하단 자리(방들의 오른쪽 아래부터 왼쪽으로) | `../engine/src/world.ts:234` | 입력줄 글자가 왼쪽에서 시작함 | 시작값 (Q2) |
-| 탭 머리 자리와 배율(탭 머리 높이에 들어가는 가장 큰 정수) | `../engine/src/world.ts:253` | 탭 머리 높이 150%에서 48px, 100%에서 32px(실험 9). 100%에서는 귀 끝이 잘림 | 시작값 (Q2) |
+| 고양이 자리(방 아랫변 가운데) | `../engine/src/world.ts:204` | 없음. 입력줄 자리와 겹침 | 시작값 (Q2) |
+| 창 하단 자리(방들의 오른쪽 아래부터 왼쪽으로) | `../engine/src/world.ts:241` | 입력줄 글자가 왼쪽에서 시작함 | 시작값 (Q2) |
+| 탭 머리 자리와 배율(탭 머리 높이에 들어가는 가장 큰 정수) | `../engine/src/world.ts:263` | 탭 머리 높이 150%에서 48px, 100%에서 32px(실험 9). 100%에서는 귀 끝이 잘림 | 시작값 (Q2) |
 
 ## 검증
 
@@ -144,6 +147,10 @@ taskkill /IM nyang-overlay.exe /T /F
 - 계획서의 "유휴 시 CPU 1% 미만"을 코어 1개 기준(2026-12-03 결정)으로 보면 세 조건 모두 넘습니다. 실행 파일만 봐도 1.02–1.32%입니다. 판정은 사용자가 합니다([결정 원장](../docs/06-nyang-terminal-decision-ledger.md) Q3).
 - 위 A13의 10분 기록(1.00%, 실행 파일만 0.44%)보다 높습니다. A13은 사용자의 WT 프로세스에 띄운 창에서 쟀고, 그 차이의 까닭은 가르지 않았습니다.
 - 분할 창은 시작할 때 한 번만 다시 찾았고(탭 조건은 탭을 옮긴 1번을 더해 2번), 오버레이 프로세스는 내내 7개였습니다.
+
+### 유휴 비용 줄이기 뒤 30분 (Q3)
+
+사용자가 Q3에서 불합격으로 보고 줄이기로 골라 [유휴 CPU 스펙](../specs/2026-12-04-overlay-idle-cpu.md)으로 줄였습니다. 판정 조건은 포터블 WT 테스트 창의 분할 창 4개·150%에 쉬는 Claude Code 세션 4개를 띄우고 테스트 창을 전경에 둔 30분입니다. 오버레이 CPU는 웹뷰 포함 **0.327%**, 실행 파일만 0.204%(코어 1개 기준)로 1% 미만이었고, WT 전용 메모리는 늘지 않았습니다(분당 −0.016MB). 줄인 곳은 창 찾기(`FindWindowExW`), 웹뷰의 틱 건너뛰기, 가만있는 WT의 1초 폴링, 1분 쉰 고양이의 멈춤입니다. 원자료와 어디서 쓰는지 나눈 값은 [실험 항목 6](../experiments/06-cost/README.md#2026-12-04-오래-쉬면-멈춤-30분-판정)에 있습니다.
 
 ### handshake 표식과 hook이 끝나는 시점
 

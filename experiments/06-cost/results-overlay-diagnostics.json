@@ -1,0 +1,3000 @@
+{
+ "Note": "2026-12-04 유휴 CPU 진단(specs/2026-12-04-overlay-idle-cpu.md A1). 포터블 WT 테스트 창 분할 창 4개·150%, 세션 없음(고양이는 모두 잠), 변형마다 2분. 진단 빌드는 커밋하지 않은 임시 빌드다",
+ "Runs": [
+  {
+   "File": "v-no-draw.json",
+   "Build": "진단 빌드 1(main + 계측 토글, 웹뷰는 setInterval 8fps). 토글은 띄우고 10초 뒤에 켜짐",
+   "Variant": "no-draw",
+   "Meaning": "웹뷰: 타이머와 frame()은 돌고 그리지 않음",
+   "Result": {
+    "Date": "2026-12-04 15:02",
+    "Label": "v-no-draw",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 14:57",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 1.302,
+     "WtPrivateMBStart": 120.97,
+     "WtPrivateMBEnd": 120.98,
+     "WtPrivateMBMin": 120.97,
+     "WtPrivateMBMax": 120.98,
+     "WtPrivateMBPerMinute": 0.1,
+     "WtHandles": "1105 -> 1105",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.4,
+     "Samples": 5,
+     "WtCpuPercent": 2.089,
+     "WtPrivateMBStart": 120.99,
+     "WtPrivateMBEnd": 120.98,
+     "WtPrivateMBMin": 120.95,
+     "WtPrivateMBMax": 120.99,
+     "WtPrivateMBPerMinute": -0.005,
+     "WtHandles": "1111 -> 1107",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 2.012,
+     "OverlayExeCpuPercent": 1.389,
+     "OverlayPrivateMB": "218.2 -> 206.2",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.6,
+     "Processes": [
+      {
+       "Pid": 16608,
+       "Kind": "exe",
+       "CpuPercent": 1.387
+      },
+      {
+       "Pid": 7712,
+       "Kind": "renderer",
+       "CpuPercent": 0.441
+      },
+      {
+       "Pid": 9212,
+       "Kind": "browser",
+       "CpuPercent": 0.117
+      },
+      {
+       "Pid": 16444,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.052
+      },
+      {
+       "Pid": 5596,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 2008,
+       "Kind": "gpu-process",
+       "CpuPercent": 0
+      },
+      {
+       "Pid": 15992,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 5356,
+       "Name": "",
+       "CpuPercent": 1.167
+      },
+      {
+       "Tid": 8920,
+       "Name": "",
+       "CpuPercent": 0.181
+      },
+      {
+       "Tid": 8972,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.026
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 31916310를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 6.453125,
+      "WtPrivateMB": 120.97,
+      "WtHandles": 1105,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 6.53125,
+      "WtPrivateMB": 120.98,
+      "WtHandles": 1105,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.4,
+      "WtCpu": 6.984375,
+      "WtPrivateMB": 120.99,
+      "WtHandles": 1111,
+      "OverlayCpu": 1.594,
+      "OverlayExeCpu": 0.297,
+      "OverlayPrivateMB": 218.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.5,
+      "WtCpu": 7.625,
+      "WtPrivateMB": 120.95,
+      "WtHandles": 1105,
+      "OverlayCpu": 2.312,
+      "OverlayExeCpu": 0.812,
+      "OverlayPrivateMB": 209.9,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.6,
+      "WtCpu": 8.296875,
+      "WtPrivateMB": 120.95,
+      "WtHandles": 1105,
+      "OverlayCpu": 2.953,
+      "OverlayExeCpu": 1.156,
+      "OverlayPrivateMB": 206.1,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.7,
+      "WtCpu": 8.953125,
+      "WtPrivateMB": 120.95,
+      "WtHandles": 1105,
+      "OverlayCpu": 3.594,
+      "OverlayExeCpu": 1.609,
+      "OverlayPrivateMB": 205.7,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.8,
+      "WtCpu": 9.5,
+      "WtPrivateMB": 120.98,
+      "WtHandles": 1107,
+      "OverlayCpu": 4.016,
+      "OverlayExeCpu": 1.969,
+      "OverlayPrivateMB": 206.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "v-no-help.json",
+   "Build": "진단 빌드 1(main + 계측 토글, 웹뷰는 setInterval 8fps). 토글은 띄우고 10초 뒤에 켜짐",
+   "Variant": "no-help",
+   "Meaning": "실행 파일: 분할 창 제목(HelpText)을 읽지 않음",
+   "Result": {
+    "Date": "2026-12-04 15:07",
+    "Label": "v-no-help",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 14:57",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 1.302,
+     "WtPrivateMBStart": 120.94,
+     "WtPrivateMBEnd": 120.93,
+     "WtPrivateMBMin": 120.93,
+     "WtPrivateMBMax": 120.94,
+     "WtPrivateMBPerMinute": -0.1,
+     "WtHandles": "1097 -> 1097",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.29999999999998,
+     "Samples": 5,
+     "WtCpuPercent": 1.572,
+     "WtPrivateMBStart": 120.94,
+     "WtPrivateMBEnd": 120.93,
+     "WtPrivateMBMin": 120.93,
+     "WtPrivateMBMax": 120.94,
+     "WtPrivateMBPerMinute": -0.005,
+     "WtHandles": "1101 -> 1101",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 2.559,
+     "OverlayExeCpuPercent": 0.987,
+     "OverlayPrivateMB": "219.4 -> 206.9",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.5,
+     "Processes": [
+      {
+       "Pid": 11124,
+       "Kind": "exe",
+       "CpuPercent": 0.985
+      },
+      {
+       "Pid": 6952,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.661
+      },
+      {
+       "Pid": 9968,
+       "Kind": "renderer",
+       "CpuPercent": 0.609
+      },
+      {
+       "Pid": 6756,
+       "Kind": "browser",
+       "CpuPercent": 0.233
+      },
+      {
+       "Pid": 3444,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.039
+      },
+      {
+       "Pid": 15264,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 17236,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.013
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 5744,
+       "Name": "",
+       "CpuPercent": 0.856
+      },
+      {
+       "Tid": 5116,
+       "Name": "",
+       "CpuPercent": 0.091
+      },
+      {
+       "Tid": 13836,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.039
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 32047382를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 12.484375,
+      "WtPrivateMB": 120.94,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 12.5625,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.4,
+      "WtCpu": 12.921875,
+      "WtPrivateMB": 120.94,
+      "WtHandles": 1101,
+      "OverlayCpu": 1.922,
+      "OverlayExeCpu": 0.266,
+      "OverlayPrivateMB": 219.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.5,
+      "WtCpu": 13.40625,
+      "WtPrivateMB": 120.94,
+      "WtHandles": 1101,
+      "OverlayCpu": 2.766,
+      "OverlayExeCpu": 0.578,
+      "OverlayPrivateMB": 211.3,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.6,
+      "WtCpu": 13.859375,
+      "WtPrivateMB": 120.94,
+      "WtHandles": 1101,
+      "OverlayCpu": 3.688,
+      "OverlayExeCpu": 0.844,
+      "OverlayPrivateMB": 206.6,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.6,
+      "WtCpu": 14.375,
+      "WtPrivateMB": 120.94,
+      "WtHandles": 1101,
+      "OverlayCpu": 4.312,
+      "OverlayExeCpu": 1.141,
+      "OverlayPrivateMB": 206.6,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.7,
+      "WtCpu": 14.8125,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 5,
+      "OverlayExeCpu": 1.453,
+      "OverlayPrivateMB": 206.9,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "v-no-poll+no-timer.json",
+   "Build": "진단 빌드 1(main + 계측 토글, 웹뷰는 setInterval 8fps). 토글은 띄우고 10초 뒤에 켜짐",
+   "Variant": "no-poll+no-timer",
+   "Meaning": "no-poll과 no-timer를 함께",
+   "Result": {
+    "Date": "2026-12-04 15:14",
+    "Label": "v-no-poll+no-timer",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 14:57",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6.1,
+     "Samples": 2,
+     "WtCpuPercent": 0.768,
+     "WtPrivateMBStart": 120.93,
+     "WtPrivateMBEnd": 120.91,
+     "WtPrivateMBMin": 120.91,
+     "WtPrivateMBMax": 120.93,
+     "WtPrivateMBPerMinute": -0.1967,
+     "WtHandles": "1097 -> 1097",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.39999999999999,
+     "Samples": 5,
+     "WtCpuPercent": 0.895,
+     "WtPrivateMBStart": 120.93,
+     "WtPrivateMBEnd": 120.92,
+     "WtPrivateMBMin": 120.92,
+     "WtPrivateMBMax": 120.96,
+     "WtPrivateMBPerMinute": -0.005,
+     "WtHandles": "1101 -> 1101",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 0.233,
+     "OverlayExeCpuPercent": 0.052,
+     "OverlayPrivateMB": "217.2 -> 203.7",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.5,
+     "Processes": [
+      {
+       "Pid": 16796,
+       "Kind": "browser",
+       "CpuPercent": 0.117
+      },
+      {
+       "Pid": 16712,
+       "Kind": "exe",
+       "CpuPercent": 0.052
+      },
+      {
+       "Pid": 15916,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.026
+      },
+      {
+       "Pid": 15568,
+       "Kind": "renderer",
+       "CpuPercent": 0.026
+      },
+      {
+       "Pid": 5264,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 17076,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      },
+      {
+       "Pid": 12932,
+       "Kind": "gpu-process",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 6548,
+       "Name": "",
+       "CpuPercent": 0.039
+      },
+      {
+       "Tid": 11672,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.013
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 2950644를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 17.84375,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6.1,
+      "WtCpu": 17.890625,
+      "WtPrivateMB": 120.91,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.3,
+      "WtCpu": 18.25,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 1.578,
+      "OverlayExeCpu": 0.125,
+      "OverlayPrivateMB": 217.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.5,
+      "WtCpu": 18.453125,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1103,
+      "OverlayCpu": 1.625,
+      "OverlayExeCpu": 0.125,
+      "OverlayPrivateMB": 207.6,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.6,
+      "WtCpu": 18.640625,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1103,
+      "OverlayCpu": 1.75,
+      "OverlayExeCpu": 0.141,
+      "OverlayPrivateMB": 204.6,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.6,
+      "WtCpu": 18.96875,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 1.797,
+      "OverlayExeCpu": 0.156,
+      "OverlayPrivateMB": 204.5,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.7,
+      "WtCpu": 19.328125,
+      "WtPrivateMB": 120.92,
+      "WtHandles": 1101,
+      "OverlayCpu": 1.859,
+      "OverlayExeCpu": 0.188,
+      "OverlayPrivateMB": 203.7,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "v-no-poll.json",
+   "Build": "진단 빌드 1(main + 계측 토글, 웹뷰는 setInterval 8fps). 토글은 띄우고 10초 뒤에 켜짐",
+   "Variant": "no-poll",
+   "Meaning": "실행 파일: 주기의 일을 전부 멈춤",
+   "Result": {
+    "Date": "2026-12-04 15:12",
+    "Label": "v-no-poll",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 14:57",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 0.521,
+     "WtPrivateMBStart": 120.96,
+     "WtPrivateMBEnd": 120.95,
+     "WtPrivateMBMin": 120.95,
+     "WtPrivateMBMax": 120.96,
+     "WtPrivateMBPerMinute": -0.1,
+     "WtHandles": "1103 -> 1103",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.39999999999999,
+     "Samples": 5,
+     "WtCpuPercent": 0.766,
+     "WtPrivateMBStart": 120.97,
+     "WtPrivateMBEnd": 120.93,
+     "WtPrivateMBMin": 120.93,
+     "WtPrivateMBMax": 120.97,
+     "WtPrivateMBPerMinute": -0.0199,
+     "WtHandles": "1107 -> 1101",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 1.35,
+     "OverlayExeCpuPercent": 0.026,
+     "OverlayPrivateMB": "219.4 -> 207.3",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.6,
+     "Processes": [
+      {
+       "Pid": 16812,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.583
+      },
+      {
+       "Pid": 504,
+       "Kind": "renderer",
+       "CpuPercent": 0.557
+      },
+      {
+       "Pid": 8148,
+       "Kind": "browser",
+       "CpuPercent": 0.156
+      },
+      {
+       "Pid": 4828,
+       "Kind": "exe",
+       "CpuPercent": 0.026
+      },
+      {
+       "Pid": 5792,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 14728,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 3648,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 16852,
+       "Name": "",
+       "CpuPercent": 0.013
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 2885108를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 16.640625,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1103,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 16.671875,
+      "WtPrivateMB": 120.95,
+      "WtHandles": 1103,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.3,
+      "WtCpu": 16.921875,
+      "WtPrivateMB": 120.97,
+      "WtHandles": 1107,
+      "OverlayCpu": 1.672,
+      "OverlayExeCpu": 0.125,
+      "OverlayPrivateMB": 219.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.4,
+      "WtCpu": 17.203125,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 2.172,
+      "OverlayExeCpu": 0.125,
+      "OverlayPrivateMB": 211.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.5,
+      "WtCpu": 17.484375,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 2.609,
+      "OverlayExeCpu": 0.141,
+      "OverlayPrivateMB": 206.6,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.6,
+      "WtCpu": 17.703125,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 3.016,
+      "OverlayExeCpu": 0.141,
+      "OverlayPrivateMB": 206.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.7,
+      "WtCpu": 17.84375,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 3.297,
+      "OverlayExeCpu": 0.156,
+      "OverlayPrivateMB": 207.3,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "v-no-timer.json",
+   "Build": "진단 빌드 1(main + 계측 토글, 웹뷰는 setInterval 8fps). 토글은 띄우고 10초 뒤에 켜짐",
+   "Variant": "no-timer",
+   "Meaning": "웹뷰: 공유 타이머를 멈춤",
+   "Result": {
+    "Date": "2026-12-04 15:05",
+    "Label": "v-no-timer",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 14:57",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 0,
+     "WtPrivateMBStart": 120.99,
+     "WtPrivateMBEnd": 120.97,
+     "WtPrivateMBMin": 120.97,
+     "WtPrivateMBMax": 120.99,
+     "WtPrivateMBPerMinute": -0.2,
+     "WtHandles": "1103 -> 1103",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.39999999999999,
+     "Samples": 5,
+     "WtCpuPercent": 2.232,
+     "WtPrivateMBStart": 121.07,
+     "WtPrivateMBEnd": 120.94,
+     "WtPrivateMBMin": 120.94,
+     "WtPrivateMBMax": 121.07,
+     "WtPrivateMBPerMinute": -0.0648,
+     "WtHandles": "1111 -> 1101",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 1.545,
+     "OverlayExeCpuPercent": 1.208,
+     "OverlayPrivateMB": "219.5 -> 206.3",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.5,
+     "Processes": [
+      {
+       "Pid": 6564,
+       "Kind": "exe",
+       "CpuPercent": 1.206
+      },
+      {
+       "Pid": 1688,
+       "Kind": "browser",
+       "CpuPercent": 0.169
+      },
+      {
+       "Pid": 11196,
+       "Kind": "renderer",
+       "CpuPercent": 0.117
+      },
+      {
+       "Pid": 14180,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.026
+      },
+      {
+       "Pid": 7664,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 11592,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 15236,
+       "Kind": "gpu-process",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 1308,
+       "Name": "",
+       "CpuPercent": 1.089
+      },
+      {
+       "Tid": 16356,
+       "Name": "",
+       "CpuPercent": 0.117
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 31981846를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 9.515625,
+      "WtPrivateMB": 120.99,
+      "WtHandles": 1103,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 9.515625,
+      "WtPrivateMB": 120.97,
+      "WtHandles": 1103,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.3,
+      "WtCpu": 9.796875,
+      "WtPrivateMB": 121.07,
+      "WtHandles": 1111,
+      "OverlayCpu": 1.609,
+      "OverlayExeCpu": 0.312,
+      "OverlayPrivateMB": 219.5,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.4,
+      "WtCpu": 10.5,
+      "WtPrivateMB": 121.07,
+      "WtHandles": 1111,
+      "OverlayCpu": 2.234,
+      "OverlayExeCpu": 0.734,
+      "OverlayPrivateMB": 209.3,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.5,
+      "WtCpu": 11.03125,
+      "WtPrivateMB": 121.07,
+      "WtHandles": 1111,
+      "OverlayCpu": 2.688,
+      "OverlayExeCpu": 1.047,
+      "OverlayPrivateMB": 206.8,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.6,
+      "WtCpu": 11.6875,
+      "WtPrivateMB": 120.94,
+      "WtHandles": 1101,
+      "OverlayCpu": 3.188,
+      "OverlayExeCpu": 1.5,
+      "OverlayPrivateMB": 206.7,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.7,
+      "WtCpu": 12.484375,
+      "WtPrivateMB": 120.94,
+      "WtHandles": 1101,
+      "OverlayCpu": 3.469,
+      "OverlayExeCpu": 1.766,
+      "OverlayPrivateMB": 206.3,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "v-none.json",
+   "Build": "진단 빌드 1(main + 계측 토글, 웹뷰는 setInterval 8fps). 토글은 띄우고 10초 뒤에 켜짐",
+   "Variant": "none",
+   "Meaning": "토글 없음",
+   "Result": {
+    "Date": "2026-12-04 15:00",
+    "Label": "v-none",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 14:57",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 1.823,
+     "WtPrivateMBStart": 120.91,
+     "WtPrivateMBEnd": 120.91,
+     "WtPrivateMBMin": 120.91,
+     "WtPrivateMBMax": 120.91,
+     "WtPrivateMBPerMinute": 0,
+     "WtHandles": "1097 -> 1097",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.30000000000001,
+     "Samples": 5,
+     "WtCpuPercent": 1.481,
+     "WtPrivateMBStart": 121.05,
+     "WtPrivateMBEnd": 120.98,
+     "WtPrivateMBMin": 120.98,
+     "WtPrivateMBMax": 121.05,
+     "WtPrivateMBPerMinute": -0.0349,
+     "WtHandles": "1107 -> 1109",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 2.117,
+     "OverlayExeCpuPercent": 0.766,
+     "OverlayPrivateMB": "218.1 -> 205.1",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.5,
+     "Processes": [
+      {
+       "Pid": 3408,
+       "Kind": "exe",
+       "CpuPercent": 0.765
+      },
+      {
+       "Pid": 11780,
+       "Kind": "renderer",
+       "CpuPercent": 0.661
+      },
+      {
+       "Pid": 4252,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.558
+      },
+      {
+       "Pid": 14040,
+       "Kind": "browser",
+       "CpuPercent": 0.104
+      },
+      {
+       "Pid": 3740,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.026
+      },
+      {
+       "Pid": 11572,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      },
+      {
+       "Pid": 8696,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 14228,
+       "Name": "",
+       "CpuPercent": 0.648
+      },
+      {
+       "Tid": 5328,
+       "Name": "",
+       "CpuPercent": 0.091
+      },
+      {
+       "Tid": 15796,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.026
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 31850774를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 4.203125,
+      "WtPrivateMB": 120.91,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 4.3125,
+      "WtPrivateMB": 120.91,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 27,
+      "WtCpu": 4.625,
+      "WtPrivateMB": 121.05,
+      "WtHandles": 1107,
+      "OverlayCpu": 1.594,
+      "OverlayExeCpu": 0.219,
+      "OverlayPrivateMB": 218.1,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 57.1,
+      "WtCpu": 5.03125,
+      "WtPrivateMB": 121.05,
+      "WtHandles": 1107,
+      "OverlayCpu": 2.422,
+      "OverlayExeCpu": 0.5,
+      "OverlayPrivateMB": 209.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 87.2,
+      "WtCpu": 5.40625,
+      "WtPrivateMB": 121.05,
+      "WtHandles": 1113,
+      "OverlayCpu": 3.016,
+      "OverlayExeCpu": 0.75,
+      "OverlayPrivateMB": 204.8,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 117.3,
+      "WtCpu": 5.78125,
+      "WtPrivateMB": 121.05,
+      "WtHandles": 1113,
+      "OverlayCpu": 3.531,
+      "OverlayExeCpu": 0.906,
+      "OverlayPrivateMB": 204.7,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 147.3,
+      "WtCpu": 6.40625,
+      "WtPrivateMB": 120.98,
+      "WtHandles": 1109,
+      "OverlayCpu": 4.141,
+      "OverlayExeCpu": 1.141,
+      "OverlayPrivateMB": 205.1,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "v-uia-once.json",
+   "Build": "진단 빌드 1(main + 계측 토글, 웹뷰는 setInterval 8fps). 토글은 띄우고 10초 뒤에 켜짐",
+   "Variant": "uia-once",
+   "Meaning": "실행 파일: 주기의 UIA 읽기와 브로커 갱신을 멈춤(창 찾기·맞추기는 계속)",
+   "Result": {
+    "Date": "2026-12-04 15:09",
+    "Label": "v-uia-once",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 14:57",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 0.781,
+     "WtPrivateMBStart": 120.92,
+     "WtPrivateMBEnd": 120.93,
+     "WtPrivateMBMin": 120.92,
+     "WtPrivateMBMax": 120.93,
+     "WtPrivateMBPerMinute": 0.1,
+     "WtHandles": "1097 -> 1097",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.4,
+     "Samples": 5,
+     "WtCpuPercent": 1.22,
+     "WtPrivateMBStart": 120.93,
+     "WtPrivateMBEnd": 120.96,
+     "WtPrivateMBMin": 120.92,
+     "WtPrivateMBMax": 120.96,
+     "WtPrivateMBPerMinute": 0.015,
+     "WtHandles": "1101 -> 1107",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 1.973,
+     "OverlayExeCpuPercent": 0.545,
+     "OverlayPrivateMB": "219.1 -> 206.7",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.6,
+     "Processes": [
+      {
+       "Pid": 17152,
+       "Kind": "renderer",
+       "CpuPercent": 0.7
+      },
+      {
+       "Pid": 1128,
+       "Kind": "exe",
+       "CpuPercent": 0.544
+      },
+      {
+       "Pid": 2320,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.531
+      },
+      {
+       "Pid": 9788,
+       "Kind": "browser",
+       "CpuPercent": 0.155
+      },
+      {
+       "Pid": 12892,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.026
+      },
+      {
+       "Pid": 16016,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 14400,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 14392,
+       "Name": "",
+       "CpuPercent": 0.505
+      },
+      {
+       "Tid": 7120,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.039
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 32112918를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 14.8125,
+      "WtPrivateMB": 120.92,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 14.859375,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.4,
+      "WtCpu": 15.171875,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 1.641,
+      "OverlayExeCpu": 0.172,
+      "OverlayPrivateMB": 219.1,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.5,
+      "WtCpu": 15.421875,
+      "WtPrivateMB": 120.92,
+      "WtHandles": 1101,
+      "OverlayCpu": 2.312,
+      "OverlayExeCpu": 0.312,
+      "OverlayPrivateMB": 211.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.5,
+      "WtCpu": 15.78125,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1107,
+      "OverlayCpu": 3,
+      "OverlayExeCpu": 0.469,
+      "OverlayPrivateMB": 206.5,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.6,
+      "WtCpu": 16.3125,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1107,
+      "OverlayCpu": 3.375,
+      "OverlayExeCpu": 0.625,
+      "OverlayPrivateMB": 207,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.8,
+      "WtCpu": 16.640625,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1107,
+      "OverlayCpu": 4.016,
+      "OverlayExeCpu": 0.828,
+      "OverlayPrivateMB": 206.7,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "w1-none.json",
+   "Build": "진단 빌드 1과 같음",
+   "Variant": "none",
+   "Meaning": "토글 없음",
+   "Result": {
+    "Date": "2026-12-04 15:19",
+    "Label": "w1-none",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 15:16",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 1.302,
+     "WtPrivateMBStart": 120.96,
+     "WtPrivateMBEnd": 120.96,
+     "WtPrivateMBMin": 120.96,
+     "WtPrivateMBMax": 120.96,
+     "WtPrivateMBPerMinute": 0,
+     "WtHandles": "1103 -> 1103",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.30000000000001,
+     "Samples": 5,
+     "WtCpuPercent": 1.377,
+     "WtPrivateMBStart": 120.96,
+     "WtPrivateMBEnd": 120.88,
+     "WtPrivateMBMin": 120.88,
+     "WtPrivateMBMax": 120.96,
+     "WtPrivateMBPerMinute": -0.0399,
+     "WtHandles": "1107 -> 1097",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 2.012,
+     "OverlayExeCpuPercent": 0.909,
+     "OverlayPrivateMB": "220.4 -> 207.6",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.5,
+     "Processes": [
+      {
+       "Pid": 9620,
+       "Kind": "exe",
+       "CpuPercent": 0.908
+      },
+      {
+       "Pid": 16540,
+       "Kind": "renderer",
+       "CpuPercent": 0.545
+      },
+      {
+       "Pid": 9144,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.376
+      },
+      {
+       "Pid": 13824,
+       "Kind": "browser",
+       "CpuPercent": 0.13
+      },
+      {
+       "Pid": 16292,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.039
+      },
+      {
+       "Pid": 15072,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 14232,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 16628,
+       "Name": "",
+       "CpuPercent": 0.817
+      },
+      {
+       "Tid": 7064,
+       "Name": "",
+       "CpuPercent": 0.052
+      },
+      {
+       "Tid": 3480,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.039
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 2557774를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 20.25,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1103,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 20.328125,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1103,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 27.1,
+      "WtCpu": 20.625,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1107,
+      "OverlayCpu": 1.641,
+      "OverlayExeCpu": 0.172,
+      "OverlayPrivateMB": 220.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 57.2,
+      "WtCpu": 21.015625,
+      "WtPrivateMB": 120.89,
+      "WtHandles": 1099,
+      "OverlayCpu": 2.297,
+      "OverlayExeCpu": 0.484,
+      "OverlayPrivateMB": 213.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 87.2,
+      "WtCpu": 21.46875,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 2.875,
+      "OverlayExeCpu": 0.719,
+      "OverlayPrivateMB": 208.6,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 117.3,
+      "WtCpu": 21.96875,
+      "WtPrivateMB": 120.93,
+      "WtHandles": 1101,
+      "OverlayCpu": 3.562,
+      "OverlayExeCpu": 1,
+      "OverlayPrivateMB": 209.1,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 147.4,
+      "WtCpu": 22.28125,
+      "WtPrivateMB": 120.88,
+      "WtHandles": 1097,
+      "OverlayCpu": 4.062,
+      "OverlayExeCpu": 1.266,
+      "OverlayPrivateMB": 207.6,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "w2-small-canvas.json",
+   "Build": "진단 빌드 1과 같음",
+   "Variant": "small-canvas",
+   "Meaning": "웹뷰: 캔버스를 256×256으로 줄이고 그 안에 그림(창 크기는 그대로)",
+   "Result": {
+    "Date": "2026-12-04 15:21",
+    "Label": "w2-small-canvas",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 15:16",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 0.26,
+     "WtPrivateMBStart": 120.92,
+     "WtPrivateMBEnd": 120.91,
+     "WtPrivateMBMin": 120.91,
+     "WtPrivateMBMax": 120.92,
+     "WtPrivateMBPerMinute": -0.1,
+     "WtHandles": "1097 -> 1097",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.4,
+     "Samples": 5,
+     "WtCpuPercent": 1.038,
+     "WtPrivateMBStart": 120.91,
+     "WtPrivateMBEnd": 120.92,
+     "WtPrivateMBMin": 120.91,
+     "WtPrivateMBMax": 120.92,
+     "WtPrivateMBPerMinute": 0.005,
+     "WtHandles": "1101 -> 1103",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 2.129,
+     "OverlayExeCpuPercent": 0.844,
+     "OverlayPrivateMB": "201.4 -> 187.4",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.6,
+     "Processes": [
+      {
+       "Pid": 5384,
+       "Kind": "exe",
+       "CpuPercent": 0.842
+      },
+      {
+       "Pid": 15632,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.583
+      },
+      {
+       "Pid": 16148,
+       "Kind": "renderer",
+       "CpuPercent": 0.531
+      },
+      {
+       "Pid": 13208,
+       "Kind": "browser",
+       "CpuPercent": 0.143
+      },
+      {
+       "Pid": 2608,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 1792,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 15416,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 3672,
+       "Name": "",
+       "CpuPercent": 0.777
+      },
+      {
+       "Tid": 8424,
+       "Name": "",
+       "CpuPercent": 0.039
+      },
+      {
+       "Tid": 15996,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.026
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 32375062를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 22.28125,
+      "WtPrivateMB": 120.92,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 22.296875,
+      "WtPrivateMB": 120.91,
+      "WtHandles": 1097,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.4,
+      "WtCpu": 22.40625,
+      "WtPrivateMB": 120.91,
+      "WtHandles": 1101,
+      "OverlayCpu": 1.375,
+      "OverlayExeCpu": 0.203,
+      "OverlayPrivateMB": 201.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.5,
+      "WtCpu": 22.84375,
+      "WtPrivateMB": 120.92,
+      "WtHandles": 1101,
+      "OverlayCpu": 2.031,
+      "OverlayExeCpu": 0.469,
+      "OverlayPrivateMB": 193.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.6,
+      "WtCpu": 23.296875,
+      "WtPrivateMB": 120.92,
+      "WtHandles": 1103,
+      "OverlayCpu": 2.922,
+      "OverlayExeCpu": 0.812,
+      "OverlayPrivateMB": 187.1,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.7,
+      "WtCpu": 23.53125,
+      "WtPrivateMB": 120.92,
+      "WtHandles": 1103,
+      "OverlayCpu": 3.453,
+      "OverlayExeCpu": 1.016,
+      "OverlayPrivateMB": 186.9,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.8,
+      "WtCpu": 23.65625,
+      "WtPrivateMB": 120.92,
+      "WtHandles": 1103,
+      "OverlayCpu": 3.938,
+      "OverlayExeCpu": 1.219,
+      "OverlayPrivateMB": 187.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "w3-empty-timer.json",
+   "Build": "진단 빌드 1과 같음",
+   "Variant": "empty-timer",
+   "Meaning": "웹뷰: 타이머만 돌고 frame()도 그리기도 하지 않음",
+   "Result": {
+    "Date": "2026-12-04 15:24",
+    "Label": "w3-empty-timer",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 15:16",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6.1,
+     "Samples": 2,
+     "WtCpuPercent": 1.025,
+     "WtPrivateMBStart": 120.91,
+     "WtPrivateMBEnd": 120.91,
+     "WtPrivateMBMin": 120.91,
+     "WtPrivateMBMax": 120.91,
+     "WtPrivateMBPerMinute": 0,
+     "WtHandles": "1099 -> 1099",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.4,
+     "Samples": 5,
+     "WtCpuPercent": 1.402,
+     "WtPrivateMBStart": 120.91,
+     "WtPrivateMBEnd": 120.78,
+     "WtPrivateMBMin": 120.78,
+     "WtPrivateMBMax": 120.96,
+     "WtPrivateMBPerMinute": -0.0648,
+     "WtHandles": "1103 -> 1111",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 1.168,
+     "OverlayExeCpuPercent": 0.818,
+     "OverlayPrivateMB": "219.5 -> 206.4",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.6,
+     "Processes": [
+      {
+       "Pid": 15584,
+       "Kind": "exe",
+       "CpuPercent": 0.816
+      },
+      {
+       "Pid": 14200,
+       "Kind": "renderer",
+       "CpuPercent": 0.246
+      },
+      {
+       "Pid": 13880,
+       "Kind": "browser",
+       "CpuPercent": 0.091
+      },
+      {
+       "Pid": 16512,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 13560,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 13664,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0
+      },
+      {
+       "Pid": 14704,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 13900,
+       "Name": "",
+       "CpuPercent": 0.687
+      },
+      {
+       "Tid": 13296,
+       "Name": "",
+       "CpuPercent": 0.091
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 32440598를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 23.65625,
+      "WtPrivateMB": 120.91,
+      "WtHandles": 1099,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6.1,
+      "WtCpu": 23.71875,
+      "WtPrivateMB": 120.91,
+      "WtHandles": 1099,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.4,
+      "WtCpu": 24,
+      "WtPrivateMB": 120.91,
+      "WtHandles": 1103,
+      "OverlayCpu": 1.188,
+      "OverlayExeCpu": 0.156,
+      "OverlayPrivateMB": 219.5,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.5,
+      "WtCpu": 24.515625,
+      "WtPrivateMB": 120.92,
+      "WtHandles": 1103,
+      "OverlayCpu": 1.531,
+      "OverlayExeCpu": 0.359,
+      "OverlayPrivateMB": 209.5,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.6,
+      "WtCpu": 24.75,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1109,
+      "OverlayCpu": 1.766,
+      "OverlayExeCpu": 0.547,
+      "OverlayPrivateMB": 207,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.6,
+      "WtCpu": 25.203125,
+      "WtPrivateMB": 120.96,
+      "WtHandles": 1109,
+      "OverlayCpu": 2.172,
+      "OverlayExeCpu": 0.875,
+      "OverlayPrivateMB": 206.8,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.8,
+      "WtCpu": 25.6875,
+      "WtPrivateMB": 120.78,
+      "WtHandles": 1111,
+      "OverlayCpu": 2.594,
+      "OverlayExeCpu": 1.141,
+      "OverlayPrivateMB": 206.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "w4-none.json",
+   "Build": "진단 빌드 1과 같음",
+   "Variant": "none",
+   "Meaning": "토글 없음",
+   "Result": {
+    "Date": "2026-12-04 15:26",
+    "Label": "w4-none",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 15:16",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 0.781,
+     "WtPrivateMBStart": 120.78,
+     "WtPrivateMBEnd": 120.77,
+     "WtPrivateMBMin": 120.77,
+     "WtPrivateMBMax": 120.78,
+     "WtPrivateMBPerMinute": -0.1,
+     "WtHandles": "1107 -> 1107",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.29999999999998,
+     "Samples": 5,
+     "WtCpuPercent": 1.169,
+     "WtPrivateMBStart": 120.74,
+     "WtPrivateMBEnd": 120.72,
+     "WtPrivateMBMin": 120.72,
+     "WtPrivateMBMax": 120.76,
+     "WtPrivateMBPerMinute": -0.01,
+     "WtHandles": "1105 -> 1101",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 2.052,
+     "OverlayExeCpuPercent": 0.884,
+     "OverlayPrivateMB": "221.7 -> 208.8",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.5,
+     "Processes": [
+      {
+       "Pid": 13928,
+       "Kind": "exe",
+       "CpuPercent": 0.881
+      },
+      {
+       "Pid": 15200,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.596
+      },
+      {
+       "Pid": 13208,
+       "Kind": "renderer",
+       "CpuPercent": 0.454
+      },
+      {
+       "Pid": 13356,
+       "Kind": "browser",
+       "CpuPercent": 0.091
+      },
+      {
+       "Pid": 1884,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 16188,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 12636,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 7772,
+       "Name": "",
+       "CpuPercent": 0.752
+      },
+      {
+       "Tid": 16392,
+       "Name": "",
+       "CpuPercent": 0.13
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 32506134를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 25.703125,
+      "WtPrivateMB": 120.78,
+      "WtHandles": 1107,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 25.75,
+      "WtPrivateMB": 120.77,
+      "WtHandles": 1107,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.4,
+      "WtCpu": 25.859375,
+      "WtPrivateMB": 120.74,
+      "WtHandles": 1105,
+      "OverlayCpu": 2.062,
+      "OverlayExeCpu": 0.203,
+      "OverlayPrivateMB": 221.7,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.4,
+      "WtCpu": 26.296875,
+      "WtPrivateMB": 120.76,
+      "WtHandles": 1107,
+      "OverlayCpu": 2.703,
+      "OverlayExeCpu": 0.438,
+      "OverlayPrivateMB": 213.7,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.5,
+      "WtCpu": 26.59375,
+      "WtPrivateMB": 120.76,
+      "WtHandles": 1107,
+      "OverlayCpu": 3.25,
+      "OverlayExeCpu": 0.641,
+      "OverlayPrivateMB": 208.6,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.6,
+      "WtCpu": 26.9375,
+      "WtPrivateMB": 120.76,
+      "WtHandles": 1107,
+      "OverlayCpu": 4.062,
+      "OverlayExeCpu": 1.078,
+      "OverlayPrivateMB": 208.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.7,
+      "WtCpu": 27.265625,
+      "WtPrivateMB": 120.72,
+      "WtHandles": 1101,
+      "OverlayCpu": 4.531,
+      "OverlayExeCpu": 1.266,
+      "OverlayPrivateMB": 208.8,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "w5-small-canvas.json",
+   "Build": "진단 빌드 1과 같음",
+   "Variant": "small-canvas",
+   "Meaning": "웹뷰: 캔버스를 256×256으로 줄이고 그 안에 그림(창 크기는 그대로)",
+   "Result": {
+    "Date": "2026-12-04 15:28",
+    "Label": "w5-small-canvas",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 15:16",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 0.26,
+     "WtPrivateMBStart": 120.75,
+     "WtPrivateMBEnd": 120.75,
+     "WtPrivateMBMin": 120.75,
+     "WtPrivateMBMax": 120.75,
+     "WtPrivateMBPerMinute": 0,
+     "WtHandles": "1101 -> 1101",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.4,
+     "Samples": 5,
+     "WtCpuPercent": 1.363,
+     "WtPrivateMBStart": 120.75,
+     "WtPrivateMBEnd": 120.76,
+     "WtPrivateMBMin": 120.75,
+     "WtPrivateMBMax": 120.76,
+     "WtPrivateMBPerMinute": 0.005,
+     "WtHandles": "1105 -> 1107",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 1.726,
+     "OverlayExeCpuPercent": 0.662,
+     "OverlayPrivateMB": "198.4 -> 185.5",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.6,
+     "Processes": [
+      {
+       "Pid": 4844,
+       "Kind": "exe",
+       "CpuPercent": 0.661
+      },
+      {
+       "Pid": 15736,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.467
+      },
+      {
+       "Pid": 2296,
+       "Kind": "renderer",
+       "CpuPercent": 0.428
+      },
+      {
+       "Pid": 13272,
+       "Kind": "browser",
+       "CpuPercent": 0.143
+      },
+      {
+       "Pid": 17076,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.026
+      },
+      {
+       "Pid": 7596,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0
+      },
+      {
+       "Pid": 1572,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 17276,
+       "Name": "",
+       "CpuPercent": 0.544
+      },
+      {
+       "Tid": 13744,
+       "Name": "",
+       "CpuPercent": 0.104
+      },
+      {
+       "Tid": 15844,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.013
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 1836896를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 27.265625,
+      "WtPrivateMB": 120.75,
+      "WtHandles": 1101,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 27.28125,
+      "WtPrivateMB": 120.75,
+      "WtHandles": 1101,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.4,
+      "WtCpu": 27.515625,
+      "WtPrivateMB": 120.75,
+      "WtHandles": 1105,
+      "OverlayCpu": 1.781,
+      "OverlayExeCpu": 0.203,
+      "OverlayPrivateMB": 198.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.5,
+      "WtCpu": 27.734375,
+      "WtPrivateMB": 120.75,
+      "WtHandles": 1105,
+      "OverlayCpu": 2.125,
+      "OverlayExeCpu": 0.344,
+      "OverlayPrivateMB": 191.5,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.6,
+      "WtCpu": 28.1875,
+      "WtPrivateMB": 120.75,
+      "WtHandles": 1107,
+      "OverlayCpu": 2.734,
+      "OverlayExeCpu": 0.547,
+      "OverlayPrivateMB": 185.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.7,
+      "WtCpu": 28.6875,
+      "WtPrivateMB": 120.76,
+      "WtHandles": 1107,
+      "OverlayCpu": 3.219,
+      "OverlayExeCpu": 0.734,
+      "OverlayPrivateMB": 185.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.8,
+      "WtCpu": 29.15625,
+      "WtPrivateMB": 120.76,
+      "WtHandles": 1107,
+      "OverlayCpu": 3.859,
+      "OverlayExeCpu": 1,
+      "OverlayPrivateMB": 185.5,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "x1-none.json",
+   "Build": "진단 빌드 2(FindWindowExW, 엔진 틱 건너뛰기 + 계측 토글)",
+   "Variant": "none",
+   "Meaning": "토글 없음",
+   "Result": {
+    "Date": "2026-12-04 15:31",
+    "Label": "x1-none",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 15:23",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 0.781,
+     "WtPrivateMBStart": 120.75,
+     "WtPrivateMBEnd": 120.75,
+     "WtPrivateMBMin": 120.75,
+     "WtPrivateMBMax": 120.75,
+     "WtPrivateMBPerMinute": 0,
+     "WtHandles": "1103 -> 1103",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.4,
+     "Samples": 5,
+     "WtCpuPercent": 1.479,
+     "WtPrivateMBStart": 120.75,
+     "WtPrivateMBEnd": 120.78,
+     "WtPrivateMBMin": 120.73,
+     "WtPrivateMBMax": 120.78,
+     "WtPrivateMBPerMinute": 0.015,
+     "WtHandles": "1107 -> 1109",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 1.687,
+     "OverlayExeCpuPercent": 0.65,
+     "OverlayPrivateMB": "219.6 -> 205.9",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.5,
+     "Processes": [
+      {
+       "Pid": 4848,
+       "Kind": "exe",
+       "CpuPercent": 0.648
+      },
+      {
+       "Pid": 15032,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.545
+      },
+      {
+       "Pid": 16696,
+       "Kind": "renderer",
+       "CpuPercent": 0.311
+      },
+      {
+       "Pid": 2912,
+       "Kind": "browser",
+       "CpuPercent": 0.13
+      },
+      {
+       "Pid": 15584,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.039
+      },
+      {
+       "Pid": 15300,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 16816,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 15564,
+       "Name": "",
+       "CpuPercent": 0.506
+      },
+      {
+       "Tid": 16348,
+       "Name": "",
+       "CpuPercent": 0.143
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 2885454를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 29.171875,
+      "WtPrivateMB": 120.75,
+      "WtHandles": 1103,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 29.21875,
+      "WtPrivateMB": 120.75,
+      "WtHandles": 1103,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.4,
+      "WtCpu": 29.46875,
+      "WtPrivateMB": 120.75,
+      "WtHandles": 1107,
+      "OverlayCpu": 1.344,
+      "OverlayExeCpu": 0.109,
+      "OverlayPrivateMB": 219.6,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.5,
+      "WtCpu": 30.140625,
+      "WtPrivateMB": 120.73,
+      "WtHandles": 1103,
+      "OverlayCpu": 1.828,
+      "OverlayExeCpu": 0.375,
+      "OverlayPrivateMB": 210.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.6,
+      "WtCpu": 30.578125,
+      "WtPrivateMB": 120.78,
+      "WtHandles": 1109,
+      "OverlayCpu": 2.359,
+      "OverlayExeCpu": 0.484,
+      "OverlayPrivateMB": 206.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.7,
+      "WtCpu": 31.015625,
+      "WtPrivateMB": 120.78,
+      "WtHandles": 1109,
+      "OverlayCpu": 2.953,
+      "OverlayExeCpu": 0.703,
+      "OverlayPrivateMB": 206.3,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.8,
+      "WtCpu": 31.25,
+      "WtPrivateMB": 120.78,
+      "WtHandles": 1109,
+      "OverlayCpu": 3.375,
+      "OverlayExeCpu": 0.891,
+      "OverlayPrivateMB": 205.9,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "x2-desync.json",
+   "Build": "진단 빌드 2(FindWindowExW, 엔진 틱 건너뛰기 + 계측 토글)",
+   "Variant": "desync",
+   "Meaning": "웹뷰: 캔버스를 desynchronized로 만듦",
+   "Result": {
+    "Date": "2026-12-04 15:34",
+    "Label": "x2-desync",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 15:23",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 2.344,
+     "WtPrivateMBStart": 120.78,
+     "WtPrivateMBEnd": 120.77,
+     "WtPrivateMBMin": 120.77,
+     "WtPrivateMBMax": 120.78,
+     "WtPrivateMBPerMinute": -0.1,
+     "WtHandles": "1105 -> 1105",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.29999999999998,
+     "Samples": 5,
+     "WtCpuPercent": 1.273,
+     "WtPrivateMBStart": 120.78,
+     "WtPrivateMBEnd": 120.78,
+     "WtPrivateMBMin": 120.73,
+     "WtPrivateMBMax": 120.78,
+     "WtPrivateMBPerMinute": 0,
+     "WtHandles": "1109 -> 1105",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 1.858,
+     "OverlayExeCpuPercent": 0.559,
+     "OverlayPrivateMB": "204.7 -> 194.2",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.5,
+     "Processes": [
+      {
+       "Pid": 14600,
+       "Kind": "gpu-process",
+       "CpuPercent": 0.739
+      },
+      {
+       "Pid": 7424,
+       "Kind": "exe",
+       "CpuPercent": 0.557
+      },
+      {
+       "Pid": 11700,
+       "Kind": "renderer",
+       "CpuPercent": 0.298
+      },
+      {
+       "Pid": 8424,
+       "Kind": "browser",
+       "CpuPercent": 0.22
+      },
+      {
+       "Pid": 17340,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.026
+      },
+      {
+       "Pid": 13356,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.013
+      },
+      {
+       "Pid": 15876,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 8952,
+       "Name": "",
+       "CpuPercent": 0.428
+      },
+      {
+       "Tid": 16648,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.065
+      },
+      {
+       "Tid": 14056,
+       "Name": "",
+       "CpuPercent": 0.052
+      },
+      {
+       "Tid": 15400,
+       "Name": "main",
+       "CpuPercent": 0.013
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 5113344를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 31.25,
+      "WtPrivateMB": 120.78,
+      "WtHandles": 1105,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 31.390625,
+      "WtPrivateMB": 120.77,
+      "WtHandles": 1105,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.4,
+      "WtCpu": 31.609375,
+      "WtPrivateMB": 120.78,
+      "WtHandles": 1109,
+      "OverlayCpu": 1.531,
+      "OverlayExeCpu": 0.109,
+      "OverlayPrivateMB": 204.7,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.4,
+      "WtCpu": 32,
+      "WtPrivateMB": 120.73,
+      "WtHandles": 1103,
+      "OverlayCpu": 2.219,
+      "OverlayExeCpu": 0.281,
+      "OverlayPrivateMB": 195.5,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.5,
+      "WtCpu": 32.296875,
+      "WtPrivateMB": 120.77,
+      "WtHandles": 1105,
+      "OverlayCpu": 2.578,
+      "OverlayExeCpu": 0.422,
+      "OverlayPrivateMB": 193.9,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.6,
+      "WtCpu": 32.65625,
+      "WtPrivateMB": 120.77,
+      "WtHandles": 1105,
+      "OverlayCpu": 3.094,
+      "OverlayExeCpu": 0.562,
+      "OverlayPrivateMB": 194.3,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.7,
+      "WtCpu": 33.140625,
+      "WtPrivateMB": 120.78,
+      "WtHandles": 1105,
+      "OverlayCpu": 3.766,
+      "OverlayExeCpu": 0.781,
+      "OverlayPrivateMB": 194.2,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  },
+  {
+   "File": "x3-nogpu.json",
+   "Build": "진단 빌드 2(FindWindowExW, 엔진 틱 건너뛰기 + 계측 토글)",
+   "Variant": "nogpu",
+   "Meaning": "웹뷰: 브라우저 인자에 --disable-gpu를 더함",
+   "Result": {
+    "Date": "2026-12-04 15:36",
+    "Label": "x3-nogpu",
+    "Environment": {
+     "WtVersion": "1.25.261109001",
+     "WtPid": 11724,
+     "Dpi": 144,
+     "Frame": "298,200,1734x1207",
+     "LogicalCores": 16,
+     "OverlayExe": "nyang-overlay.exe",
+     "OverlayExeWritten": "2026-12-04 15:23",
+     "WarmupSeconds": 20,
+     "IntervalSeconds": 30,
+     "BeforeStart": "",
+     "AfterStart": ""
+    },
+    "Baseline": {
+     "Seconds": 6,
+     "Samples": 2,
+     "WtCpuPercent": 0.521,
+     "WtPrivateMBStart": 120.77,
+     "WtPrivateMBEnd": 120.77,
+     "WtPrivateMBMin": 120.77,
+     "WtPrivateMBMax": 120.77,
+     "WtPrivateMBPerMinute": 0,
+     "WtHandles": "1101 -> 1101",
+     "ForegroundSamples": 2
+    },
+    "Overlay": {
+     "Seconds": 120.39999999999999,
+     "Samples": 5,
+     "WtCpuPercent": 1.661,
+     "WtPrivateMBStart": 120.74,
+     "WtPrivateMBEnd": 120.86,
+     "WtPrivateMBMin": 120.73,
+     "WtPrivateMBMax": 120.86,
+     "WtPrivateMBPerMinute": 0.0598,
+     "WtHandles": "1103 -> 1103",
+     "ForegroundSamples": 5,
+     "OverlayCpuPercent": 2.18,
+     "OverlayExeCpuPercent": 0.545,
+     "OverlayPrivateMB": "139.3 -> 125.4",
+     "OverlayProcs": "7 -> 7"
+    },
+    "Refinds": 1,
+    "RoomsMessages": 1,
+    "Sessions": 0,
+    "PairedSessions": 0,
+    "Breakdown": {
+     "Seconds": 120.5,
+     "Processes": [
+      {
+       "Pid": 17312,
+       "Kind": "gpu-process",
+       "CpuPercent": 1.076
+      },
+      {
+       "Pid": 7548,
+       "Kind": "exe",
+       "CpuPercent": 0.544
+      },
+      {
+       "Pid": 5068,
+       "Kind": "renderer",
+       "CpuPercent": 0.415
+      },
+      {
+       "Pid": 10504,
+       "Kind": "browser",
+       "CpuPercent": 0.065
+      },
+      {
+       "Pid": 6936,
+       "Kind": "utility network.mojom.NetworkService",
+       "CpuPercent": 0.039
+      },
+      {
+       "Pid": 10132,
+       "Kind": "utility storage.mojom.StorageService",
+       "CpuPercent": 0.026
+      },
+      {
+       "Pid": 6632,
+       "Kind": "crashpad-handler",
+       "CpuPercent": 0.013
+      }
+     ],
+     "ExeThreads": [
+      {
+       "Tid": 16560,
+       "Name": "",
+       "CpuPercent": 0.402
+      },
+      {
+       "Tid": 13172,
+       "Name": "",
+       "CpuPercent": 0.13
+      },
+      {
+       "Tid": 1960,
+       "Name": "tokio-rt-worker",
+       "CpuPercent": 0.013
+      }
+     ]
+    },
+    "OverlayLog": [
+     "WT 창 7931376에 오버레이 창 3606004를 붙였습니다",
+     "WT 창 7931376의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+    ],
+    "Samples": [
+     {
+      "Phase": "baseline",
+      "T": 0,
+      "WtCpu": 33.15625,
+      "WtPrivateMB": 120.77,
+      "WtHandles": 1101,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "baseline",
+      "T": 6,
+      "WtCpu": 33.1875,
+      "WtPrivateMB": 120.77,
+      "WtHandles": 1101,
+      "OverlayCpu": null,
+      "OverlayExeCpu": null,
+      "OverlayPrivateMB": null,
+      "OverlayProcs": null,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 26.3,
+      "WtCpu": 33.390625,
+      "WtPrivateMB": 120.74,
+      "WtHandles": 1103,
+      "OverlayCpu": 1.25,
+      "OverlayExeCpu": 0.141,
+      "OverlayPrivateMB": 139.3,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 56.4,
+      "WtCpu": 33.890625,
+      "WtPrivateMB": 120.73,
+      "WtHandles": 1103,
+      "OverlayCpu": 1.75,
+      "OverlayExeCpu": 0.234,
+      "OverlayPrivateMB": 130,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 86.5,
+      "WtCpu": 34.5625,
+      "WtPrivateMB": 120.78,
+      "WtHandles": 1103,
+      "OverlayCpu": 2.531,
+      "OverlayExeCpu": 0.453,
+      "OverlayPrivateMB": 126.1,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 116.6,
+      "WtCpu": 35.109375,
+      "WtPrivateMB": 120.84,
+      "WtHandles": 1103,
+      "OverlayCpu": 3.25,
+      "OverlayExeCpu": 0.656,
+      "OverlayPrivateMB": 126,
+      "OverlayProcs": 7,
+      "Foreground": true
+     },
+     {
+      "Phase": "overlay",
+      "T": 146.7,
+      "WtCpu": 35.390625,
+      "WtPrivateMB": 120.86,
+      "WtHandles": 1103,
+      "OverlayCpu": 3.875,
+      "OverlayExeCpu": 0.797,
+      "OverlayPrivateMB": 125.4,
+      "OverlayProcs": 7,
+      "Foreground": true
+     }
+    ]
+   }
+  }
+ ]
+}

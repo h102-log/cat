@@ -1,9 +1,11 @@
 ﻿# 4단계 판정(docs/05의 4.4.1): 오버레이를 띄우지 않은 기준 구간과, 오버레이를 띄운 유휴 구간의 CPU 시간·메모리를 일정 간격으로 적는다.
 # 사용: powershell -NoProfile -ExecutionPolicy Bypass -File measure-overlay.ps1 -Exe <nyang-overlay.exe> -Hwnd <테스트 WT 창 핸들(10진수)> -Label <조건 이름>
 #         [-BaselineMinutes 5] [-Minutes 30] [-WarmupSeconds 20] [-IntervalSeconds 30] [-Json results-overlay-<조건 이름>.json]
-#         [-BeforeStart <명령>] [-AfterStart <명령>]
+#         [-BeforeStart <명령>] [-AfterStart <명령>] [-Settings <hook 설정 파일>]
 #       -BeforeStart는 기준 구간이 끝나고 오버레이를 띄우기 직전에, -AfterStart는 띄우고 5초 뒤에 실행할 PowerShell 명령이다.
 #       탭 2개 조건에서 오버레이가 첫 탭의 분할 창을 한 번 본 뒤 둘째 탭으로 옮기는 데 쓴다(오버레이는 보인 적 있는 탭만 탭 머리로 기억한다).
+#       -Settings를 주면 오버레이가 그 파일에 hook 설정을 쓴다. idle-window.ps1로 연 분할 창의 세션이 그 파일을 기다렸다가 뜬다.
+# 기록에는 표본마다 테스트 창이 전경이었는지, 오버레이 구간의 프로세스별·실행 파일 스레드별 CPU, 분할 창과 짝지어진 세션 수가 들어간다.
 # 전제: 테스트 창은 사용자의 WT와 다른 프로세스(포터블 WT)다. 오버레이는 NYANG_ONLY_HWND로 그 창에만 붙이고, 끝나면 이 스크립트가 띄운 프로세스 트리만 끝낸다.
 #       측정하는 동안 PC가 절전에 들거나 화면이 꺼지지 않도록 SetThreadExecutionState를 건다. 이 스크립트가 끝나면 풀린다.
 # CPU는 코어 1개 기준(CPU 시간 / 경과 시간)이다. 오버레이는 실행 파일과 그 자손(웹뷰) 프로세스 전체의 합과 실행 파일만을 따로 적는다.
@@ -17,7 +19,8 @@ param(
     [int]$IntervalSeconds = 30,
     [string]$Json,
     [string]$BeforeStart,
-    [string]$AfterStart
+    [string]$AfterStart,
+    [string]$Settings
 )
 
 $ErrorActionPreference = 'Stop'
@@ -31,6 +34,11 @@ if (-not ('NyangCost.W' -as [type])) { Add-Type -Namespace NyangCost -Name W -Me
 [DllImport("user32.dll")] public static extern uint GetDpiForWindow(IntPtr h);
 [DllImport("kernel32.dll")] public static extern uint SetThreadExecutionState(uint flags);
 [DllImport("dwmapi.dll")] public static extern int DwmGetWindowAttribute(IntPtr h, int attr, out RECT r, int cb);
+[DllImport("user32.dll")] public static extern IntPtr GetForegroundWindow();
+[DllImport("kernel32.dll")] public static extern IntPtr OpenThread(uint access, bool inherit, uint id);
+[DllImport("kernel32.dll")] public static extern int GetThreadDescription(IntPtr h, out IntPtr desc);
+[DllImport("kernel32.dll")] public static extern IntPtr LocalFree(IntPtr p);
+[DllImport("kernel32.dll")] public static extern bool CloseHandle(IntPtr h);
 [StructLayout(LayoutKind.Sequential)] public struct RECT { public int L, T, R, B; }
 '@ }
 [void][NyangCost.W]::SetProcessDpiAwarenessContext([IntPtr]::new(-4))
@@ -95,6 +103,7 @@ function Add-Sample([string]$Phase, $Overlay, $OverlayPid) {
         OverlayExeCpu = if ($null -ne $exeCpu) { [Math]::Round($exeCpu, 3) } else { $null }
         OverlayPrivateMB = if ($Overlay) { [Math]::Round($Overlay.PrivateMB, 1) } else { $null }
         OverlayProcs = if ($Overlay) { $Overlay.Alive } else { $null }
+        Foreground = ([NyangCost.W]::GetForegroundWindow() -eq $hw)
     }
     [void]$samples.Add($s)
     $s
@@ -116,6 +125,7 @@ function Get-Summary([string]$Phase) {
         WtPrivateMBMax = ($p | Measure-Object WtPrivateMB -Maximum).Maximum
         WtPrivateMBPerMinute = [Math]::Round(60 * ($b.WtPrivateMB - $a.WtPrivateMB) / $sec, 4)
         WtHandles = "$($a.WtHandles) -> $($b.WtHandles)"
+        ForegroundSamples = @($p | Where-Object { $_.Foreground }).Count
     }
     if ($null -ne $a.OverlayCpu) {
         $r.OverlayCpuPercent = [Math]::Round(100 * ($b.OverlayCpu - $a.OverlayCpu) / $sec, 3)
@@ -124,6 +134,56 @@ function Get-Summary([string]$Phase) {
         $r.OverlayProcs = "$($a.OverlayProcs) -> $($b.OverlayProcs)"
     }
     [pscustomobject]$r
+}
+
+# 오버레이 트리의 프로세스별 CPU 시간(종류는 웹뷰의 --type)과 실행 파일의 스레드별 CPU 시간(이름은 스레드 설명). 구간의 처음과 끝에 찍어 뺀다
+function Get-Breakdown([uint32[]]$Pids, [uint32]$ExePid) {
+    $procs = @{}
+    foreach ($c in @(Get-CimInstance Win32_Process -Property ProcessId, Name, CommandLine | Where-Object { $Pids -contains $_.ProcessId })) {
+        $p = Get-Process -Id $c.ProcessId -ErrorAction SilentlyContinue
+        if (-not $p) { continue }
+        $kind = if ($c.ProcessId -eq $ExePid) { 'exe' } elseif ($c.CommandLine -match '--type=(\S+)') {
+            $t = $Matches[1]; if ($c.CommandLine -match '--utility-sub-type=(\S+)') { "$t $($Matches[1])" } else { $t }
+        } else { 'browser' }
+        $procs["$($c.ProcessId)"] = [pscustomobject]@{ Kind = $kind; Cpu = $p.TotalProcessorTime.TotalSeconds }
+    }
+    $threads = @{}
+    $exe = Get-Process -Id $ExePid -ErrorAction SilentlyContinue
+    if ($exe) {
+        foreach ($t in $exe.Threads) {
+            $name = ''
+            $h = [NyangCost.W]::OpenThread(0x0800, $false, [uint32]$t.Id)  # THREAD_QUERY_LIMITED_INFORMATION
+            if ($h -ne [IntPtr]::Zero) {
+                $d = [IntPtr]::Zero
+                if ([NyangCost.W]::GetThreadDescription($h, [ref]$d) -ge 0 -and $d -ne [IntPtr]::Zero) {
+                    $name = [Runtime.InteropServices.Marshal]::PtrToStringUni($d); [void][NyangCost.W]::LocalFree($d)
+                }
+                [void][NyangCost.W]::CloseHandle($h)
+            }
+            $cpu = try { $t.TotalProcessorTime.TotalSeconds } catch { $null }
+            $threads["$($t.Id)"] = [pscustomobject]@{ Name = $name; Cpu = $cpu }
+        }
+    }
+    [pscustomobject]@{ T = $clock.Elapsed.TotalSeconds; Procs = $procs; Threads = $threads }
+}
+
+# 두 번 찍은 내역의 차이를 코어 1개 기준 %로 낸다. 실행 파일 스레드는 0.01%p 넘게 쓴 것만 남긴다
+function Compare-Breakdown($A, $B) {
+    $sec = $B.T - $A.T
+    $procs = foreach ($k in $B.Procs.Keys) {
+        if (-not $A.Procs.ContainsKey($k)) { continue }
+        [pscustomobject]@{ Pid = [int]$k; Kind = $B.Procs[$k].Kind; CpuPercent = [Math]::Round(100 * ($B.Procs[$k].Cpu - $A.Procs[$k].Cpu) / $sec, 3) }
+    }
+    $threads = foreach ($k in $B.Threads.Keys) {
+        if (-not $A.Threads.ContainsKey($k) -or $null -eq $B.Threads[$k].Cpu -or $null -eq $A.Threads[$k].Cpu) { continue }
+        $v = [Math]::Round(100 * ($B.Threads[$k].Cpu - $A.Threads[$k].Cpu) / $sec, 3)
+        if ($v -gt 0.01) { [pscustomobject]@{ Tid = [int]$k; Name = $B.Threads[$k].Name; CpuPercent = $v } }
+    }
+    [ordered]@{
+        Seconds = [Math]::Round($sec, 1)
+        Processes = @($procs | Sort-Object CpuPercent -Descending)
+        ExeThreads = @($threads | Sort-Object CpuPercent -Descending)
+    }
 }
 
 function Wait-Phase([string]$Phase, [double]$Seconds, [scriptblock]$Read) {
@@ -146,22 +206,35 @@ New-Item -ItemType Directory -Force $logDir | Out-Null
 $errLog = Join-Path $logDir 'overlay.err.log'
 if ($BeforeStart) { & ([scriptblock]::Create($BeforeStart)); Start-Sleep -Seconds 2 }
 $env:NYANG_ONLY_HWND = "$Hwnd"
-$overlay = Start-Process -FilePath $Exe -ArgumentList "--log-dir `"$logDir`"" -RedirectStandardError $errLog -RedirectStandardOutput (Join-Path $logDir 'overlay.out.log') -PassThru -WindowStyle Hidden
+$overlayArgs = "--log-dir `"$logDir`""
+if ($Settings) { $overlayArgs += " --settings `"$Settings`"" }
+$overlay = Start-Process -FilePath $Exe -ArgumentList $overlayArgs -RedirectStandardError $errLog -RedirectStandardOutput (Join-Path $logDir 'overlay.out.log') -PassThru -WindowStyle Hidden
 Remove-Item Env:NYANG_ONLY_HWND
 if ($AfterStart) { Start-Sleep -Seconds 5; & ([scriptblock]::Create($AfterStart)) }
 Start-Sleep -Seconds $WarmupSeconds
 try {
     $tree = Get-Tree ([uint32]$overlay.Id)
+    $breakdownStart = Get-Breakdown $tree $overlay.Id
     Wait-Phase 'overlay' (60 * $Minutes) {
         $tree = Get-Tree ([uint32]$overlay.Id)
         Add-Sample 'overlay' (Read-Tree $tree) $overlay.Id
     }
+    $breakdown = Compare-Breakdown $breakdownStart (Get-Breakdown (Get-Tree ([uint32]$overlay.Id)) $overlay.Id)
 } finally {
     & taskkill.exe /PID $overlay.Id /T /F | Out-Null
 }
 
 $log = @(Get-Content $errLog -Encoding UTF8 -ErrorAction SilentlyContinue | ForEach-Object { [string]$_ })
-$roomsLines = @(Get-Content (Join-Path $logDir 'broker.jsonl') -Encoding UTF8 -ErrorAction SilentlyContinue | Where-Object { $_ -match '"type":"rooms"' })
+$brokerLines = @(Get-Content (Join-Path $logDir 'broker.jsonl') -Encoding UTF8 -ErrorAction SilentlyContinue)
+$roomsLines = @($brokerLines | Where-Object { $_ -match '"type":"rooms"' })
+# 세션마다 마지막 session 메시지의 pane이 비지 않았으면 짝지어진 것이다
+$lastSession = @{}
+foreach ($line in $brokerLines) {
+    if ($line -notmatch '"type":"session"') { continue }
+    $s = ($line | ConvertFrom-Json).state
+    $lastSession[$s.session_id] = $s
+}
+$sessions = @($lastSession.Values)
 $result = [ordered]@{
     Date = (Get-Date).ToString('yyyy-MM-dd HH:mm')
     Label = $Label
@@ -182,6 +255,9 @@ $result = [ordered]@{
     Overlay = Get-Summary 'overlay'
     Refinds = @($log | Where-Object { $_ -match '다시 찾았습니다' }).Count
     RoomsMessages = $roomsLines.Count
+    Sessions = $sessions.Count
+    PairedSessions = @($sessions | Where-Object { $null -ne $_.pane }).Count
+    Breakdown = $breakdown
     OverlayLog = $log
     Samples = $samples
 }

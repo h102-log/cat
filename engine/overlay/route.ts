@@ -48,6 +48,14 @@ export function redraw(
   drawSprites(ctx, images, atlas, sprites, scale);
 }
 
+/**
+ * 시각 at 이후(같은 시각 포함)의 첫 공유 타이머 틱. 틱은 origin + step의 배수다.
+ * 틱을 건너뛰어도 매 틱 뜨던 때와 같은 시각에서만 표본을 뜨게 한다(specs/2026-12-04-overlay-idle-cpu.md D3).
+ */
+export function gridTick(origin: number, at: number, step: number): number {
+  return origin + Math.max(0, Math.ceil((at - origin) / step)) * step;
+}
+
 /** 오버레이가 창을 만들 때 주소에 붙여 준 값 (`overlay.html?port=…&token=…&window=…`). */
 export function params(search: string): { port: number; token: string; window: number } {
   const query = new URLSearchParams(search);

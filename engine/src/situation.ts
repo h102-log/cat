@@ -75,6 +75,38 @@ export function oneShotMs(situation: "C1" | "C2" | "E1", frameMs: Record<string,
   return TUNING.blinkFrames.length * frameMs.loaf_blink;
 }
 
+// [의도] 입력이 없을 때 그림이 t 뒤에 처음 바뀔 수 있는 시각을 낸다. 호스트는 그때까지 공유 타이머의 틱을 건너뛴다
+// [이유] 자는·쉬는 고양이는 1–2fps인데 8fps 타이머로 매 틱 표본을 뜨면 웹뷰가 그만큼 깨어난다(specs/2026-12-04-overlay-idle-cpu.md D3).
+//        수면·Idle은 공유 시계로 고른 반복 동작이라 프레임 길이의 배수에서만 바뀌고, 옆방 구경(B2·B3)은 한 프레임에 머문다.
+//        나머지는 매 틱 바뀔 수 있다고 보고 t를 낸다
+/**
+ * 이 상황의 그림이 t 뒤에 처음 바뀔 수 있는 시각. 매 틱 바뀔 수 있으면 t, 입력 없이는 바뀌지 않으면 Infinity다.
+ * stillSince는 그 고양이가 쉬기 시작한 시각이다(`clockFor`). 대기·수면은 그때부터 TUNING.restPauseMs 뒤에 멈춘다.
+ */
+export function changesAt(situation: Situation, t: number, frameMs: Record<string, number>, stillSince = Infinity): number {
+  const pauseAt = stillSince + TUNING.restPauseMs;
+  // 멈추기 전의 다음 프레임 경계. 그 경계가 멈추는 시각보다 뒤면 그 사이에 프레임이 바뀌지 않으므로 다시는 바뀌지 않는다
+  const boundary = (ms: number) => {
+    const at = (Math.floor(t / ms) + 1) * ms;
+    return at <= pauseAt ? at : Infinity;
+  };
+  if (situation === "A1") return boundary(frameMs.sleep_curl);
+  if (situation === "A2") return boundary(frameMs.idle_loaf);
+  if (situation === "B2" || situation === "B3") return Infinity;
+  return t;
+}
+
+// [의도] 대기(A2)·수면(A1)이 그대로 이어지면 1분 뒤 그 순간의 프레임에서 멈춘다. 다른 상황은 멈추지 않는다
+// [이유] 웹뷰는 그림을 한 번 바꿀 때마다 고정 비용(초당 1회에 웹뷰 합계 약 1%)이 들어, 0.5–1초마다 바뀌는 대기·수면만으로
+//        "유휴 CPU 1% 미만"을 넘었다. 사용자가 '오래 쉬면 멈춤'을 골랐다(specs/2026-12-04-overlay-idle-cpu.md D5).
+//        03 문서 반영안 14의 "대기·수면은 1–2fps 또는 정지"와 같다. 사용자의 행동이 필요한 상황(권한 등)은 계속 움직여야 한다
+const RESTS: Situation[] = ["A1", "A2"];
+
+/** 반복 동작의 프레임을 고를 시각. 대기·수면이 stillSince부터 TUNING.restPauseMs 이어졌으면 그 시각에 멈춘다. */
+export function clockFor(situation: Situation, t: number, stillSince: number): number {
+  return RESTS.includes(situation) ? Math.min(t, stillSince + TUNING.restPauseMs) : t;
+}
+
 /** 그릴 것 하나. 자리는 제자리에 놓인 고양이 칸의 왼쪽 위에서 잰 도트 수다. */
 export interface Part {
   kind: "cat" | "prop";

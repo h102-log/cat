@@ -1,0 +1,71 @@
+﻿{
+    "Date":  "2026-12-04 15:38",
+    "Exe":  "nyang-overlay.exe",
+    "QuietSeconds":  8,
+    "AgainMs":  1000,
+    "Moves":  [
+                  {
+                      "Kind":  "quiet",
+                      "Sent":  1796366266050,
+                      "Seen":  1796366266412,
+                      "DelayMs":  362
+                  },
+                  {
+                      "Kind":  "again",
+                      "Sent":  1796366267488,
+                      "Seen":  1796366267707,
+                      "DelayMs":  219
+                  },
+                  {
+                      "Kind":  "quiet",
+                      "Sent":  1796366275782,
+                      "Seen":  1796366276730,
+                      "DelayMs":  948
+                  },
+                  {
+                      "Kind":  "again",
+                      "Sent":  1796366277809,
+                      "Seen":  1796366278044,
+                      "DelayMs":  235
+                  },
+                  {
+                      "Kind":  "quiet",
+                      "Sent":  1796366286132,
+                      "Seen":  1796366287045,
+                      "DelayMs":  913
+                  },
+                  {
+                      "Kind":  "again",
+                      "Sent":  1796366288107,
+                      "Seen":  1796366288360,
+                      "DelayMs":  253
+                  },
+                  {
+                      "Kind":  "quiet",
+                      "Sent":  1796366296460,
+                      "Seen":  1796366297395,
+                      "DelayMs":  935
+                  },
+                  {
+                      "Kind":  "again",
+                      "Sent":  1796366298431,
+                      "Seen":  1796366298716,
+                      "DelayMs":  285
+                  },
+                  {
+                      "Kind":  "quiet",
+                      "Sent":  1796366306784,
+                      "Seen":  1796366307754,
+                      "DelayMs":  970
+                  },
+                  {
+                      "Kind":  "again",
+                      "Sent":  1796366308839,
+                      "Seen":  1796366309055,
+                      "DelayMs":  216
+                  }
+              ],
+    "QuietMaxMs":  970,
+    "AgainMaxMs":  285,
+    "Missed":  0
+}

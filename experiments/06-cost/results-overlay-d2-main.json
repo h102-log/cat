@@ -1,0 +1,424 @@
+﻿{
+    "Date":  "2026-12-04 15:52",
+    "Label":  "d2-main",
+    "Environment":  {
+                        "WtVersion":  "1.25.261109001",
+                        "WtPid":  12872,
+                        "Dpi":  144,
+                        "Frame":  "298,200,1734x1207",
+                        "LogicalCores":  16,
+                        "OverlayExe":  "nyang-overlay.exe",
+                        "OverlayExeWritten":  "2026-12-04 14:52",
+                        "WarmupSeconds":  20,
+                        "IntervalSeconds":  30,
+                        "BeforeStart":  "",
+                        "AfterStart":  ""
+                    },
+    "Baseline":  {
+                     "Seconds":  120.1,
+                     "Samples":  5,
+                     "WtCpuPercent":  1.262,
+                     "WtPrivateMBStart":  118.32,
+                     "WtPrivateMBEnd":  117.96,
+                     "WtPrivateMBMin":  117.96,
+                     "WtPrivateMBMax":  118.32,
+                     "WtPrivateMBPerMinute":  -0.1799,
+                     "WtHandles":  "1083 -\u003e 1058",
+                     "ForegroundSamples":  5
+                 },
+    "Overlay":  {
+                    "Seconds":  599.80000000000007,
+                    "Samples":  21,
+                    "WtCpuPercent":  1.982,
+                    "WtPrivateMBStart":  118.86,
+                    "WtPrivateMBEnd":  118.51,
+                    "WtPrivateMBMin":  118.51,
+                    "WtPrivateMBMax":  118.86,
+                    "WtPrivateMBPerMinute":  -0.035,
+                    "WtHandles":  "1096 -\u003e 1086",
+                    "ForegroundSamples":  21,
+                    "OverlayCpuPercent":  3.41,
+                    "OverlayExeCpuPercent":  1.271,
+                    "OverlayPrivateMB":  "223 -\u003e 212",
+                    "OverlayProcs":  "7 -\u003e 7"
+                },
+    "Refinds":  1,
+    "RoomsMessages":  1,
+    "Sessions":  4,
+    "PairedSessions":  3,
+    "Breakdown":  {
+                      "Seconds":  600,
+                      "Processes":  [
+                                        {
+                                            "Pid":  17136,
+                                            "Kind":  "exe",
+                                            "CpuPercent":  1.271
+                                        },
+                                        {
+                                            "Pid":  6652,
+                                            "Kind":  "gpu-process",
+                                            "CpuPercent":  1.219
+                                        },
+                                        {
+                                            "Pid":  4464,
+                                            "Kind":  "renderer",
+                                            "CpuPercent":  0.846
+                                        },
+                                        {
+                                            "Pid":  5604,
+                                            "Kind":  "browser",
+                                            "CpuPercent":  0.068
+                                        },
+                                        {
+                                            "Pid":  456,
+                                            "Kind":  "crashpad-handler",
+                                            "CpuPercent":  0.005
+                                        },
+                                        {
+                                            "Pid":  16936,
+                                            "Kind":  "utility network.mojom.NetworkService",
+                                            "CpuPercent":  0.003
+                                        },
+                                        {
+                                            "Pid":  13296,
+                                            "Kind":  "utility storage.mojom.StorageService",
+                                            "CpuPercent":  0
+                                        }
+                                    ],
+                      "ExeThreads":  [
+                                         {
+                                             "Tid":  5512,
+                                             "Name":  "",
+                                             "CpuPercent":  1.078
+                                         },
+                                         {
+                                             "Tid":  7464,
+                                             "Name":  "",
+                                             "CpuPercent":  0.154
+                                         },
+                                         {
+                                             "Tid":  14268,
+                                             "Name":  "tokio-rt-worker",
+                                             "CpuPercent":  0.031
+                                         }
+                                     ]
+                  },
+    "OverlayLog":  [
+                       "WT 창 11142818에 오버레이 창 6031006를 붙였습니다",
+                       "WT 창 11142818의 분할 창을 다시 찾았습니다: 4개, 탭 머리 1개"
+                   ],
+    "Samples":  [
+                    {
+                        "Phase":  "baseline",
+                        "T":  0,
+                        "WtCpu":  0.796875,
+                        "WtPrivateMB":  118.32,
+                        "WtHandles":  1083,
+                        "OverlayCpu":  null,
+                        "OverlayExeCpu":  null,
+                        "OverlayPrivateMB":  null,
+                        "OverlayProcs":  null,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "baseline",
+                        "T":  30,
+                        "WtCpu":  1.28125,
+                        "WtPrivateMB":  118.21,
+                        "WtHandles":  1075,
+                        "OverlayCpu":  null,
+                        "OverlayExeCpu":  null,
+                        "OverlayPrivateMB":  null,
+                        "OverlayProcs":  null,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "baseline",
+                        "T":  60.1,
+                        "WtCpu":  1.765625,
+                        "WtPrivateMB":  118.16,
+                        "WtHandles":  1074,
+                        "OverlayCpu":  null,
+                        "OverlayExeCpu":  null,
+                        "OverlayPrivateMB":  null,
+                        "OverlayProcs":  null,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "baseline",
+                        "T":  90.1,
+                        "WtCpu":  2.109375,
+                        "WtPrivateMB":  118.16,
+                        "WtHandles":  1074,
+                        "OverlayCpu":  null,
+                        "OverlayExeCpu":  null,
+                        "OverlayPrivateMB":  null,
+                        "OverlayProcs":  null,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "baseline",
+                        "T":  120.1,
+                        "WtCpu":  2.3125,
+                        "WtPrivateMB":  117.96,
+                        "WtHandles":  1058,
+                        "OverlayCpu":  null,
+                        "OverlayExeCpu":  null,
+                        "OverlayPrivateMB":  null,
+                        "OverlayProcs":  null,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  140.4,
+                        "WtCpu":  2.796875,
+                        "WtPrivateMB":  118.86,
+                        "WtHandles":  1096,
+                        "OverlayCpu":  1.906,
+                        "OverlayExeCpu":  0.219,
+                        "OverlayPrivateMB":  223,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  170.5,
+                        "WtCpu":  3.3125,
+                        "WtPrivateMB":  118.59,
+                        "WtHandles":  1097,
+                        "OverlayCpu":  2.953,
+                        "OverlayExeCpu":  0.672,
+                        "OverlayPrivateMB":  215.2,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  200.6,
+                        "WtCpu":  3.90625,
+                        "WtPrivateMB":  118.61,
+                        "WtHandles":  1098,
+                        "OverlayCpu":  4.188,
+                        "OverlayExeCpu":  1.078,
+                        "OverlayPrivateMB":  210.8,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  230.7,
+                        "WtCpu":  4.46875,
+                        "WtPrivateMB":  118.61,
+                        "WtHandles":  1099,
+                        "OverlayCpu":  5.203,
+                        "OverlayExeCpu":  1.453,
+                        "OverlayPrivateMB":  210.9,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  260.8,
+                        "WtCpu":  5.03125,
+                        "WtPrivateMB":  118.58,
+                        "WtHandles":  1094,
+                        "OverlayCpu":  6.219,
+                        "OverlayExeCpu":  1.75,
+                        "OverlayPrivateMB":  210.5,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  291,
+                        "WtCpu":  5.640625,
+                        "WtPrivateMB":  118.63,
+                        "WtHandles":  1094,
+                        "OverlayCpu":  7.234,
+                        "OverlayExeCpu":  2.203,
+                        "OverlayPrivateMB":  210.8,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  321,
+                        "WtCpu":  6.28125,
+                        "WtPrivateMB":  118.61,
+                        "WtHandles":  1096,
+                        "OverlayCpu":  8.078,
+                        "OverlayExeCpu":  2.547,
+                        "OverlayPrivateMB":  211.2,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  351.1,
+                        "WtCpu":  6.765625,
+                        "WtPrivateMB":  118.63,
+                        "WtHandles":  1098,
+                        "OverlayCpu":  8.953,
+                        "OverlayExeCpu":  2.906,
+                        "OverlayPrivateMB":  211.2,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  381.2,
+                        "WtCpu":  7.328125,
+                        "WtPrivateMB":  118.53,
+                        "WtHandles":  1090,
+                        "OverlayCpu":  10,
+                        "OverlayExeCpu":  3.281,
+                        "OverlayPrivateMB":  211.1,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  411.3,
+                        "WtCpu":  8.015625,
+                        "WtPrivateMB":  118.53,
+                        "WtHandles":  1090,
+                        "OverlayCpu":  11,
+                        "OverlayExeCpu":  3.688,
+                        "OverlayPrivateMB":  210.9,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  441.4,
+                        "WtCpu":  8.859375,
+                        "WtPrivateMB":  118.53,
+                        "WtHandles":  1090,
+                        "OverlayCpu":  12.109,
+                        "OverlayExeCpu":  4.125,
+                        "OverlayPrivateMB":  211.9,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  471.5,
+                        "WtCpu":  9.546875,
+                        "WtPrivateMB":  118.53,
+                        "WtHandles":  1090,
+                        "OverlayCpu":  13,
+                        "OverlayExeCpu":  4.438,
+                        "OverlayPrivateMB":  211.6,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  501.6,
+                        "WtCpu":  9.9375,
+                        "WtPrivateMB":  118.53,
+                        "WtHandles":  1090,
+                        "OverlayCpu":  14.062,
+                        "OverlayExeCpu":  4.828,
+                        "OverlayPrivateMB":  211.4,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  531.6,
+                        "WtCpu":  10.609375,
+                        "WtPrivateMB":  118.53,
+                        "WtHandles":  1090,
+                        "OverlayCpu":  15.234,
+                        "OverlayExeCpu":  5.25,
+                        "OverlayPrivateMB":  211,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  561.7,
+                        "WtCpu":  11.078125,
+                        "WtPrivateMB":  118.57,
+                        "WtHandles":  1092,
+                        "OverlayCpu":  16.406,
+                        "OverlayExeCpu":  5.703,
+                        "OverlayPrivateMB":  212,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  591.8,
+                        "WtCpu":  11.671875,
+                        "WtPrivateMB":  118.65,
+                        "WtHandles":  1096,
+                        "OverlayCpu":  17.578,
+                        "OverlayExeCpu":  6,
+                        "OverlayPrivateMB":  211.7,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  621.9,
+                        "WtCpu":  12.15625,
+                        "WtPrivateMB":  118.65,
+                        "WtHandles":  1096,
+                        "OverlayCpu":  18.531,
+                        "OverlayExeCpu":  6.422,
+                        "OverlayPrivateMB":  211.4,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  652,
+                        "WtCpu":  12.8125,
+                        "WtPrivateMB":  118.52,
+                        "WtHandles":  1086,
+                        "OverlayCpu":  19.5,
+                        "OverlayExeCpu":  6.828,
+                        "OverlayPrivateMB":  211.4,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  682,
+                        "WtCpu":  13.40625,
+                        "WtPrivateMB":  118.52,
+                        "WtHandles":  1086,
+                        "OverlayCpu":  20.312,
+                        "OverlayExeCpu":  7.109,
+                        "OverlayPrivateMB":  212,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  712.1,
+                        "WtCpu":  14.28125,
+                        "WtPrivateMB":  118.52,
+                        "WtHandles":  1086,
+                        "OverlayCpu":  21.406,
+                        "OverlayExeCpu":  7.484,
+                        "OverlayPrivateMB":  211.2,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    },
+                    {
+                        "Phase":  "overlay",
+                        "T":  740.2,
+                        "WtCpu":  14.6875,
+                        "WtPrivateMB":  118.51,
+                        "WtHandles":  1086,
+                        "OverlayCpu":  22.359,
+                        "OverlayExeCpu":  7.844,
+                        "OverlayPrivateMB":  212,
+                        "OverlayProcs":  7,
+                        "Foreground":  true
+                    }
+                ]
+}

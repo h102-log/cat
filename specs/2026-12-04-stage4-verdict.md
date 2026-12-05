@@ -26,10 +26,10 @@
 - [x] A6 06의 Q3 행이 30분 측정의 숫자로 갱신되어 있다 → 수동: docs/06 Q3 행 (선택지 세 개를 제안으로 적음)
 
 ## 남은 것
-- [ ] R1 (미결) 유휴 CPU가 30분 측정에서 1%를 넘었다(웹뷰 포함 2.30–2.66%, 실행 파일만 1.02–1.32%) — overlay/src/tracker.rs:19 판정은 사용자가 한다(06의 Q3). 줄이기로 하면 후보는 폴링 주기 250ms, 주기마다 읽는 속성 수, 웹뷰의 8fps 공유 타이머이고(추론), 어느 쪽이 얼마를 차지하는지는 재지 않았다
+- [x] R1 (미결) 유휴 CPU가 30분 측정에서 1%를 넘었다(웹뷰 포함 2.30–2.66%, 실행 파일만 1.02–1.32%) — overlay/src/tracker.rs:19 판정은 사용자가 한다(06의 Q3). 줄이기로 하면 후보는 폴링 주기 250ms, 주기마다 읽는 속성 수, 웹뷰의 8fps 공유 타이머이고(추론), 어느 쪽이 얼마를 차지하는지는 재지 않았다 → specs/2026-12-04-overlay-idle-cpu.md
 - [ ] R2 (미결) 고양이 자리·창 하단 자리·탭 머리 자리와 배율 규칙(Q2), 시간 시작값 5개(Q14)는 사용자가 V2를 본 뒤 정한다 — overlay/README.md:87 "시작값" 표의 상태 칸이 "시작값"인 줄
 - [ ] R3 (미검증) 사용자가 V2(실제 화면, 절전 해제·해상도 변경·모니터 연결·해제, 전체화면 앱)를 보지 않았다 — overlay/README.md:34 띄우는 명령과 볼 것 6가지가 그 절에 있다
 - [ ] R4 (보류) 1번 조각의 10분 측정(웹뷰 포함 1.00%, 실행 파일만 0.44%)과 이번 분할 창 4개 측정(2.66%, 1.32%)의 차이를 가르지 않았다 — experiments/06-cost/README.md:98 1번 조각은 사용자의 WT 프로세스에 띄운 창, 이번은 포터블 WT다. 같은 빌드를 사용자 WT의 테스트 창에 붙여 `measure-overlay.ps1`로 10분 재면 가를 수 있다(사용자 WT에 붙으므로 먼저 묻는다)
-- [ ] R5 (수용) 측정 중 분할 창에 Claude Code 세션이 없어 고양이가 모두 잤다 — experiments/06-cost/measure-overlay.ps1:157 세션이 쉬는(Idle) 고양이는 프레임이 500ms마다 바뀌어(수면은 1000ms) 웹뷰가 더 자주 그린다. 세션을 띄운 채 같은 스크립트로 재면 된다
+- [x] R5 (수용) 측정 중 분할 창에 Claude Code 세션이 없어 고양이가 모두 잤다 — experiments/06-cost/measure-overlay.ps1:157 세션이 쉬는(Idle) 고양이는 프레임이 500ms마다 바뀌어(수면은 1000ms) 웹뷰가 더 자주 그린다. 세션을 띄운 채 같은 스크립트로 재면 된다 → specs/2026-12-04-overlay-idle-cpu.md
 
 닿는 곳: specs/2026-12-04-stage4-verdict.md, specs/2026-12-04-wt-overlay-robustness.md, experiments/06-cost/measure-overlay.ps1, experiments/06-cost/results-overlay-a-4panes-150.json, experiments/06-cost/results-overlay-b-2panes-100.json, experiments/06-cost/results-overlay-c-2tabs-150.json, experiments/06-cost/README.md, overlay/README.md, docs/03-nyang-terminal-plan-v2-revisions.md, docs/05-nyang-terminal-work-plan.md, docs/06-nyang-terminal-decision-ledger.md, CLAUDE.md, README.md

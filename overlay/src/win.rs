@@ -12,18 +12,18 @@ use windows::Win32::UI::Accessibility::{HWINEVENTHOOK, SetWinEventHook};
 use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetProcessDpiAwarenessContext};
 use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
-    EVENT_SYSTEM_MINIMIZESTART, EnumWindows, GW_HWNDPREV, GWL_EXSTYLE, GetClassNameW, GetMessageW, GetWindow, GetWindowLongPtrW,
+    EVENT_SYSTEM_MINIMIZESTART, FindWindowExW, GW_HWNDPREV, GWL_EXSTYLE, GetMessageW, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
     GetWindowRect, GetWindowThreadProcessId, HWND_TOP, IsIconic, IsWindowVisible, MSG, OBJID_CARET, OBJID_CURSOR, OBJID_WINDOW,
     PM_NOREMOVE, PeekMessageW, PostThreadMessageW, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
     SetWindowLongPtrW, SetWindowPos, WINEVENT_OUTOFCONTEXT, WM_APP, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
 };
-use windows::core::BOOL;
+use windows::core::{BOOL, PCWSTR, w};
 
 use crate::geometry::Place;
 
 // WT 최상위 창의 창 클래스 (experiments/05-geometry/track.ps1에서 쓴 값).
-const WT_CLASS: &str = "CASCADIA_HOSTING_WINDOW_CLASS";
+const WT_CLASS: PCWSTR = w!("CASCADIA_HOSTING_WINDOW_CLASS");
 
 fn hwnd(value: isize) -> HWND {
     HWND(value as *mut c_void)
@@ -42,19 +42,16 @@ pub fn dpi_aware() {
 }
 
 /// 보이는 WT 최상위 창.
+// [이유] 주기마다 부른다. 모든 최상위 창(이 PC에서 약 200개)을 훑으며 창마다 클래스 이름을 읽지 않고,
+//        클래스로 바로 찾아 유휴 CPU를 줄인다(specs/2026-12-04-overlay-idle-cpu.md D3).
 pub fn wt_windows() -> Vec<isize> {
-    unsafe extern "system" fn each(window: HWND, found: LPARAM) -> BOOL {
-        let found = unsafe { &mut *(found.0 as *mut Vec<isize>) };
-        let mut class = [0u16; 64];
-        let len = unsafe { GetClassNameW(window, &mut class) } as usize;
-        if String::from_utf16_lossy(&class[..len]) == WT_CLASS && unsafe { IsWindowVisible(window) }.as_bool() {
+    let mut found = Vec::new();
+    let mut after: Option<HWND> = None;
+    while let Ok(window) = unsafe { FindWindowExW(None, after, WT_CLASS, PCWSTR::null()) } {
+        if unsafe { IsWindowVisible(window) }.as_bool() {
             found.push(window.0 as isize);
         }
-        true.into()
-    }
-    let mut found: Vec<isize> = Vec::new();
-    unsafe {
-        let _ = EnumWindows(Some(each), LPARAM(&mut found as *mut Vec<isize> as isize));
+        after = Some(window);
     }
     found
 }
@@ -115,6 +112,11 @@ pub fn window_rect(window: isize) -> Option<Rect> {
     let mut r = RECT::default();
     unsafe { GetWindowRect(hwnd(window), &mut r) }.ok()?;
     Some(rect(r))
+}
+
+/// 지금 전경인 최상위 창.
+pub fn foreground() -> isize {
+    unsafe { GetForegroundWindow() }.0 as isize
 }
 
 /// z-order에서 바로 위에 있는 창.
