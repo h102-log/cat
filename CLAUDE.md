@@ -6,7 +6,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 냥터미널(Nyang Terminal)은 Windows Terminal(WT) 분할 창마다 픽셀 고양이를 한 마리씩 살게 하고, 그 창에서 도는 Claude Code 세션의 상태를 소리 없는 연출로 보여주는 투명 오버레이 장난감입니다.
 
-**제품 코드는 2단계의 Cat-Broker(`broker/`, Rust 크레이트), 3단계 Canvas 엔진(`engine/`, 상태 → 상황 매핑, 소품, 방 배치와 플레이그라운드), 4단계 WT 오버레이의 1–3번 조각과 5번 조각(`overlay/`, Tauri 2 크레이트 `nyang-overlay`: 연결 뼈대, 견고성, 저하 규칙, 유휴 CPU 줄이기)까지 있습니다.** 오버레이는 실제 분할 창과 `claude --settings <오버레이가 쓴 파일>`로 띄운 세션을 고양이로 잇고, 가려진 탭의 세션은 탭 머리에, 방과 짝짓지 못한 세션은 창 하단에 그립니다. hook 설치·종료 UI는 아직 없습니다(`overlay/README.md`). 그 밖에 계획·조사 문서(`docs/`), 로드맵 1–2단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)가 있습니다. 빌드와 테스트 체계는 `broker/`, `engine/`, `overlay/`에 있고(명령은 각 디렉터리의 `README.md`. `overlay/`는 `engine`의 `npm run build`가 먼저입니다), 린트 설정과 CI는 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
+**제품 코드는 2단계의 Cat-Broker(`broker/`, Rust 크레이트), 3단계 Canvas 엔진(`engine/`, 상태 → 상황 매핑, 소품, 방 배치와 플레이그라운드), 4단계 WT 오버레이의 1–3번 조각과 5번 조각(`overlay/`, Tauri 2 크레이트 `nyang-overlay`: 연결 뼈대, 견고성, 저하 규칙, 유휴 CPU 줄이기)과 5단계 설치·제거·종료의 1번 조각(저장한 포트·토큰, hook 병합 설치·제거, 재시작 안내, 트레이)까지 있습니다.** 오버레이는 실제 분할 창과 hook을 설치한 뒤 시작한 세션(또는 `claude --settings <오버레이가 쓴 파일>`로 띄운 세션)을 고양이로 잇고, 가려진 탭의 세션은 탭 머리에, 방과 짝짓지 못한 세션은 창 하단에 그립니다. hook은 첫 실행 질문이나 트레이 메뉴로 Claude Code 사용자 설정에 병합하고, 끝낼 때는 트레이의 "종료"를 씁니다(`overlay/README.md`의 "설치·제거·종료"). 오버레이보다 먼저 시작한 세션의 처리와 설치 프로그램은 아직 없습니다. 그 밖에 계획·조사 문서(`docs/`), 로드맵 1–2단계 실험 스크립트와 원자료(`experiments/`), 스프라이트 생성기(`sprites/`)가 있습니다. 빌드와 테스트 체계는 `broker/`, `engine/`, `overlay/`에 있고(명령은 각 디렉터리의 `README.md`. `overlay/`는 `engine`의 `npm run build`가 먼저입니다), 린트 설정과 CI는 없습니다. 문서, 코드 주석, 커밋 메시지는 모두 한국어입니다.
 
 ## 어느 문서가 기준인가
 
@@ -27,7 +27,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 실행 파일 1개 안에 Cat-Broker(공유 코어)와 WT 오버레이(WebView2, Tauri 권장)가 들어갑니다. 세 데이터 경로가 세션-창 레지스트리(`session_id → WT_SESSION → (창, 표시 문자열, RuntimeId, 사각형)`)에서 만납니다.
 
-- **상태 경로:** Claude Code hook → Broker(상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프) → `ws://127.0.0.1:<port>` + 실행별 토큰 → TypeScript Canvas 엔진. 반영안은 대부분 `http` hook, `SessionStart`만 command hook(Node)이며, hook에서 PowerShell을 띄우지 않고 실패해도 종료 코드 0입니다.
+- **상태 경로:** Claude Code hook → Broker(상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프) → `ws://127.0.0.1:<port>` + 토큰 → TypeScript Canvas 엔진. 포트와 토큰은 오버레이가 한 번 정해 `%LOCALAPPDATA%\nyang-terminal\install.json`에 저장하고 설치한 hook에 그대로 적습니다(`--settings`나 `--port`를 준 실행과 `cat-broker run`은 실행마다 새로 정합니다). 반영안은 대부분 `http` hook, `SessionStart`만 command hook(Node)이며, hook에서 PowerShell을 띄우지 않고 실패해도 종료 코드 0입니다.
 - **위치 경로:** WT → UIA `TermControl`의 `BoundingRectangle` → 레지스트리.
 - **handshake 경로:** `SessionStart` command hook이 출력 JSON의 `terminalSequence`로 OSC 2 제목 `nyang:<session_id 앞 8자>`를 쓰면, 오버레이가 UIA `HelpText`를 폴링해 표식을 찾고 그 `RuntimeId`에 세션을 기록합니다. 대화가 시작되면 Claude Code가 제목을 덮어쓰므로 표식은 한 번 잡아 저장해야 합니다. 참고 구현은 `experiments/04-handshake/hook.mjs`입니다.
 - Canvas 엔진은 브라우저 Canvas만 써야 합니다. 나중에 VS Code Webview에서 재사용하는 것이 설계 목표입니다.
@@ -62,7 +62,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File <스크립트>.ps1 [매개�
 - `.ps1`은 **UTF-8 BOM 포함**으로 저장합니다. Windows PowerShell 5.1은 BOM 없는 UTF-8을 CP949로 읽어 한글에서 구문 오류가 납니다.
 - `-w 0` 대신 전용 테스트 창 `-w nyang-exp1`을 씁니다. `-w 0`은 사용자가 쓰는 창을 쪼갤 수 있습니다.
 - 픽셀 검증은 `CopyFromScreen`이 아니라 `PrintWindow(PW_RENDERFULLCONTENT)`로 합니다(가려진 창을 찍지 않도록).
-- hook 실험은 `claude --settings <임시 파일>`로만 주입하고, 사용자 전역 `~/.claude/settings.json`은 건드리지 않습니다. 프로젝트 설정에 잠깐 둘 때는 환경 변수(예: `NYANG_EXP4_RUN`)가 있는 실험 세션에서만 동작하게 걸고, 끝나면 지웁니다.
+- hook 실험은 `claude --settings <임시 파일>`로만 주입하고, 사용자 전역 `~/.claude/settings.json`은 건드리지 않습니다. 오버레이의 설치·제거를 볼 때는 `CLAUDE_CONFIG_DIR`(전역 설정의 복사본을 둔 폴더)과 `NYANG_DATA_DIR`을 임시 폴더로 주고, 실험 스크립트가 오버레이를 띄울 때는 `--settings`를 주어 첫 실행 질문이 뜨지 않게 합니다. 프로젝트 설정에 잠깐 둘 때는 환경 변수(예: `NYANG_EXP4_RUN`)가 있는 실험 세션에서만 동작하게 걸고, 끝나면 지웁니다.
 - `claude`는 PowerShell 래퍼로 감싸 끝난 뒤 `exit 0`합니다. 강제 종료된 claude는 종료 코드가 0이 아니라 분할 창이 닫히지 않기 때문입니다.
 - 실험 README는 합격 기준(제안값) → 판정(날짜) → 환경 → 방법 → 결과 → 범위와 한계 → 구현에 반영할 것 순서로 쓰고, 원자료(`results*.json`, `*.log`)도 커밋합니다.
 

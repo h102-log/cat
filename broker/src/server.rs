@@ -1,5 +1,5 @@
 //! hook 수신(POST /hook), 상태 송출(GET /ws), 보정 루프 구동, 2단계용 로그.
-//! 127.0.0.1에만 바인딩하고 실행 때마다 만든 토큰을 요구한다(계획서 v2 리스크 6).
+//! 127.0.0.1에만 바인딩하고 토큰을 요구한다(계획서 v2 리스크 6). 토큰은 실행 때마다 만들거나 저장해 둔 것을 받는다(`Options::token`).
 use std::collections::HashMap;
 use std::fs::File;
 use std::io::Write;
@@ -26,6 +26,8 @@ const TICK: Duration = Duration::from_secs(1);
 
 pub struct Options {
     pub port: u16,
+    /// 쓸 토큰. 없으면 새로 만든다. 저장해 둔 주소로 뜨는 쪽(오버레이)이 넣는다.
+    pub token: Option<String>,
     pub log_dir: Option<PathBuf>,
     pub settings: Option<PathBuf>,
     pub raw: bool,
@@ -34,7 +36,7 @@ pub struct Options {
 impl Options {
     /// `[--port N] [--log-dir DIR] [--settings FILE] [--raw]`
     pub fn parse(args: &[String]) -> Options {
-        let mut opts = Options { port: 0, log_dir: None, settings: None, raw: false };
+        let mut opts = Options { port: 0, token: None, log_dir: None, settings: None, raw: false };
         let mut it = args.iter();
         while let Some(a) = it.next() {
             match a.as_str() {
@@ -113,10 +115,33 @@ fn unix_ms() -> Ms {
     SystemTime::now().duration_since(UNIX_EPOCH).map(|d| d.as_millis() as Ms).unwrap_or(0)
 }
 
-fn new_token() -> String {
+pub fn new_token() -> String {
     let mut bytes = [0u8; 16];
     getrandom::fill(&mut bytes).expect("os random");
     bytes.iter().map(|b| format!("{b:02x}")).collect()
+}
+
+// [의도] 포트를 고를 때는 20000–39999에서 고른다.
+// [이유] 고른 포트는 저장돼 사용자 설정의 hook에 적히고 다음 실행에도 쓰인다(specs/2026-12-05-overlay-install-tray.md D5).
+//        운영체제가 나가는 연결에 잠깐씩 내주는 범위(Windows 기본 49152–65535)의 포트는 그때 다른 연결이 쓰고 있을 수 있다.
+pub fn candidate_port(random: u16) -> u16 {
+    20_000 + random % 20_000
+}
+
+/// 127.0.0.1의 수신 소켓. `port`가 0이면 `candidate_port` 가운데 비어 있는 것을 고르고, 여러 번 해도 못 잡으면 운영체제에 맡긴다.
+pub fn listen(port: u16) -> std::io::Result<std::net::TcpListener> {
+    let bind = |port: u16| std::net::TcpListener::bind(("127.0.0.1", port));
+    if port != 0 {
+        return bind(port);
+    }
+    for _ in 0..16 {
+        let mut bytes = [0u8; 2];
+        getrandom::fill(&mut bytes).expect("os random");
+        if let Ok(listener) = bind(candidate_port(u16::from_le_bytes(bytes))) {
+            return Ok(listener);
+        }
+    }
+    bind(0)
 }
 
 pub fn router(app: Arc<App>) -> Router {
@@ -131,10 +156,13 @@ pub struct Bound {
     listener: tokio::net::TcpListener,
 }
 
-pub async fn bind(opts: Options) -> Bound {
-    let token = new_token();
-    let listener = tokio::net::TcpListener::bind(("127.0.0.1", opts.port)).await.expect("bind 127.0.0.1");
-    let port = listener.local_addr().expect("local addr").port();
+/// 수신 주소를 잡는다. 포트를 잡지 못하면(이미 쓰는 중) 오류를 돌려준다.
+pub async fn bind(opts: Options) -> std::io::Result<Bound> {
+    let listener = listen(opts.port)?;
+    listener.set_nonblocking(true)?;
+    let listener = tokio::net::TcpListener::from_std(listener)?;
+    let token = opts.token.clone().unwrap_or_else(new_token);
+    let port = listener.local_addr()?.port();
 
     let open = |name: &str| {
         let dir = opts.log_dir.as_ref()?;
@@ -146,7 +174,7 @@ pub async fn bind(opts: Options) -> Bound {
         let exe = std::env::current_exe().expect("current exe");
         std::fs::write(path, hook_settings(&exe.to_string_lossy(), port, &token).to_string()).expect("write settings");
     }
-    Bound { port, token, app, listener }
+    Ok(Bound { port, token, app, listener })
 }
 
 impl Bound {
@@ -157,7 +185,7 @@ impl Bound {
 }
 
 pub async fn run(opts: Options) {
-    let bound = bind(opts).await;
+    let bound = bind(opts).await.expect("bind 127.0.0.1");
     println!("{}", json!({ "port": bound.port, "token": bound.token }));
     bound.serve().await;
 }

@@ -13,7 +13,8 @@ use windows::Win32::UI::HiDpi::{DPI_AWARENESS_CONTEXT_PER_MONITOR_AWARE_V2, SetP
 use windows::Win32::UI::WindowsAndMessaging::{
     EVENT_OBJECT_CREATE, EVENT_OBJECT_HIDE, EVENT_OBJECT_LOCATIONCHANGE, EVENT_SYSTEM_FOREGROUND, EVENT_SYSTEM_MINIMIZEEND,
     EVENT_SYSTEM_MINIMIZESTART, FindWindowExW, GW_HWNDPREV, GWL_EXSTYLE, GetMessageW, GetForegroundWindow, GetWindow, GetWindowLongPtrW,
-    GetWindowRect, GetWindowThreadProcessId, HWND_TOP, IsIconic, IsWindowVisible, MSG, OBJID_CARET, OBJID_CURSOR, OBJID_WINDOW,
+    GetWindowRect, GetWindowThreadProcessId, HWND_TOP, IDYES, IsIconic, IsWindowVisible, MB_ICONERROR, MB_ICONINFORMATION, MB_ICONQUESTION,
+    MB_OK, MB_SETFOREGROUND, MB_YESNO, MESSAGEBOX_RESULT, MESSAGEBOX_STYLE, MSG, MessageBoxW, OBJID_CARET, OBJID_CURSOR, OBJID_WINDOW,
     PM_NOREMOVE, PeekMessageW, PostThreadMessageW, SWP_ASYNCWINDOWPOS, SWP_NOACTIVATE, SWP_NOMOVE, SWP_NOSIZE, SWP_NOZORDER,
     SetWindowLongPtrW, SetWindowPos, WINEVENT_OUTOFCONTEXT, WM_APP, WS_EX_APPWINDOW, WS_EX_LAYERED, WS_EX_NOACTIVATE,
     WS_EX_TOOLWINDOW, WS_EX_TOPMOST, WS_EX_TRANSPARENT,
@@ -163,6 +164,22 @@ pub fn set_pos(overlay: isize, place: Place, bounds: Option<Rect>) {
     unsafe {
         let _ = SetWindowPos(hwnd(overlay), after, b.x, b.y, b.w, b.h, flags);
     }
+}
+
+fn message_box(title: &str, text: &str, style: MESSAGEBOX_STYLE) -> MESSAGEBOX_RESULT {
+    let wide = |text: &str| text.encode_utf16().chain([0]).collect::<Vec<u16>>();
+    let (title, text) = (wide(title), wide(text));
+    unsafe { MessageBoxW(None, PCWSTR(text.as_ptr()), PCWSTR(title.as_ptr()), style | MB_SETFOREGROUND) }
+}
+
+/// 예·아니오를 묻는 메시지 상자. 닫힐 때까지 부른 스레드가 멈춘다.
+pub fn ask(title: &str, text: &str) -> bool {
+    message_box(title, text, MB_YESNO | MB_ICONQUESTION) == IDYES
+}
+
+/// 알리는 메시지 상자. 닫힐 때까지 부른 스레드가 멈춘다.
+pub fn tell(title: &str, text: &str, error: bool) {
+    message_box(title, text, MB_OK | if error { MB_ICONERROR } else { MB_ICONINFORMATION });
 }
 
 /// 훅 스레드가 추적 스레드를 깨우는 까닭.

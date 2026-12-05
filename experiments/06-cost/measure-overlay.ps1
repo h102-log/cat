@@ -5,6 +5,7 @@
 #       -BeforeStart는 기준 구간이 끝나고 오버레이를 띄우기 직전에, -AfterStart는 띄우고 5초 뒤에 실행할 PowerShell 명령이다.
 #       탭 2개 조건에서 오버레이가 첫 탭의 분할 창을 한 번 본 뒤 둘째 탭으로 옮기는 데 쓴다(오버레이는 보인 적 있는 탭만 탭 머리로 기억한다).
 #       -Settings를 주면 오버레이가 그 파일에 hook 설정을 쓴다. idle-window.ps1로 연 분할 창의 세션이 그 파일을 기다렸다가 뜬다.
+#       주지 않으면 로그 폴더에 쓴다(쓰는 세션은 없다).
 # 기록에는 표본마다 테스트 창이 전경이었는지, 오버레이 구간의 프로세스별·실행 파일 스레드별 CPU, 분할 창과 짝지어진 세션 수가 들어간다.
 # 전제: 테스트 창은 사용자의 WT와 다른 프로세스(포터블 WT)다. 오버레이는 NYANG_ONLY_HWND로 그 창에만 붙이고, 끝나면 이 스크립트가 띄운 프로세스 트리만 끝낸다.
 #       측정하는 동안 PC가 절전에 들거나 화면이 꺼지지 않도록 SetThreadExecutionState를 건다. 이 스크립트가 끝나면 풀린다.
@@ -206,8 +207,9 @@ New-Item -ItemType Directory -Force $logDir | Out-Null
 $errLog = Join-Path $logDir 'overlay.err.log'
 if ($BeforeStart) { & ([scriptblock]::Create($BeforeStart)); Start-Sleep -Seconds 2 }
 $env:NYANG_ONLY_HWND = "$Hwnd"
-$overlayArgs = "--log-dir `"$logDir`""
-if ($Settings) { $overlayArgs += " --settings `"$Settings`"" }
+# --settings는 늘 준다. 그래야 오버레이가 전처럼 실행마다 새 주소로 뜨고, hook을 설치할지 묻는 상자도 띄우지 않는다(specs/2026-12-05-overlay-install-tray.md D7)
+if (-not $Settings) { $Settings = Join-Path $logDir 'claude-settings.json' }
+$overlayArgs = "--log-dir `"$logDir`" --settings `"$Settings`""
 $overlay = Start-Process -FilePath $Exe -ArgumentList $overlayArgs -RedirectStandardError $errLog -RedirectStandardOutput (Join-Path $logDir 'overlay.out.log') -PassThru -WindowStyle Hidden
 Remove-Item Env:NYANG_ONLY_HWND
 if ($AfterStart) { Start-Sleep -Seconds 5; & ([scriptblock]::Create($AfterStart)) }

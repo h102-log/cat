@@ -63,7 +63,8 @@ $logDir = Join-Path ([IO.Path]::GetTempPath()) "nyang-follow-$PID"
 New-Item -ItemType Directory -Force $logDir | Out-Null
 $broker = Join-Path $logDir 'broker.jsonl'
 $env:NYANG_ONLY_HWND = "$Hwnd"
-$overlay = Start-Process -FilePath $Exe -ArgumentList "--log-dir `"$logDir`"" -RedirectStandardError (Join-Path $logDir 'overlay.err.log') `
+# --settings를 주어야 오버레이가 전처럼 실행마다 새 주소로 뜨고, hook을 설치할지 묻는 상자도 띄우지 않는다(specs/2026-12-05-overlay-install-tray.md D7)
+$overlay = Start-Process -FilePath $Exe -ArgumentList "--log-dir `"$logDir`" --settings `"$(Join-Path $logDir 'claude-settings.json')`"" -RedirectStandardError (Join-Path $logDir 'overlay.err.log') `
     -RedirectStandardOutput (Join-Path $logDir 'overlay.out.log') -PassThru -WindowStyle Hidden
 Remove-Item Env:NYANG_ONLY_HWND
 
