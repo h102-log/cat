@@ -4,6 +4,7 @@ pub mod drag;
 pub mod geometry;
 pub mod menu;
 mod mouse;
+pub mod near;
 pub mod place;
 pub mod setup;
 pub mod track;

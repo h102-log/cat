@@ -7,12 +7,12 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use cat_broker::server::App;
-use cat_broker::state::{At, Rect, Room, Tab};
+use cat_broker::state::{At, Dot, Rect, Room, Tab};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::geometry::{self, Place};
 use crate::menu::Menu;
-use crate::mouse::{HitBox, Mouse};
+use crate::mouse::{self, HitBox, Mouse};
 use crate::place::{self, Home, Places};
 use crate::track::{self, Seen};
 use crate::uia::{PaneElement, TabElement, Uia};
@@ -28,6 +28,12 @@ const SETTLE: Duration = Duration::from_millis(30);
 // 끄는 동안 마우스 훅이 깨운 뒤 이만큼 지나 한 번 더 커서를 읽는다. 훅은 16ms에 한 번만 깨우므로 커서가 그 사이에 멈추면
 // 마지막 자리를 놓친다. 훅의 간격(`mouse.rs`의 `PULL_EVERY`)과 같은 시작값이다 (specs/2026-12-05-cat-drag.md D6).
 const TRAIL: Duration = Duration::from_millis(16);
+// 커서 근접: 훅이 깨운 뒤 이만큼 지나 커서를 한 번 더 읽는다. 훅은 50ms에 한 번만 깨우므로(`near.rs`의 `NEAR_EVERY`) 멈춘 자리를
+// 놓치지 않게 한다. 마지막으로 움직인 뒤 KEYS_FOR 동안은 KEYS_EVERY마다 키보드를 쳤는지 본다. 모두 시작값이다
+// (specs/2026-12-06-cursor-proximity.md D8·D9)
+const NEAR_TRAIL: Duration = Duration::from_millis(60);
+const KEYS_EVERY: Duration = Duration::from_millis(250);
+const KEYS_FOR: Duration = Duration::from_millis(2500);
 
 struct Tracked {
     /// 오버레이 창 핸들.
@@ -54,6 +60,14 @@ struct Held {
     /// 칸의 왼쪽 위에서 쥔 곳까지의 px. 끄는 동안 커서 아래에 칸의 같은 곳이 오게 한다.
     dx: i32,
     dy: i32,
+}
+
+/// 고양이 구역 안의 커서: 그 WT 창, 방, 제자리 칸 기준 도트.
+#[derive(Debug, Clone, PartialEq)]
+struct Near {
+    wt: isize,
+    runtime_id: String,
+    dot: Dot,
 }
 
 /// home은 고양이의 기본 자리와 중력을 읽고 쓸 데이터 폴더다. `--settings`나 `--port`를 준 실행은 None이다(끌기 스펙 D8).
@@ -87,6 +101,14 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
     let mut menus = 0u32;
     let mut trail_at: Option<Instant> = None;
     let mut boxes: Vec<HitBox> = Vec::new();
+    // [의도] 커서 근접: 훅이 구역 안의 이동을 알리면 커서를 읽어 그 방의 `cursor`로 보내고, 나가거나 단추·휠·키보드·쥠·메뉴가
+    //        있거나 구역이 옮겨지면 지운다
+    // [이유] 각본은 엔진이 짜고 오버레이는 커서 자리만 잰다(specs/2026-12-06-cursor-proximity.md D7·D8·D9). 자리를 아는 곳이 여기뿐이다
+    let mut near: Option<Near> = None;
+    let mut near_live = false;
+    let mut near_trail: Option<Instant> = None;
+    let mut near_moved: Option<Instant> = None;
+    let mut keys_at: Option<Instant> = None;
     // 개발용: 이 WT 창에만 붙는다. 검증할 때 작업 중인 다른 WT 창을 건드리지 않으려는 것이다.
     let only: Option<isize> = std::env::var("NYANG_ONLY_HWND").ok().and_then(|v| v.parse().ok());
     let self_elevated = win::elevated(std::process::id());
@@ -108,7 +130,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
     loop {
         let interval = every(&windows, changed_at);
         let mut wait = polled_at.map_or(Duration::ZERO, |at| interval.saturating_sub(at.elapsed()));
-        for at in settle_at.iter().chain(trail_at.iter()) {
+        for at in settle_at.iter().chain(trail_at.iter()).chain(near_trail.iter()).chain(keys_at.iter()) {
             wait = wait.min(at.saturating_duration_since(Instant::now()));
         }
         let first = woken.recv_timeout(wait).ok();
@@ -117,6 +139,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
         let mut released: Option<(Held, i32, i32)> = None;
         // 이번에 메뉴의 "놓으면 떨어지기"를 고른 고양이(WT 창, 방)
         let mut picked: Option<(isize, String)> = None;
+        let mut relocate = false;
         for wake in first.into_iter().chain(woken.try_iter()) {
             match wake {
                 Wake::Hint => hint_at = Some(Instant::now()),
@@ -134,6 +157,14 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 }
                 // 그 메뉴를 띄운 뒤에 다른 고양이의 메뉴를 띄웠으면 번호가 다르다
                 Wake::Picked { id } => picked = asked.take_if(|(asked, ..)| *asked == id).map(|(_, wt, runtime_id)| (wt, runtime_id)),
+                Wake::Near { live } => {
+                    near_live = live;
+                    relocate = true;
+                    if live {
+                        near_trail = Some(Instant::now() + NEAR_TRAIL);
+                        near_moved = Some(Instant::now());
+                    }
+                }
             }
             // [이유] 끌기는 분할 창이 바뀐 것이 아니다. 끄는 동안 250ms 폴링을 붙잡으면 UIA 읽기가 그만큼 는다
             if matches!(wake, Wake::Hint | Wake::Moved) {
@@ -141,6 +172,10 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             }
         }
         trail_at = trail_at.filter(|at| *at > Instant::now());
+        if near_trail.is_some_and(|at| at <= Instant::now()) {
+            near_trail = None;
+            relocate = true;
+        }
         // 깨어날 때마다 아래에서 오버레이를 맞춘다. 이벤트로 깨어났으면 SETTLE 뒤에 한 번 더 깨어난다.
         settle_at = if moved { Some(Instant::now() + SETTLE) } else { settle_at.filter(|at| *at > Instant::now()) };
 
@@ -219,7 +254,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 if changed {
                     changed_at = Instant::now();
                 }
-                app.update_window(*wt as u64, rooms_of(tracked, &mut places, held.as_ref()), tabs, &tags);
+                app.update_window(*wt as u64, rooms_of(tracked, &mut places, held.as_ref(), near.as_ref().filter(|near| near.wt == *wt)), tabs, &tags);
             }
         }
 
@@ -230,14 +265,14 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 places.dropped(&was.runtime_id, at);
                 save(home.as_deref(), &places);
             }
-            publish(&app, &windows, &mut places, was.wt, held.as_ref());
+            publish(&app, &windows, &mut places, was.wt, held.as_ref(), near.as_ref());
         }
         // 메뉴에서 고른 고양이: 떨어지기를 뒤집는다. 켰으면 있던 곳 아래의 바닥으로 가고, 그 고양이의 것이 새로 생기는 방의
         // 기본값이 된다(specs/2026-12-05-cat-gravity.md D7·D8)
         if let Some((wt, runtime_id)) = picked {
             places.toggled(&runtime_id);
             save(home.as_deref(), &places);
-            publish(&app, &windows, &mut places, wt, held.as_ref());
+            publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
         }
         // 쥔 고양이: 깨어날 때마다 커서를 따라 옮긴다. 자리가 그대로면 브로커가 내보내지 않는다
         if let Some(now) = held.take() {
@@ -248,24 +283,47 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 places.moved(&now.runtime_id, at);
                 held = Some(now);
             }
-            publish(&app, &windows, &mut places, wt, held.as_ref());
+            publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
         }
+
+        // 커서 근접: 마지막으로 움직인 뒤 키보드를 쳤으면 지운다. 다음 이동부터 다시 읽는다
+        if near.is_some() && win::typed_after(mouse::last_mouse()) {
+            near_live = false;
+            relocate = true;
+        }
+        if relocate || held.is_some() || menu.is_open() {
+            let now = if near_live && held.is_none() && !menu.is_open() { locate(&windows, &mut places, mouse::last_point()) } else { None };
+            if now != near {
+                let was = std::mem::replace(&mut near, now);
+                for wt in was.iter().chain(near.iter()).map(|n| n.wt).collect::<HashSet<_>>() {
+                    publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
+                }
+            }
+        }
+        keys_at = (near.is_some() && near_moved.is_some_and(|at| at.elapsed() < KEYS_FOR)).then(|| Instant::now() + KEYS_EVERY);
 
         // 마우스 훅이 잡을 칸. 바뀌었을 때만 훅 스레드에 넘긴다
         let mut cells = Vec::new();
         for (wt, tracked) in &windows {
             let Some(bounds) = tracked.bounds else { continue };
             let size = cell_size(tracked.overlay);
+            let on_screen = |rect: Rect| Rect { x: rect.x + bounds.x, y: rect.y + bounds.y, ..rect };
             for (element, rect) in &tracked.panes {
                 let Some(rect) = rect else { continue };
-                if let Some(hit) = place::hit(*rect, places.of(&element.runtime_id), size) {
-                    cells.push(HitBox { wt: *wt, cell: Rect { x: hit.x + bounds.x, y: hit.y + bounds.y, ..hit } });
+                let at = places.of(&element.runtime_id);
+                if let (Some(hit), Some(zone)) = (place::hit(*rect, at, size), place::zone(*rect, at, size)) {
+                    cells.push(HitBox { wt: *wt, cell: on_screen(hit), zone: on_screen(zone) });
                 }
             }
         }
         if cells != boxes {
             mouse.set(cells.clone());
             boxes = cells;
+            // 칸이나 방이 옮겨져 구역이 커서 밑으로 왔어도 커서를 움직이기 전에는 반응하지 않는다(스펙 D8)
+            if let Some(was) = near.take() {
+                near_live = false;
+                publish(&app, &windows, &mut places, was.wt, held.as_ref(), None);
+            }
         }
     }
 }
@@ -283,23 +341,40 @@ fn save(home: Option<&Path>, places: &Places) {
 }
 
 /// 보이는 분할 창을 방 목록으로 낸다. 방마다 고양이 자리와 중력을 싣고 사용자가 쥔 방을 표시한다. WT 창이 가려져 있으면 비어 있다.
-fn rooms_of(tracked: &Tracked, places: &mut Places, held: Option<&Held>) -> Vec<Room> {
+/// near는 이 WT 창의 구역 안에 든 커서이고, 그 방의 `cursor`로 싣는다.
+fn rooms_of(tracked: &Tracked, places: &mut Places, held: Option<&Held>, near: Option<&Near>) -> Vec<Room> {
     if tracked.bounds.is_none() {
         return Vec::new();
     }
     let room = |(element, rect): &(PaneElement, Option<Rect>)| {
         let id = &element.runtime_id;
         let held = held.is_some_and(|held| held.runtime_id == *id);
-        Some(Room { runtime_id: id.clone(), rect: (*rect)?, at: places.of(id), held, gravity: places.gravity(id) })
+        let cursor = near.filter(|near| near.runtime_id == *id).map(|near| near.dot);
+        Some(Room { runtime_id: id.clone(), rect: (*rect)?, at: places.of(id), held, gravity: places.gravity(id), cursor })
     };
     tracked.panes.iter().filter_map(room).collect()
 }
 
 /// WT 창 하나의 방 목록을 분할 창을 다시 읽지 않고 내보낸다. 고양이를 끄는 동안과 놓을 때 쓴다.
-fn publish(app: &App, windows: &BTreeMap<isize, Tracked>, places: &mut Places, wt: isize, held: Option<&Held>) {
+fn publish(app: &App, windows: &BTreeMap<isize, Tracked>, places: &mut Places, wt: isize, held: Option<&Held>, near: Option<&Near>) {
     if let Some(tracked) = windows.get(&wt).filter(|tracked| tracked.bounds.is_some()) {
-        app.update_rooms(wt as u64, rooms_of(tracked, places, held));
+        app.update_rooms(wt as u64, rooms_of(tracked, places, held, near.filter(|near| near.wt == wt)));
     }
+}
+
+/// 화면의 point에 있는 커서가 든 고양이 구역. 그 자리에 보이는 최상위 창이 붙은 WT 창이 아니면(다른 창이 덮음) None이다.
+fn locate(windows: &BTreeMap<isize, Tracked>, places: &mut Places, point: (i32, i32)) -> Option<Near> {
+    let wt = win::root_at(point);
+    let tracked = windows.get(&wt)?;
+    let bounds = tracked.bounds?;
+    let size = cell_size(tracked.overlay);
+    let (x, y) = (point.0 - bounds.x, point.1 - bounds.y);
+    tracked.panes.iter().find_map(|(element, rect)| {
+        let (rect, at) = ((*rect)?, places.of(&element.runtime_id));
+        place::zone(rect, at, size).filter(|zone| place::contains(*zone, x, y))?;
+        let dot = place::dots(place::cell(rect, at, size), size / place::CELL, (x, y));
+        Some(Near { wt, runtime_id: element.runtime_id.clone(), dot })
+    })
 }
 
 /// 화면의 (x, y)에서 누른 고양이를 찾는다. 마우스 훅에 넘긴 칸과 같은 값(마지막으로 읽은 사각형과 창 경계)으로 찾는다.

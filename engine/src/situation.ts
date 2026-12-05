@@ -1,6 +1,7 @@
 // 세션 모습에서 상황을 고르고, 상황마다 무엇을 그릴지 정한다.
 // 상황 번호와 동작·소품은 sprites/actions/README.md 3장 표를 따른다.
 import type { SceneAtlas } from "./atlas";
+import type { NearPose } from "./near";
 import { frameAt } from "./player";
 import { TUNING } from "./tuning";
 
@@ -184,6 +185,8 @@ export interface PoseInput {
   drop?: number;
   /** Idle(A2) 위에 얹는 유휴 동작. 있으면 t는 멈춘 시계가 아니라 지금 시각이어야 한다 */
   act?: Act;
+  /** Idle(A2) 위에 얹는 커서 반응의 모습(`near.ts`). 있으면 act보다 먼저 그린다 */
+  near?: NearPose;
 }
 
 /** 고양이 옆에 놓는 소품. 자리는 그 동작·프레임의 `atlas.anchors` 값이고, x·y는 고양이 칸이 제자리에서 옮겨진 도트 수다. */
@@ -215,7 +218,12 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
     case "A1":
       return [cat("sleep_curl", loop("sleep_curl"))];
     case "A2": {
-      const { act } = input;
+      const { act, near } = input;
+      if (near) {
+        const body = cat(near.name, near.frame, near.x, 0, near.flip);
+        // ♥ 말풍선은 `?`처럼 기호가 거울상이 되지 않게 뒤집지 않는다
+        return near.heart ? [body, prop("bubble_heart", near.name, near.frame, near.x)] : [body];
+      }
       if (!act) return [cat("idle_loaf", loop("idle_loaf"))];
       const step = Math.min(Math.max(0, Math.floor((t - act.since) / actStepMs(act.kind, frameMs))), actSteps(act) - 1);
       if (act.kind === "amble") {

@@ -742,6 +742,22 @@ PUSH_FAR = (0, 30, """
 """)
 # 숙인 머리가 들어갈 자리. 양옆에 같은 열을 덧대므로 숙이지 않은 프레임은 칸 안에서 움직이지 않는다
 PUSH_PAD = 2
+# paw_swat: 커서를 잡으려고 든 앞발을 얼굴 옆까지 쳐든 모양. 가슴에서 비스듬히 올라간 앞다리 끝의 발이 볼 옆(22번 줄)에 온다.
+# 0번 프레임은 paw_push의 앞발을 든 모양(PUSH_UP)을 그대로 쓴다 (specs/2026-12-06-cursor-proximity.md D5)
+SWAT_HIGH = (0, 21, """
+    .###hhKKmNNNmmmh
+    #ppp#hmmmmNmmMmm
+    #ppvv#mmmmMMMmmm
+    .#vvvv#mmmMYMmmm
+    ..#vvvvv#mmmmmmh
+    ...#vvvvvv##vvvv
+    ....#vvvvvvvkkkk
+    .....##vvvvvkccc
+    .......##vvvkccc
+    .........##vkccc
+    ...........#kccc
+    ............####
+""")
 
 
 def lean_push(rows, n):
@@ -973,6 +989,8 @@ def build(coat=lambda layout, rows: rows):
                        coat("zoom", WALK), coat("zoom", patch(WALK, WALK_LEGS[1]))],
         "groom_paw": [sit(GROOM), sit(GROOM, GROOM_REST)],
         "stretch_bow": [coat("bow", STRETCH), coat("bow", patch(STRETCH, STRETCH_SHUT))],
+        # 커서 근접: 앞발을 가슴 앞에 든 모양과 얼굴 옆까지 쳐든 모양. 선 자세라 다가가는 walk_amble과 머리 방향이 같다
+        "paw_swat": [push(0, PUSH_UP), push(0, SWAT_HIGH)],
     }
 
 
@@ -1008,7 +1026,7 @@ SITUATIONS = [
     ("C2", "sit_look", 1, "bubble_question"),
     ("C3", None, 0, None),
     ("C4", "idle_loaf", 0, None),
-    ("D1", "loaf_gaze", 0, None),
+    ("D1", "paw_swat", 1, None),
     ("D2", "loaf_blink", 1, "bubble_heart"),
     ("D3", "held_dangle", 0, None),
     ("D4", "fall_flail", 0, None),
@@ -1109,7 +1127,7 @@ ANCHORED = {
     "sit_look": ["cup_lying", "bubble_question", "bubble_bang"], "startle_jump": ["bubble_bang"],
     "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open"],
     # A8 단발 오류는 하던 동작 위에 `!`만 얹는다 (README 3장). 엔진이 얹는 상황(A2·A3·A4·A5·B2·B3·E1)의 동작이다
-    "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang"], "knead_sit": ["bubble_bang"],
+    "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang", "bubble_heart"], "knead_sit": ["bubble_bang"],
 }
 # paw_push 프레임별로 컵이 밀린 도트 수. 든 앞발 끝이 2번 프레임보다 나아간 폭이다 (README 7장 20)
 CUP_PUSHED = [0, 0, 3, 5]

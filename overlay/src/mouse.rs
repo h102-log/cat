@@ -1,7 +1,9 @@
-//! 전역 저수준 마우스 훅. 방 고양이의 칸 위에서 누른 왼쪽·오른쪽 단추만 가로채 추적 스레드에 끌기와 우클릭을 알린다.
-//! 무엇을 삼킬지는 `drag.rs`가 정하고, 여기는 훅을 걸고 사건을 옮기기만 한다
-//! (specs/2026-12-05-cat-drag.md D1·D3, specs/2026-12-05-cat-gravity.md D1·D6).
+//! 전역 저수준 마우스 훅. 방 고양이의 칸 위에서 누른 왼쪽·오른쪽 단추만 가로채 추적 스레드에 끌기와 우클릭을 알리고,
+//! 고양이 구역 안에서 움직인 커서를 알린다. 무엇을 삼킬지는 `drag.rs`가, 커서를 언제 알릴지는 `near.rs`가 정하고,
+//! 여기는 훅을 걸고 사건을 옮기기만 한다 (specs/2026-12-05-cat-drag.md D1·D3, specs/2026-12-05-cat-gravity.md D1·D6,
+//! specs/2026-12-06-cursor-proximity.md D3·D8).
 use std::cell::RefCell;
+use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
@@ -16,12 +18,13 @@ use windows::Win32::UI::Input::KeyboardAndMouse::{
 };
 use windows::Win32::UI::WindowsAndMessaging::{
     CallNextHookEx, GA_ROOT, GetAncestor, GetMessageW, GetSystemMetrics, HC_ACTION, MSG, MSLLHOOKSTRUCT, PostThreadMessageW, SM_CXDRAG, SM_CYDRAG,
-    SM_SWAPBUTTON, SetWindowsHookExW, WH_MOUSE_LL, WM_APP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MOUSEMOVE, WM_RBUTTONDOWN,
-    WM_RBUTTONUP, WM_XBUTTONDOWN, WindowFromPoint,
+    SM_SWAPBUTTON, SetWindowsHookExW, WH_MOUSE_LL, WM_APP, WM_LBUTTONDOWN, WM_LBUTTONUP, WM_MBUTTONDOWN, WM_MBUTTONUP, WM_MOUSEHWHEEL,
+    WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP, WindowFromPoint,
 };
 
 use crate::drag::{Drag, Event, Signal};
 use crate::menu::Menu;
+use crate::near::{Filter, Input};
 use crate::place;
 use crate::win::Wake;
 
@@ -31,12 +34,33 @@ pub struct HitBox {
     /// 그 고양이가 사는 WT 창.
     pub wt: isize,
     pub cell: Rect,
+    /// 그 고양이가 커서에 반응하는 구역(`place::zone`).
+    pub zone: Rect,
 }
 
 // 다시 보낸 클릭에 다는 표식(`dwExtraInfo`). 훅이 자기가 보낸 클릭을 다시 삼키지 않게 한다. 값은 "nyan"의 글자 코드다.
 const REPLAY_MARK: usize = 0x6e79_616e;
 // 끄는 동안 추적 스레드를 깨우는 가장 짧은 간격. 60Hz 화면의 한 프레임이고 문서에 근거가 없는 시작값이다(스펙 D6).
 const PULL_EVERY: Duration = Duration::from_millis(16);
+
+// 훅이 마지막으로 본 마우스 사건의 시각(`MSLLHOOKSTRUCT::time`, `GetTickCount`와 같은 ms 시계). 추적 스레드가 그 뒤의 키보드 입력을
+// 가려내는 데 쓴다 (specs/2026-12-06-cursor-proximity.md D9)
+static LAST_MOUSE: AtomicU32 = AtomicU32::new(0);
+// 훅이 마지막으로 본 마우스 사건의 자리(화면 기준 물리 px, x는 위 32비트·y는 아래 32비트)
+// [이유] 저수준 훅은 커서 자리가 바뀌기 전에 불린다. 훅이 깨운 추적 스레드가 `GetCursorPos`를 읽으면 옮기기 전 자리가 나왔다
+//        (실제 창에서 구역을 나가는 첫 이동 때 옛 자리가 45ms쯤 실림, 2026-12-06)
+static LAST_POINT: AtomicU64 = AtomicU64::new(0);
+
+/// 훅이 마지막으로 본 마우스 사건의 시각(ms).
+pub fn last_mouse() -> u32 {
+    LAST_MOUSE.load(Ordering::Relaxed)
+}
+
+/// 훅이 마지막으로 본 마우스 사건의 자리(화면 기준 물리 px).
+pub fn last_point() -> (i32, i32) {
+    let packed = LAST_POINT.load(Ordering::Relaxed);
+    ((packed >> 32) as u32 as i32, packed as u32 as i32)
+}
 
 struct Hook {
     wake: Sender<Wake>,
@@ -48,6 +72,8 @@ struct Hook {
     pulled: Instant,
     /// 이 스레드. 삼킨 클릭을 다시 보내라고 자기 메시지 큐에 알리는 데 쓴다.
     thread: u32,
+    /// 커서 근접: 추적 스레드에 커서를 읽거나 지우라고 알릴지.
+    near: Filter,
 }
 
 thread_local! {
@@ -80,6 +106,25 @@ fn swallows(message: u32, info: &MSLLHOOKSTRUCT) -> bool {
         if matches!(message, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN) {
             hook.menu.pressed(info.pt);
         }
+        LAST_POINT.store(((info.pt.x as u32 as u64) << 32) | info.pt.y as u32 as u64, Ordering::Relaxed);
+        LAST_MOUSE.store(info.time, Ordering::Relaxed);
+        let near = match message {
+            // 추적 스레드가 구역 목록을 바꾸는 순간이면 이번 이동은 넘긴다
+            WM_MOUSEMOVE => in_zone(&hook.boxes, info.pt).map(|inside| Input::Move { inside }),
+            WM_LBUTTONDOWN => Some(Input::Down(0)),
+            WM_RBUTTONDOWN => Some(Input::Down(1)),
+            WM_MBUTTONDOWN => Some(Input::Down(2)),
+            WM_XBUTTONDOWN => Some(Input::Down(3)),
+            WM_LBUTTONUP => Some(Input::Up(0)),
+            WM_RBUTTONUP => Some(Input::Up(1)),
+            WM_MBUTTONUP => Some(Input::Up(2)),
+            WM_XBUTTONUP => Some(Input::Up(3)),
+            WM_MOUSEWHEEL | WM_MOUSEHWHEEL => Some(Input::Wheel),
+            _ => None,
+        };
+        if let Some(live) = near.and_then(|input| hook.near.step(input, Instant::now())) {
+            let _ = hook.wake.send(Wake::Near { live });
+        }
         let event = match message {
             WM_MOUSEMOVE => Event::Move { x, y },
             WM_LBUTTONUP => Event::Up { x, y },
@@ -109,6 +154,11 @@ fn swallows(message: u32, info: &MSLLHOOKSTRUCT) -> bool {
         }
         step.swallow
     })
+}
+
+/// 그 자리가 어느 고양이의 구역 안인지. 목록을 잠그지 못하면 None이다. 덮은 창은 추적 스레드가 커서를 읽을 때 가린다.
+fn in_zone(boxes: &Mutex<Vec<HitBox>>, point: POINT) -> Option<bool> {
+    Some(boxes.try_lock().ok()?.iter().any(|hit| place::contains(hit.zone, point.x, point.y)))
 }
 
 /// 그 자리가 고양이 칸이고 그 칸의 WT 창이 실제로 그 자리에 보이면 그 WT 창을 낸다.
@@ -146,7 +196,7 @@ impl Mouse {
         std::thread::spawn(move || unsafe {
             // 끌기 문턱은 Windows의 값(`SM_CXDRAG`·`SM_CYDRAG`, 기본 4px)을 쓴다
             let drag = Drag::new(GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG));
-            HOOK.with(|hook| *hook.borrow_mut() = Some(Hook { wake, boxes: shared, drag, menu, pulled: Instant::now(), thread: GetCurrentThreadId() }));
+            HOOK.with(|hook| *hook.borrow_mut() = Some(Hook { wake, boxes: shared, drag, menu, pulled: Instant::now(), thread: GetCurrentThreadId(), near: Filter::new() }));
             let module = GetModuleHandleW(None).ok().map(|module| HINSTANCE(module.0));
             if let Err(error) = SetWindowsHookExW(WH_MOUSE_LL, Some(on_mouse), module, 0) {
                 eprintln!("마우스 훅을 걸지 못해 고양이를 끌 수 없습니다: {error}");

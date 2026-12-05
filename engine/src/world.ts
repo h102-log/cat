@@ -1,6 +1,7 @@
 // 방 목록과 브로커 메시지를 받아, 어느 순간에 무엇을 어디에 그릴지 낸다. 타이머와 캔버스는 호스트가 맡는다.
 import type { SceneAtlas } from "./atlas";
 import { HOME_AT, homeOf, touching, type At, type Rect } from "./rooms";
+import { advance, nearNext, nearPose, notice, type Dot, type Near, type NearPhase, type Pointer } from "./near";
 import { actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, oneShotMs, ownSituation, pose, type Act, type IdleAct, type SessionView, type Situation } from "./situation";
 import { TUNING } from "./tuning";
 
@@ -14,6 +15,11 @@ export interface Room {
   held?: boolean;
   /** 놓으면 바닥으로 떨어지는 고양이인지("놓으면 떨어지기"). 거짓이면 브로커가 보내지 않는다 */
   gravity?: boolean;
+  /**
+   * 이 방 고양이의 구역(제자리 칸을 사방으로 한 칸 넓혀 방으로 자른 곳)에 든 마우스 커서. 제자리 칸의 왼쪽 위에서 잰
+   * 도트이고 오버레이가 4도트 단위로 내려 보낸다. 구역 밖이면 브로커가 보내지 않는다 (specs/2026-12-06-cursor-proximity.md D7)
+   */
+  cursor?: Dot;
 }
 
 /** 가려진 탭 하나. rect는 탭 머리의 사각형이고 panes는 그 탭에서 본 분할 창들이다 (`broker/README.md`). */
@@ -56,6 +62,8 @@ export interface RoomState {
   palette: string;
   /** 지금 하는 유휴 동작. 하지 않으면 없다. 그동안에도 situation은 A2다 */
   act?: IdleAct;
+  /** 커서에 반응하는 단계. 반응하지 않으면 없다. 그동안에도 situation은 A2다 */
+  near?: NearPhase;
 }
 
 export interface Frame {
@@ -97,6 +105,14 @@ interface Cat {
   still: Still;
   /** 지금 하는 유휴 동작. 방이 보이고 상황이 Idle(A2)인 동안에만 있다 */
   act: Act | null;
+  /** 구역에 든 커서와, 그 값이 마지막으로 바뀐 시각, 마지막으로 사라진 시각 (방 목록의 `cursor`) */
+  cursor: Dot | null;
+  movedAt: number;
+  goneAt: number;
+  /** 커서에 반응하는 단계. 방이 보이고 상황이 Idle(A2)인 동안에만 있다 */
+  near: Near | null;
+  /** 이미 반응했거나 반응하지 않기로 한 커서의 movedAt. 놓아 둔 커서에 다시 반응하지 않게 한다 */
+  nearSeen: number;
 }
 
 /** 방 밖(방들의 아래쪽, 탭 머리)에 선 고양이가 지금 연기하는 상황과 그 시작 시각. */
@@ -185,6 +201,14 @@ export class World {
     private dice: () => number = rng,
   ) {}
 
+  /** 처음 보는 방의 고양이. 입주 상자와 첫 상황은 부르는 쪽이 정한다. */
+  private newcomer(t: number, rect: Rect | null, at: At, held: boolean): Cat {
+    return {
+      palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity,
+      shown: "A1", since: t, still: fresh(t), act: null, cursor: null, movedAt: -Infinity, goneAt: -Infinity, near: null, nearSeen: -Infinity,
+    };
+  }
+
   private pickBreed(): string {
     const breeds = Object.keys(this.atlas.palettes);
     return breeds[Math.floor(this.rng() * breeds.length)];
@@ -199,13 +223,21 @@ export class World {
       if (!seen.has(id)) {
         cat.rect = null;
         cat.act = null;
+        cat.near = null;
+        cat.cursor = null;
       }
     }
-    for (const { runtime_id, rect, at = HOME_AT, held = false, gravity = false } of rooms) {
+    for (const { runtime_id, rect, at = HOME_AT, held = false, gravity = false, cursor = null } of rooms) {
       const cat = this.cats.get(runtime_id);
       if (!cat) {
-        this.cats.set(runtime_id, { palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: t, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "C1", since: t, still: fresh(t), act: null });
+        this.cats.set(runtime_id, { ...this.newcomer(t, rect, at, held), bornAt: t, shown: "C1" });
         continue;
+      }
+      // 커서는 값이 바뀐 때만 센다. 같은 값이 다시 오면(다른 방의 변화로 온 방 목록) 움직인 것이 아니다
+      if (cursor?.x !== cat.cursor?.x || cursor?.y !== cat.cursor?.y) {
+        if (cursor) cat.movedAt = t;
+        else cat.goneAt = t;
+        cat.cursor = cursor;
       }
       // 새 방이 생기면서 좁아졌으면 분할된 것이다. 분할선만 옮긴 것은 치지 않는다
       if (hasNew && cat.rect && (rect.w < cat.rect.w || rect.h < cat.rect.h)) cat.shrunkAt = t;
@@ -278,7 +310,7 @@ export class World {
     if (resting.length === 0) {
       // 쉬는 고양이가 다시 생기면 그때부터 간격을 새로 센다. 방금 일을 마친 고양이가 곧바로 돌아다니지 않는다
       this.idleDue = null;
-    } else if (!staged.some(({ cat }) => cat.act)) {
+    } else if (!staged.some(({ cat }) => cat.act || cat.near)) {
       if (this.idleDue === null) {
         const [soonest, latest] = TUNING.idleGapMs;
         this.idleDue = t + soonest + this.dice() * (latest - soonest);
@@ -291,6 +323,33 @@ export class World {
         actor.cat.act = this.cast(kind, actor, t);
         this.idleDue = null;
       }
+    }
+  }
+
+  private pointer(cat: Cat, left: number, right: number): Pointer {
+    return { cursor: cat.cursor, movedAt: cat.movedAt, goneAt: cat.goneAt, left, right, cell: this.atlas.cell };
+  }
+
+  // [의도] 쉬는 방 고양이만 커서에 반응하고, 유휴 동작을 하는 고양이는 동작을 마친 뒤에 반응한다. 반응하는 동안에는 그 창에서
+  //        새 유휴 동작을 시키지 않고, 끝나면 간격을 새로 센다. 상태가 바뀌면 그 자리에서 그만둔다
+  // [이유] 반응은 상황이 아니라 Idle 위의 연출이다(specs/2026-12-06-cursor-proximity.md D2·D6). 커서를 움직여야만 반응하고
+  //        놓아 둔 커서에는 다시 반응하지 않는다(같은 스펙 D8)
+  /** 커서에 반응하는 고양이의 단계를 넘기고, 움직인 커서가 든 쉬는 고양이에게 새로 반응을 시킨다. */
+  private react(staged: Staged[], t: number): void {
+    for (const { cat, shown, bang, left, right } of staged) {
+      if (shown !== "A2" || bang || cat.act) {
+        if (cat.near) cat.nearSeen = cat.movedAt;
+        cat.near = null;
+        continue;
+      }
+      if (!cat.near && cat.cursor && cat.movedAt > cat.nearSeen && t - cat.movedAt < TUNING.nearBoredMs) {
+        cat.near = notice(t);
+        cat.nearSeen = cat.movedAt;
+        this.idleDue = null;
+      }
+      if (!cat.near) continue;
+      cat.near = advance(cat.near, this.pointer(cat, left, right), t, this.frameMs);
+      if (!cat.near) cat.nearSeen = cat.movedAt;
     }
   }
 
@@ -362,6 +421,7 @@ export class World {
       return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right };
     });
     this.direct(staged, t);
+    this.react(staged, t);
     if (this.idleDue !== null) next = Math.min(next, this.idleDue);
     // [의도] 낙하·착지 동안에는 호스트가 8fps 격자보다 촘촘히(화면이 갱신될 때마다) 표본을 뜨게 알린다
     // [이유] 격자에서만 그리면 165도트 낙하가 네 걸음으로 보이고 착지가 최대 125ms 늦어, 사용자가 "뚝뚝 끊어지는 듯"하다고
@@ -370,8 +430,14 @@ export class World {
     const smooth = staged.some(({ shown }) => shown === "D4" || shown === "D5");
     for (const { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right } of staged) {
       const act = cat.act ?? undefined;
-      // 유휴 동작을 하는 동안에는 매 틱 표본을 뜬다
-      next = Math.min(next, act ? t : changesAt(shown, t, frameMs, stillSince), bang ? session!.bangAt + TUNING.bangMs : Infinity);
+      const pointer = this.pointer(cat, left, right);
+      // 유휴 동작을 하는 동안에는 매 틱 표본을 뜬다. 커서에 반응하는 동안에는 그 단계가 바뀌는 때에 뜬다
+      next = Math.min(
+        next,
+        act ? t : changesAt(shown, t, frameMs, stillSince),
+        bang ? session!.bangAt + TUNING.bangMs : Infinity,
+        cat.near ? nearNext(cat.near, pointer, t, frameMs) : Infinity,
+      );
 
       const watched = near.find((other) => own.get(other.id) === (base === "B2" ? "A7" : "A9"));
       const parts = pose(atlas, frameMs, {
@@ -386,11 +452,12 @@ export class World {
         bang,
         drop,
         act,
+        near: (cat.near && nearPose(cat.near, pointer, t, frameMs, atlas.actions.walk_amble.frames)) ?? undefined,
       });
       for (const part of parts) {
         sprites.push({ ...part, palette: part.kind === "cat" ? cat.palette : "", x: homeX + part.x * scale, y: homeY + part.y * scale });
       }
-      rooms.push({ runtime_id: id, situation: shown, palette: cat.palette, ...(act && { act: act.kind }) });
+      rooms.push({ runtime_id: id, situation: shown, palette: cat.palette, ...(act && { act: act.kind }), ...(cat.near && { near: cat.near.phase }) });
     }
 
     // 방들의 아래쪽: 보이는 방들을 감싸는 사각형의 오른쪽 아래부터 왼쪽으로 한 칸씩. 칸과 품종은 stray인 동안 세션에 남는다
@@ -427,7 +494,7 @@ export class World {
       let cat = this.cats.get(view.pane.runtime_id);
       if (!cat) {
         // 엔진이 본 적 없는 방이다(웹뷰가 다시 뜬 뒤의 가려진 탭). 품종만 정해 두면 그 방이 보일 때 상자 없이 같은 품종으로 나온다
-        cat = { palette: this.pickBreed(), rect: null, at: HOME_AT, held: false, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity, shown: "A1", since: t, still: fresh(t), act: null };
+        cat = this.newcomer(t, null, HOME_AT, false);
         this.cats.set(view.pane.runtime_id, cat);
       }
       const actor = this.heads.get(tab.runtime_id) ?? { shown: "A1", since: t, still: fresh(t) };

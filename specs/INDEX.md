@@ -1,7 +1,14 @@
 <!-- speclite 생성물 — 직접 고치지 않는다. 고칠 곳은 스펙 파일이다. -->
 # 스펙 원장
 
-## 남은 것 (89건)
+## 남은 것 (96건)
+- R1 (미검증) 사용자가 새 그림(`paw_swat`)과 반응의 수치를 보지 않았다(A14) — engine/src/tuning.ts:60 알아챔 0.3초, 다가가기 전 0.6초, 걸음(125ms에 4도트, 많아야 24도트), 앞발(1·0·1·0 프레임, 125ms, 많아야 3번, 다시 휘두르기 8도트·1.5초), 싫증 3초, 떠난 뒤 0.5초, ♥(칸 위 1.2초 가만있으면 1.5초), 구역(칸 한 변), 훅이 깨우는 간격 50ms, 키보드를 보는 2.5초는 모두 시작값이다. 그림은 `sprites/actions/paw_swat@10x.png`와 `breed_actions@4x.png`, 움직임은 플레이그라운드(`cd engine; npm run dev`, 타임라인이 끝난 뒤 쉬는 r3·r4 근처에서 마우스를 움직임)나 실제 창에서 본다. 06의 Q23 — specs/2026-12-06-cursor-proximity.md
+- R2 (수용) 다가간 고양이의 그림과 마우스로 잡히는 칸이 어긋난다 — engine/src/near.ts:90 D10의 결과다. 많아야 24도트(칸 반)라 그림의 절반 넘게가 잡히는 칸에 걸친다. 유휴 동작 스펙 R4(어슬렁)와 같은 성질이고, 되살리려면 걷는 자리를 오버레이에 알려야 한다 — specs/2026-12-06-cursor-proximity.md
+- R3 (보류) 앞발·걸음의 한 프레임이 125ms가 아니라 250ms 그려지고 다음 프레임 하나를 건너뛸 때가 있다 — engine/overlay/main.ts:66 단계의 시작 시각은 호스트가 표본을 뜬 시각(격자 틱보다 몇 ms 늦음)이어서 단계 안의 경계도 격자에서 그만큼 어긋나고, 호스트는 경계 뒤의 격자 틱에서 표본을 뜬다. 그 틱이 시작 틱보다 덜 늦으면 앞 프레임을 한 번 더 그리고 다음 틱에서 한 프레임을 건너뛴다. 플레이그라운드(A10)에서 앞발 첫 프레임이 1번 빠졌고, 실제 창의 앞발 두 번 가운데 한 번은 1·0만 찍혀 0이 250ms 이어졌다(다른 한 번은 1·0·1·0이 125ms씩). 유휴 동작(단계의 시작이 표본 시각)도 같은 구조다. 고치려면 호스트가 격자 틱에서는 틱 시각을 `frame()`에 넘기거나 엔진이 단계 시작을 격자에 맞춘다 — specs/2026-12-06-cursor-proximity.md
+- R4 (미검증) 다른 창이 덮은 테스트 창, 100% 모니터, WT 창이 여럿일 때, 세션이 일하는 방 옆에서는 실제 창에서 보지 않았다 — overlay/src/tracker.rs:366 덮인 자리는 `WindowFromPoint`의 최상위 창이 그 WT 창이 아니어서 커서를 보내지 않게 만들었지만(끌기와 같은 판정) 실제 창에서 해 보지 않았다 — specs/2026-12-06-cursor-proximity.md
+- R5 (미검증) 실제 창에서 반응한 고양이는 쉬기 시작한 첫 1분(꼬리를 살랑이는 동안)이었다 — engine/src/world.ts:446 세션을 띄운 지 38초 뒤에 시작해, 1분 쉬어 멈춘 고양이가 반응한 뒤 멈춰 있던 그림으로 돌아오는 것(A5)은 엔진 테스트로만 봤다. 유휴 CPU 30분 측정에서는 사용자가 PC를 쓰지 않아 커서 반응이 없다 — specs/2026-12-06-cursor-proximity.md
+- R6 (수용) 다가가는 고양이는 제자리 높이에서 가로로만 걸어 입력줄 글자 위를 지나갈 수 있고, 공중에 놓아 둔 고양이는 그 높이에서 걷는다 — engine/src/near.ts:99 자리 문제(Q2)는 범위 밖이다. 사용자가 반응 방식을 고를 때 이 안이 Q2와 얽힌다는 설명을 듣고 채택했다 — specs/2026-12-06-cursor-proximity.md
+- R7 (미결) 구역 안에서 커서를 움직이는 동안에는 고양이가 반응해 웹뷰가 다시 그린다 — experiments/06-cost/results-drag-cost-near-after.json:1 구역을 지나는 원을 초당 125회로 그린 30초에 오버레이가 1.662%(실행 파일 0.571%)를 썼다. 커서가 구역 밖이거나 가만있으면 들지 않는다. 반응의 빈도와 함께 사용자가 정한다(R1, Q23) — specs/2026-12-06-cursor-proximity.md
 - R1 (미검증) 고친 낙하를 사용자가 어떻게 봤는지 듣지 못했다 — overlay/README.md:409 최종 빌드를 붙인 테스트 창에서 사용자가 주입 없이 중력을 켠 고양이를 10번 놓은 것이 `rooms` 로그에 남았다. 사용자가 부드럽게 이어진다고 하면 닫는다. 그림과 수치의 확정은 중력 스펙 R1(06의 Q21) 그대로다 — specs/2026-12-05-smooth-fall.md
 - R2 (미검증) 화면 갱신 알림이 오지 않을 때 격자의 틱으로 그리는 예비 경로(D3)는 일어나게 해 보지 않았다 — engine/overlay/main.ts:76 오버레이 창이 완전히 가려졌거나 웹뷰가 화면 갱신 알림을 멈춘 경우다. 그때는 엔진의 `next`가 건 격자의 틱이 고치기 전처럼 8fps로 그려야 한다. 테스트 창을 다른 창으로 덮은 채 놓고 `PrintWindow`로 찍어 본다 — specs/2026-12-05-smooth-fall.md
 - R3 (미검증) 100% 모니터와 60Hz 화면에서는 보지 않았다 — overlay/README.md:411 150%·약 143Hz 주 모니터에서만 쟀다. 60Hz에서는 165도트 낙하(0.47초)가 28번쯤 그려진다 (산술). 중력을 끈 고양이의 착지도 실제 창에서는 따로 찍지 않았다(플레이그라운드의 r3뿐) — specs/2026-12-05-smooth-fall.md
@@ -92,14 +99,16 @@
 - R5 (수용) 위아래로 맞닿은 옆방을 구경할 때는 오른쪽을 본다 — engine/src/world.ts:160 `sit_look`에 위·아래를 보는 프레임이 없다 — specs/2026-12-03-canvas-engine-situations-rooms.md
 - R6 (수용) 말풍선과 누운 컵은 고양이 칸 밖에 놓여, 방이 그보다 좁으면 옆방 쪽으로 나간다 — engine/src/situation.ts:119 벽 밖으로 나갈 때 숨기는 것은 우다다의 먼지 구름뿐이다 — specs/2026-12-03-canvas-engine-situations-rooms.md
 
-## 열려 있는 스펙 (2건)
+## 열려 있는 스펙 (3건)
+- 커서 근접과 마우스 올려 두기 ♥ — 바라보고, 다가가고, 앞발로 잡으려 하고, 올려 두면 ♥ (05의 5.2.1·5.2.2) · 완료 조건 1개 남음 — specs/2026-12-06-cursor-proximity.md
 - 쉬는 고양이의 유휴 동작 — 어슬렁·그루밍·기지개 · 완료 조건 2개 남음 — specs/2026-12-05-idle-acts.md
 - 실제 도트 에셋: 식빵 시트 9품종을 동작 12종에 입히기 (05의 5.3) · 완료 조건 1개 남음 — specs/2026-12-04-real-breed-assets.md
 
 ## 끊긴 것 (0건)
 - 없음
 
-## 전체 (최신순 19건 · 대체됨 0건 제외)
+## 전체 (최신순 20건 · 대체됨 0건 제외)
+- 커서 근접과 마우스 올려 두기 ♥ — 바라보고, 다가가고, 앞발로 잡으려 하고, 올려 두면 ♥ (05의 5.2.1·5.2.2) · 결정 10 · 남은 것 7 · 닿는 곳: broker/src/state.rs, broker/tests/registry_rooms_carry_the_cursor.rs, engine/playground/main.ts, engine/src/near.ts, engine/src/situation.ts, engine/src/timing.ts, engine/src/tuning.ts, engine/src/world.ts, engine/tests/atlas_manifest_frame_rects.test.ts, engine/tests/cats_near_the_cursor_look_come_and_paw.test.ts, engine/tests/hovering_on_a_cat_shows_a_heart_once.test.ts, engine/tests/only_resting_room_cats_react_to_the_cursor.test.ts, engine/tests/paint_grid_palette_alpha.test.ts, experiments/06-cost/drag-cost.ps1, overlay/src/lib.rs, overlay/src/menu.rs, overlay/src/mouse.rs, overlay/src/near.rs, overlay/src/place.rs, overlay/src/tracker.rs, overlay/src/win.rs, overlay/tests/cursor_wakes_skip_presses_wheels_and_far_moves.rs, overlay/tests/cursor_zone_and_dots_match_the_engine_cell.rs, sprites/actions/README.md, sprites/actions/atlas.json, sprites/actions/atlas.png, sprites/actions/breed_actions.png, sprites/actions/breed_actions@4x.png, sprites/actions/check_atlas_cells_manifest_and_regen.py, sprites/actions/check_atlas_grids_palettes_anchors.py, sprites/actions/check_cursor_paw_keyposes_floor.py, sprites/actions/check_grids_outline_parity_size.py, sprites/actions/check_situations_cover_table_and_fit_scene.py, sprites/actions/gen_actions.py, sprites/actions/paw_swat.png, sprites/actions/paw_swat@10x.png, sprites/actions/situations.png, sprites/actions/situations@10x.png — specs/2026-12-06-cursor-proximity.md
 - 낙하·착지를 화면 주사율로 그리기 · 결정 4 · 남은 것 4 · 닿는 곳: engine/overlay/main.ts, engine/playground/main.ts, engine/src/world.ts, engine/tests/falling_cats_ask_for_every_screen_frame_until_landed.test.ts — specs/2026-12-05-smooth-fall.md
 - 설치·제거·종료 1번 조각: 저장한 포트·토큰, hook 병합 설치·제거, 재시작 안내, 트레이 · 결정 11 · 남은 것 9 · 닿는 곳: broker/Cargo.toml, broker/src/install.rs, broker/src/lib.rs, broker/src/server.rs, broker/tests/install_merges_and_removes_only_nyang_hooks.rs, broker/tests/install_rewrites_settings_file_keeping_its_shape.rs, broker/tests/install_saved_address_and_first_run_question.rs, experiments/06-cost/follow-divider.ps1, experiments/06-cost/measure-overlay.ps1, overlay/Cargo.toml, overlay/src/lib.rs, overlay/src/main.rs, overlay/src/setup.rs, overlay/src/win.rs, overlay/tests/install_subcommands_touch_only_the_given_config_dir.rs — specs/2026-12-05-overlay-install-tray.md
 - 설치·제거·종료 2번 조각: 늦은 handshake — 오버레이보다 먼저 시작한 세션과 오버레이를 다시 띄운 뒤의 세션을 방과 짝짓기 · 결정 9 · 남은 것 8 · 닿는 곳: broker/src/hook.rs, broker/src/late.rs, broker/src/lib.rs, broker/src/main.rs, broker/src/reconcile.rs, broker/src/server.rs, broker/src/state.rs, broker/tests/late_finds_the_process_of_a_session_in_status_files.rs, broker/tests/late_handshake_registers_and_pairs_sessions_without_a_room.rs, broker/tests/late_helper_holds_the_marker_then_restores_the_title.rs, experiments/10-late-handshake/README.md, experiments/10-late-handshake/mark.ps1, experiments/10-late-handshake/pane.ps1, experiments/10-late-handshake/results.json, experiments/10-late-handshake/run.ps1, experiments/10-late-handshake/window.ps1, overlay/src/main.rs, specs/2026-12-04-wt-overlay-degradation.md, specs/2026-12-05-overlay-install-tray.md — specs/2026-12-05-late-handshake.md
