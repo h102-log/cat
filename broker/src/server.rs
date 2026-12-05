@@ -17,6 +17,7 @@ use axum::routing::{get, post};
 use serde_json::{Value, json};
 use tokio::sync::broadcast;
 
+use crate::late;
 use crate::reconcile::Reconciler;
 use crate::state::{Core, HookEvent, Ms, Output, Pane, Tab};
 
@@ -57,11 +58,27 @@ pub struct App {
     tx: broadcast::Sender<String>,
     log: Option<Mutex<File>>,
     raw_log: Option<Mutex<File>>,
+    /// 늦은 handshake에 쓸 경로. 없으면 걸지 않는다.
+    pub(crate) late: Option<late::Config>,
 }
 
 impl App {
+    /// 늦은 handshake를 걸지 않는 `App`. 테스트가 쓴다(도우미 프로세스를 띄우지 않는다).
     pub fn new(token: String, log: Option<File>, raw_log: Option<File>) -> Arc<App> {
-        Arc::new(App { token, core: Mutex::default(), tx: broadcast::channel(256).0, log: log.map(Mutex::new), raw_log: raw_log.map(Mutex::new) })
+        App::with_late(token, log, raw_log, None)
+    }
+
+    pub fn with_late(token: String, log: Option<File>, raw_log: Option<File>, late: Option<late::Config>) -> Arc<App> {
+        Arc::new(App { token, core: Mutex::default(), tx: broadcast::channel(256).0, log: log.map(Mutex::new), raw_log: raw_log.map(Mutex::new), late })
+    }
+
+    /// core를 잠그고 `f`를 돌린 뒤 그 출력을 내보낸다. `f`의 둘째 인자는 지금 시각이다.
+    pub(crate) fn update<T>(&self, f: impl FnOnce(&mut Core, Ms) -> (T, Vec<Output>)) -> T {
+        let now = unix_ms();
+        let mut core = self.core.lock().unwrap();
+        let (value, outputs) = f(&mut core, now);
+        self.publish(&core, now, &outputs);
+        value
     }
 
     /// 상태 변화를 로그와 ws 구독자에게 내보낸다. 순서가 뒤바뀌지 않도록 core 잠금을 쥔 채로 부른다.
@@ -73,7 +90,7 @@ impl App {
         }
     }
 
-    fn write_log(&self, line: &str) {
+    pub(crate) fn write_log(&self, line: &str) {
         if let Some(log) = &self.log {
             let _ = writeln!(log.lock().unwrap(), "{line}");
         }
@@ -169,7 +186,7 @@ pub async fn bind(opts: Options) -> std::io::Result<Bound> {
         std::fs::create_dir_all(dir).expect("log dir");
         Some(File::options().create(true).append(true).open(dir.join(name)).expect("log file"))
     };
-    let app = App::new(token.clone(), open("broker.jsonl"), if opts.raw { open("raw.jsonl") } else { None });
+    let app = App::with_late(token.clone(), open("broker.jsonl"), if opts.raw { open("raw.jsonl") } else { None }, late::Config::from_env());
     if let Some(path) = &opts.settings {
         let exe = std::env::current_exe().expect("current exe");
         std::fs::write(path, hook_settings(&exe.to_string_lossy(), port, &token).to_string()).expect("write settings");
@@ -200,6 +217,8 @@ async fn tick(app: Arc<App>) {
         let mut outputs = reconciler.run(&mut core, now);
         outputs.extend(core.advance(now));
         app.publish(&core, now, &outputs);
+        // 새 방이 보였거나 표식의 유예가 지난 세션에 늦은 handshake를 건다.
+        late::kick(&app, &mut core, now);
     }
 }
 
@@ -221,6 +240,8 @@ async fn hook(State(app): State<Arc<App>>, headers: HeaderMap, body: Bytes) -> R
     let mut core = app.core.lock().unwrap();
     let (reply, outputs) = core.on_event(now, &event);
     app.publish(&core, now, &outputs);
+    // 브로커가 모르던 세션이 방금 깨어났으면 1초 주기를 기다리지 않고 늦은 handshake를 건다.
+    late::kick(&app, &mut core, now);
     drop(core);
 
     let mut out = serde_json::Map::new();

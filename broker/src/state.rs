@@ -29,6 +29,10 @@ const NEIGHBOR_GAP_PX: i32 = 8;
 // [이유] 짝짓기는 SessionStart 수신 343–495ms 뒤에 끝났고(overlay/README.md "검증"), hook이 시작 제목을 기다리는
 //        상한이 1초다(src/hook.rs). 2초는 그 둘보다 넉넉히 둔 시작값이다(specs/2026-12-04-wt-overlay-degradation.md D5).
 const HANDSHAKE_WAIT_MS: Ms = 2_000;
+// [의도] 늦은 handshake를 한 번 걸면 끝났다는 알림(`late_end`)이 없어도 이만큼 뒤에는 끝난 것으로 본다.
+// [이유] 도우미가 표식을 쥐는 상한이 2초이고(src/late.rs) 그 앞에 프로세스 찾기와 도우미 띄우기가 든다. 5초는 그보다 넉넉히 둔
+//        시작값이다. 돌리던 스레드가 죽어도 그 세션이 끝없이 "도는 중"으로 남지 않게 한다(specs/2026-12-05-late-handshake.md D7).
+const LATE_LIMIT_MS: Ms = 5_000;
 
 /// hook 입력에서 브로커가 쓰는 필드만 읽는다. 프롬프트·도구 입출력은 읽지 않는다.
 #[derive(Debug, Clone, Default, Deserialize)]
@@ -163,6 +167,13 @@ pub fn tag(session_id: &str) -> String {
     format!("nyang:{}", session_id.get(..8).unwrap_or(session_id))
 }
 
+/// 지금 시작할 늦은 handshake 하나(`Core::late_begin`). `pid`가 없으면 Claude Code 상태 파일에서 프로세스부터 찾는다.
+#[derive(Debug, Clone, PartialEq)]
+pub struct LateJob {
+    pub session_id: String,
+    pub pid: Option<u32>,
+}
+
 #[derive(Debug, Clone, Copy, PartialEq)]
 enum Actor {
     Thinking,
@@ -210,11 +221,23 @@ struct Session {
     pane: Option<Pane>,
     /// 방이 없는 채로 처음 내보낸 시각. 방이 있으면 None이다.
     unbound_since: Option<Ms>,
+    /// `SessionStart` 응답으로 표식을 마지막으로 보낸 시각. 그 표식이 잡힐 시간(HANDSHAKE_WAIT_MS)을 준 뒤에 늦은 handshake를 건다.
+    marked_at: Option<Ms>,
+    /// 늦은 handshake가 도는 중이면 그것이 끝난 것으로 볼 시각.
+    late_until: Option<Ms>,
+    /// 프로세스나 창을 모르는 채로 늦은 handshake를 걸어 봤는지. 한 번만 찾아본다.
+    probed: bool,
+    /// 늦은 handshake로 표식을 썼을 때 비어 있던 방들. 그 방들만 보이는 동안에는 다시 걸지 않는다.
+    sought: BTreeSet<String>,
     neighbors: Vec<String>,
     shown: Option<View>,
 }
 
 impl Session {
+    fn late(&self, now: Ms) -> bool {
+        self.late_until.is_some_and(|until| now < until)
+    }
+
     fn phase(&self, now: Ms) -> Phase {
         // 한 세션 안에서 주체들의 상태가 다르면 권한 대기 > 도구 실행 > 생각 순으로 보인다.
         let has = |a: Actor| self.actors.values().any(|x| *x == a);
@@ -266,7 +289,13 @@ impl Session {
                 self.unbound_since = None;
                 false
             }
-            None => now.saturating_sub(*self.unbound_since.get_or_insert(now)) >= HANDSHAKE_WAIT_MS,
+            None => {
+                let overdue = now.saturating_sub(*self.unbound_since.get_or_insert(now)) >= HANDSHAKE_WAIT_MS;
+                // [의도] 늦은 handshake가 도는 동안에는 새로 stray가 되지 않는다. 이미 stray였으면 그대로 둔다.
+                // [이유] 곧 방과 짝지어질 고양이가 창 하단에 잠깐 섰다가 방으로 옮겨 가지 않게 한다. 창 하단에 서 있던 고양이는
+                //        다시 거는 동안에도 사라지지 않아야 한다.
+                overdue && (!self.late(now) || self.shown.as_ref().is_some_and(|shown| shown.stray))
+            }
         };
         View {
             session_id: id.to_string(),
@@ -315,6 +344,7 @@ impl Core {
                 }
                 if s.pane.is_none() {
                     reply.terminal_sequence = Some(format!("\x1b]2;{}\x07", tag(id)));
+                    s.marked_at = Some(now);
                 }
             }
             "UserPromptSubmit" => s.wake(now, "", Actor::Thinking),
@@ -430,9 +460,91 @@ impl Core {
     // [이유] 짝짓기에 실패한 세션 하나 때문에 30분 내내 250ms로 읽어 실행 파일만 0.881%를 썼다. 사용자가 유예 동안만
     //        빠르게 읽기로 골랐다 (specs/2026-12-04-overlay-idle-cpu.md D6)
     pub fn awaits_handshake(&self, now: Ms) -> bool {
+        // 늦은 handshake가 표식을 쥐고 있는 동안에도 빠르게 읽는다. 표식은 길어야 2초 머문다(src/late.rs).
         self.sessions
             .values()
-            .any(|s| s.pane.is_none() && s.unbound_since.is_none_or(|since| now.saturating_sub(since) < HANDSHAKE_WAIT_MS))
+            .any(|s| s.pane.is_none() && (s.late(now) || s.unbound_since.is_none_or(|since| now.saturating_sub(since) < HANDSHAKE_WAIT_MS)))
+    }
+
+    // [의도] 방이 없는 세션에 "늦은 handshake"를 건다. 브로커가 `SessionStart`를 받지 못한 세션(오버레이보다 먼저 시작했거나
+    //        오버레이를 다시 띄운 뒤의 세션)은 프로세스와 창부터 찾고, 표식을 놓친 세션은 표식을 다시 쓴다.
+    // [이유] 그런 세션은 PID와 창을 몰라 창 하단에도 그리지 못했다. 떠 있는 세션의 콘솔에 밖에서 붙어 쓴 표식은 16회 모두
+    //        그 분할 창의 제목에만 보였다(experiments/10-late-handshake). 순서와 조건은 specs/2026-12-05-late-handshake.md D2–D6.
+    /// 지금 늦은 handshake를 시작할 세션들. 돌려준 세션은 `late_end`가 오거나 LATE_LIMIT_MS가 지날 때까지 도는 중으로 본다.
+    /// 테스트: tests/late_handshake_registers_and_pairs_sessions_without_a_room.rs
+    pub fn late_begin(&mut self, now: Ms) -> Vec<LateJob> {
+        let taken = self.taken();
+        let mut jobs = Vec::new();
+        for (id, s) in self.sessions.iter_mut() {
+            if s.ended || s.pane.is_some() || s.late(now) {
+                continue;
+            }
+            // `SessionStart` 응답으로 보낸 표식이 잡힐 시간을 먼저 준다.
+            if s.marked_at.is_some_and(|at| now.saturating_sub(at) < HANDSHAKE_WAIT_MS) {
+                continue;
+            }
+            let wanted = match (s.reg.pid, s.reg.hwnd) {
+                // 창을 알면, 그 창에 아직 시도하지 않은 빈 방이 보일 때만 건다(탭을 열어 새 방이 보였을 때 등).
+                (Some(_), Some(hwnd)) => self.rooms.get(&hwnd).is_some_and(|rooms| rooms.iter().any(|r| !taken.contains(&r.runtime_id) && !s.sought.contains(&r.runtime_id))),
+                // 프로세스나 창을 모르면 한 번만 찾아본다.
+                _ => !s.probed,
+            };
+            if wanted {
+                s.probed = true;
+                s.late_until = Some(now + LATE_LIMIT_MS);
+                jobs.push(LateJob { session_id: id.clone(), pid: s.reg.pid });
+            }
+        }
+        jobs
+    }
+
+    /// 상태 파일에서 찾은 프로세스를 등록한다. `SessionStart`가 등록한 PID는 바꾸지 않는다.
+    pub fn late_process(&mut self, now: Ms, session_id: &str, pid: u32, status_file: String) -> Vec<Output> {
+        let mut out = Vec::new();
+        if let Some(s) = self.sessions.get_mut(session_id) {
+            if s.reg.pid.is_none() {
+                s.reg.pid = Some(pid);
+                s.reg.status_file = Some(status_file);
+            }
+        }
+        self.flush(now, &mut out);
+        out
+    }
+
+    /// 도우미가 알아낸 WT 창을 등록하고, 표식을 쓸지 정한다.
+    /// 그 창에 다른 세션과 짝지어지지 않았고 아직 시도하지 않은 방이 보일 때만 쓴다. 쓰기로 하면 그 방들을 시도한 것으로 적는다.
+    pub fn late_window(&mut self, now: Ms, session_id: &str, hwnd: u64) -> (bool, Vec<Output>) {
+        let mut out = Vec::new();
+        let taken = self.taken();
+        let Some(s) = self.sessions.get_mut(session_id) else { return (false, out) };
+        s.reg.hwnd = Some(hwnd);
+        let free: Vec<&String> = self.rooms.get(&hwnd).into_iter().flatten().map(|r| &r.runtime_id).filter(|r| !taken.contains(*r)).collect();
+        let mark = s.pane.is_none() && free.iter().any(|r| !s.sought.contains(*r));
+        if mark {
+            s.sought.extend(free.into_iter().cloned());
+        }
+        self.flush(now, &mut out);
+        (mark, out)
+    }
+
+    /// 늦은 handshake가 끝났다. 방과 짝지어지지 않았으면 이때부터 창 하단으로 갈 수 있다.
+    pub fn late_end(&mut self, now: Ms, session_id: &str) -> Vec<Output> {
+        let mut out = Vec::new();
+        if let Some(s) = self.sessions.get_mut(session_id) {
+            s.late_until = None;
+        }
+        self.flush(now, &mut out);
+        out
+    }
+
+    /// 세션이 아직 방 없이 남아 있는지. 늦은 handshake의 표식을 쥐고 있는 쪽이 이 값이 거짓이 될 때까지 기다린다.
+    pub fn unpaired(&self, session_id: &str) -> bool {
+        self.sessions.get(session_id).is_some_and(|s| s.pane.is_none())
+    }
+
+    /// 세션과 짝지어진 방들의 RuntimeId.
+    fn taken(&self) -> BTreeSet<String> {
+        self.sessions.values().filter_map(|s| s.pane.as_ref().map(|p| p.runtime_id.clone())).collect()
     }
 
     /// 표식(`nyang:<8자>`)으로 세션을 찾는다. handshake에서 `HelpText`를 읽은 쪽이 쓴다.
@@ -538,7 +650,7 @@ impl Core {
 
     fn register(&mut self, id: &str, reg: Option<&Registration>, out: &mut Vec<Output>) {
         let Some(reg) = reg else { return };
-        // 같은 프로세스에서 /clear·/resume으로 세션이 바뀌면 이전 세션의 창과, 창 없이 기다린 시간을 물려받는다.
+        // 같은 프로세스에서 /clear·/resume으로 세션이 바뀌면 이전 세션의 창과, 창 없이 기다린 시간, 늦은 handshake로 시도한 방을 물려받는다.
         let previous: Vec<String> = match reg.pid {
             Some(pid) => self.sessions.iter().filter(|(k, s)| k.as_str() != id && s.reg.pid == Some(pid)).map(|(k, _)| k.clone()).collect(),
             None => Vec::new(),
@@ -546,7 +658,7 @@ impl Core {
         let mut inherited = None;
         for old in previous {
             if let Some(s) = self.sessions.remove(&old) {
-                inherited = Some((s.pane, s.neighbors, s.unbound_since));
+                inherited = Some((s.pane, s.neighbors, s.unbound_since, s.sought));
             }
             for other in self.sessions.values_mut() {
                 for n in other.neighbors.iter_mut().filter(|n| **n == old) {
@@ -558,10 +670,11 @@ impl Core {
         let s = self.sessions.entry(id.to_string()).or_default();
         s.reg = reg.clone();
         s.ended = false;
-        if let Some((pane, neighbors, unbound_since)) = inherited {
+        if let Some((pane, neighbors, unbound_since, sought)) = inherited {
             s.pane = pane;
             s.neighbors = neighbors;
             s.unbound_since = unbound_since;
+            s.sought = sought;
         }
     }
 

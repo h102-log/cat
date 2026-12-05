@@ -76,7 +76,7 @@ pub fn wait_for_title_change(mut title: impl FnMut() -> Option<String>, mut paus
 }
 
 /// 이 프로세스가 붙어 있는 콘솔의 제목.
-fn console_title() -> Option<String> {
+pub(crate) fn console_title() -> Option<String> {
     let mut buf = [0u16; 512];
     let len = unsafe { GetConsoleTitleW(buf.as_mut_ptr(), buf.len() as u32) } as usize;
     (len > 0).then(|| String::from_utf16_lossy(&buf[..len.min(buf.len())]))
@@ -137,7 +137,7 @@ fn claude_pid(procs: &[Proc], me: u32) -> Option<u32> {
 
 /// Claude Code가 붙어 있는 콘솔의 최상위 소유 창(WT 창).
 /// 근거: 03 문서 4.4의 매핑 방법 4(`GetAncestor(GetConsoleWindow(), GA_ROOTOWNER)`, microsoft/terminal PR #16014).
-fn wt_window(claude: u32) -> Option<u64> {
+pub(crate) fn wt_window(claude: u32) -> Option<u64> {
     unsafe {
         FreeConsole();
         if AttachConsole(claude) == 0 {

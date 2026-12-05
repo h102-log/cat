@@ -2,7 +2,7 @@
 
 냥터미널의 공유 코어입니다. Claude Code hook을 받아 세션별 상태(대기, 생각 중, 도구 실행, 권한 대기, 소음)를 판별하고, 로그와 WebSocket으로 내보냅니다. [03 문서 6.2](../docs/03-nyang-terminal-plan-v2-revisions.md#62-2단계-cat-broker--hook)의 2단계 범위를 구현했습니다.
 
-- 들어 있는 것: 상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프, 세션-창 레지스트리, 방 목록과 이웃 계산, hook 수신과 hook 설정 생성, `SessionStart` command hook, Claude Code 사용자 설정에 hook을 병합하고 지우는 설치 모듈.
+- 들어 있는 것: 상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프, 세션-창 레지스트리, 방 목록과 이웃 계산, hook 수신과 hook 설정 생성, `SessionStart` command hook, 방이 없는 세션의 프로세스와 창을 찾아 표식을 다시 쓰는 늦은 handshake, Claude Code 사용자 설정에 hook을 병합하고 지우는 설치 모듈.
 - UIA 추적은 여기에 없습니다. 오버레이([overlay](../overlay/README.md), 4단계)가 이 크레이트를 같은 프로세스에 넣어 쓰고, 읽은 분할 창을 `App::update_window`로 넘깁니다. `cat-broker run`으로 혼자 띄우면 방 목록을 넣는 쪽이 없어, 실제 세션의 출력에서 `pane`은 `null`, 받은 소음(`heard`)은 0입니다.
 - Windows 전용입니다(`windows-sys`).
 
@@ -19,6 +19,7 @@ cargo +stable-x86_64-pc-windows-gnu test
 ```
 cat-broker run [--port N] [--log-dir DIR] [--settings FILE] [--raw]
 cat-broker hook <port> <token>        # SessionStart command hook. Claude Code가 실행합니다
+cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로커가 실행합니다
 ```
 
 - `run`은 `127.0.0.1`에만 바인딩하고, 실행할 때마다 토큰을 새로 만들어 `{"port":…,"token":…}`을 표준 출력에 적습니다. `--port`를 주지 않으면 20000–39999에서 무작위로 고른 포트를 쓰고(16번 해 봐도 못 잡으면 운영체제가 고른 포트), 준 포트를 못 잡으면 끝납니다. 포트와 토큰을 저장해 두고 다시 쓰는 것은 오버레이입니다([overlay README](../overlay/README.md#설치제거종료)).
@@ -31,7 +32,8 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 | 파일 | 역할 |
 | --- | --- |
 | `src/state.rs` | 상태 머신, 세션-창 레지스트리, 방 목록과 이웃. 입출력이 없고 시각을 인자로 받습니다 |
-| `src/reconcile.rs` | 보정 루프의 입출력. 프로세스 핸들로 생존을 확인하고 Claude Code 상태 파일을 읽습니다 |
+| `src/reconcile.rs` | 보정 루프의 입출력. 프로세스 핸들로 생존을 확인하고 Claude Code 상태 파일을 읽습니다. 상태 파일에서 세션의 프로세스를 찾는 것도 여기 있습니다 |
+| `src/late.rs` | 늦은 handshake. 누구에게 걸지는 `state.rs`가 정하고, 여기서는 프로세스를 찾아 도우미(`late` 하위 명령)를 띄우고 짝지어질 때까지 기다립니다. 도우미가 콘솔 제목에 표식을 쥐었다 되돌리는 규칙도 여기 있습니다 |
 | `src/server.rs` | `POST /hook`, `GET /ws`, 1초 주기 구동, 로그, hook 설정 생성. 같은 프로세스에 넣어 쓰는 쪽은 `bind`로 포트·토큰·`App`을 받은 뒤 `Bound::serve`를 돌립니다 |
 | `src/hook.rs` | `SessionStart` command hook. `WT_SESSION`, Claude Code PID, WT 창 핸들, 상태 파일 경로를 붙여 브로커로 보냅니다. Claude Code가 막 뜬 때에는 시작 제목이 써질 때까지 출력을 미룹니다 |
 | `src/install.rs` | 설치. hook 설정을 Claude Code 사용자 설정(`settings.json`)에 병합하고 냥터미널 hook만 지웁니다. 저장한 포트·토큰(`install.json`)을 읽고 씁니다. 부르는 쪽은 오버레이입니다 |
@@ -68,7 +70,21 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 - **보정 루프(1초 주기):** 등록된 PID의 프로세스가 사라졌으면 세션을 지웁니다. 진행 중인 세션은 상태 파일(`~/.claude/sessions/<pid>.json`)을 읽어, 권한 대기에 들어간 뒤에 `busy`로 바뀌었으면 권한 대기를 풀고, 마지막 hook 뒤에 `idle`로 바뀌었으면 대기로 되돌립니다.
 - **시간만 흘러 바뀌는 것:** 권한 지연(15초), 소음 감쇠(초당 −5), 오류 창(60초 안에 3회 이상이면 `error_loop`).
 - **실패 누적 횟수(`failures`):** 실패를 셀 때마다 1 늘고, 오류 창이 지나도 줄지 않습니다. 실패 hook마다 `state`가 따로 나갑니다. 엔진은 이 값이 늘어난 메시지를 받았을 때만 단발 오류(말풍선 `!` 약 1초)를 그립니다([engine](../engine/README.md)). 1초를 재는 것은 엔진이고, 브로커는 횟수만 냅니다.
-- 브로커보다 먼저 시작된 세션은 `UserPromptSubmit`, `PreToolUse`, `PostToolBatch`, `PermissionRequest`, `SubagentStart`가 올 때 새로 만듭니다. 끝을 알리는 이벤트로는 만들지 않습니다.
+- 브로커보다 먼저 시작된 세션은 `UserPromptSubmit`, `PreToolUse`, `PostToolBatch`, `PermissionRequest`, `SubagentStart`가 올 때 새로 만듭니다. 끝을 알리는 이벤트로는 만들지 않습니다. 그렇게 만든 세션은 PID도 창도 모르므로 아래 늦은 handshake로 찾습니다.
+
+### 늦은 handshake
+
+방(`pane`)이 없는 세션을 떠 있는 채로 분할 창과 짝짓습니다. 대상은 브로커가 `SessionStart`를 받지 못한 세션(오버레이보다 먼저 시작했거나 오버레이를 다시 띄운 뒤의 세션)과, `SessionStart`의 표식을 2초 안에 잡지 못한 세션입니다. 결정은 [늦은 handshake 스펙](../specs/2026-12-05-late-handshake.md), 근거는 [실험 항목 10](../experiments/10-late-handshake/README.md)에 있습니다. 오버레이에 넣어 쓸 때와 `cat-broker run`에서 모두 켜지지만, 방 목록을 넣는 쪽이 없으면 표식을 쓰지 않습니다.
+
+1. **프로세스 찾기:** PID를 모르면 `<설정 폴더>/sessions/<pid>.json` 가운데 `sessionId`가 같고, 살아 있는 `claude.exe`의 것이며, `statusUpdatedAt`이 가장 최근인 파일을 고릅니다. 설정 폴더는 브로커 프로세스가 보는 `CLAUDE_CONFIG_DIR`(없으면 `%USERPROFILE%\.claude`)입니다. 찾으면 그 PID와 상태 파일이 세션에 붙어, 보정 루프가 강제 종료와 상태 파일을 보기 시작합니다.
+2. **창 알아내기:** 자기 실행 파일을 `late <pid> <표식>`으로 띄웁니다(콘솔 창 없이). 이 도우미가 그 프로세스의 콘솔에 붙어(`AttachConsole`) WT 창 핸들을 표준 출력 한 줄(`{"hwnd":…}`)로 알립니다. 세션의 `hwnd`가 그 값이 됩니다.
+3. **표식 쓰기:** 그 창에 다른 세션과 짝지어지지 않았고 이 세션이 아직 시도하지 않은 보이는 방이 있을 때만, 브로커가 도우미의 표준 입력에 `mark` 한 줄을 씁니다. 도우미는 콘솔 제목을 `nyang:<8자>`로 바꾸고(`SetConsoleTitleW`) 20ms마다 제목을 봅니다. 세션이 제목을 다시 쓰면 그 제목을 기억한 뒤 표식을 다시 씁니다.
+4. **짝짓기와 되돌리기:** 오버레이가 분할 창 제목에서 표식을 읽으면 전과 같은 규칙으로 짝지어집니다(아래 "방 목록"의 짝짓기). 브로커는 짝지어지거나 2초가 지나면 도우미의 표준 입력을 닫고, 도우미는 제목이 아직 표식일 때만 마지막으로 기억한 제목으로 되돌린 뒤 끝납니다. 브로커가 죽어도 표준 입력이 닫히므로 되돌리고, 도우미 스스로의 상한은 3초입니다.
+
+- **언제 거는가:** hook을 받은 직후와 1초 주기에 봅니다. PID나 창을 모르는 세션에는 한 번만 겁니다. 창을 아는 세션에는 그 창에 아직 시도하지 않은 빈 방이 보일 때만 다시 겁니다(가려져 있던 탭을 열었을 때 등). `SessionStart` 응답으로 표식을 보낸 지 2초 안에는 걸지 않습니다. 끝난 세션과 방이 있는 세션에는 걸지 않습니다.
+- **도는 동안:** 그 세션은 새로 `stray`가 되지 않고, 오버레이는 250ms마다 읽습니다. 끝났다는 알림이 없어도 5초 뒤에는 끝난 것으로 봅니다. 끝나고도 방이 없으면 `stray`가 되어, 알아낸 `hwnd`의 창 하단에 그려집니다.
+- **쉬고 있는 세션:** 브로커가 모르는 세션은 깨우는 hook이 닿아야 생기므로, 오버레이를 다시 띄운 뒤 쉬고 있는 세션은 다음 프롬프트 때 짝지어집니다.
+- 2초·3초·20ms·5초는 시작값입니다(`src/late.rs`, `src/state.rs`의 `LATE_LIMIT_MS`).
 
 ## 출력
 
@@ -80,7 +96,8 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 ```
 
 - `state`는 세션의 모습이 바뀔 때만 적습니다. `phase`는 `idle`, `thinking`, `working`, `permission_wait`, `permission_late` 중 하나입니다. 세션이 없어지면 `{"type":"removed","session_id":…}`입니다.
-- `"stray":true`는 방(`pane`)과 짝짓지 못한 채 2초가 지난 세션에만 붙습니다(오버레이가 창 하단에 그림). 짝지어지면 빠집니다. 2초는 짝짓기가 343–495ms에 끝나고 hook의 시작 제목 대기 상한이 1초인 것에 맞춘 시작값이고, 시간만 흘러 바뀌는 값이라 1초 주기가 내보냅니다. `/clear`로 바뀐 세션은 앞 세션이 기다린 시간을 물려받습니다([저하 규칙 스펙](../specs/2026-12-04-wt-overlay-degradation.md) D5).
+- `"stray":true`는 방(`pane`)과 짝짓지 못한 채 2초가 지난 세션에만 붙습니다(오버레이가 창 하단에 그림). 짝지어지면 빠집니다. 2초는 짝짓기가 343–495ms에 끝나고 hook의 시작 제목 대기 상한이 1초인 것에 맞춘 시작값이고, 시간만 흘러 바뀌는 값이라 1초 주기가 내보냅니다. `/clear`로 바뀐 세션은 앞 세션이 기다린 시간을 물려받습니다([저하 규칙 스펙](../specs/2026-12-04-wt-overlay-degradation.md) D5). 늦은 handshake가 도는 동안에는 새로 붙지 않습니다.
+- 늦은 handshake를 한 번 걸 때마다 `{"t":…,"late":{"session":…,"pid":12068,"hwnd":590742,"marked":true,"ms":893}}` 한 줄을 더 적습니다. `marked`는 표식을 썼는지, `ms`는 걸기 시작해 끝날 때까지입니다. 짝지어졌는지는 그 앞 `state` 줄의 `pane`에 있습니다.
 - `GET /ws?token=<token>`으로 붙으면 먼저 `{"type":"snapshot","sessions":[…],"rooms":[…]}`를 받고, 그 뒤로 위 `state`와 같은 객체를 변화마다 받습니다. 밀린 구독자는 끊기며, 다시 붙으면 스냅숏부터 받습니다.
 
 ### 방 목록 (오버레이가 넣을 때만)
@@ -143,10 +160,11 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 
 ## 검증
 
-- **테스트 114개 통과**(2026-12-05). `install_merges_and_removes_only_nyang_hooks`(병합·제거 규칙), `install_rewrites_settings_file_keeping_its_shape`(설정 파일 다시 쓰기), `install_saved_address_and_first_run_question`(저장한 주소, 첫 실행 질문), `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `state_failure_count`(실패 누적 횟수), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
+- **테스트 137개 통과**(2026-12-05). `late_handshake_registers_and_pairs_sessions_without_a_room`(늦은 handshake를 언제 걸고 무엇을 채우는지), `late_finds_the_process_of_a_session_in_status_files`(상태 파일에서 프로세스 찾기), `late_helper_holds_the_marker_then_restores_the_title`(도우미가 표식을 쥐었다 되돌리는 규칙), `install_merges_and_removes_only_nyang_hooks`(병합·제거 규칙), `install_rewrites_settings_file_keeping_its_shape`(설정 파일 다시 쓰기), `install_saved_address_and_first_run_question`(저장한 주소, 첫 실행 질문), `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `state_failure_count`(실패 누적 횟수), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
 - **실제 세션 2개(2단계 완료 기준):** 분할 창 2개에 세션을 동시에 띄워 로그를 확인했습니다([`two-sessions.broker.jsonl`](../experiments/07-hook-latency/two-sessions.broker.jsonl)). 한 세션은 `idle → thinking → working → thinking → idle → removed`, 권한 프롬프트가 뜬 다른 세션은 `idle → thinking → working → permission_wait → working → thinking → idle → removed`로 찍혔습니다. ws 구독자가 받은 메시지 28건도 로그의 상태 변화와 순서까지 같았습니다.
 - **Hook 지연(실험 항목 7):** 합격. http hook p95 64ms. [기록](../experiments/07-hook-latency/README.md)
 - **중단 복구(실험 항목 8):** 합격. 15회 중 15회. [기록](../experiments/08-interrupt-recovery/README.md)
+- **늦은 handshake(실험 항목 10):** 합격. 표식 쓰기 19번 모두 제 분할 창에만 보였고 제목이 돌아왔습니다. [기록](../experiments/10-late-handshake/README.md). 구현을 실제 창에서 본 결과는 [overlay README](../overlay/README.md#늦은-handshake-5단계-2번-조각)에 있습니다.
 
 ## 알려진 한계
 
@@ -154,7 +172,9 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 - **주 세션의 권한 거부는 아직 도는 서브에이전트까지 쉬게 합니다.** `Interrupt`는 모든 주체를 쉬게 합니다. 권한 대화상자가 둘(주 세션의 명령, 서브에이전트의 `Read`) 떠 있던 녹화 1건에서 앞의 것을 거부하자, 서브에이전트의 대화상자가 남아 있는 8.8초 동안 세션이 대기로 찍혔습니다. 상태 파일은 그동안 `waiting`이었고, 서브에이전트의 다음 hook에서 다시 깨어났습니다([원자료](../experiments/07-hook-latency/deny-while-subagent-waits.hooks.jsonl)). 고칠지는 정하지 않았습니다([결정 원장](../docs/06-nyang-terminal-decision-ledger.md) Q18).
 - **압축과 권한 거부 녹화는 경우마다 1건씩입니다**(haiku, Claude Code 2.1.336). 주 세션이 권한을 기다리는 중에 주 세션 자신의 문맥이 압축되는 경우와 auto 모드에서 분류기가 거부하는 경우는 보지 않았습니다.
 - **`cat-broker run`이나 `--settings`·`--port`를 준 오버레이를 다시 띄우면 이미 떠 있는 세션과 끊깁니다(추론).** 포트와 토큰이 실행마다 바뀌는데, 세션은 시작할 때 읽은 설정을 계속 씁니다. 저장한 주소로 뜨는 오버레이는 다시 띄워도 주소가 같아 hook이 닿습니다. 다만 브로커는 세션을 기억하지 않으므로, 그 세션은 아래 "브로커보다 먼저 시작된 세션"이 됩니다.
-- **브로커보다 먼저 시작된 세션**은 `SessionStart` 등록이 없어 PID와 창을 모릅니다. 상태는 따라가지만 강제 종료를 알아챌 수 없고 handshake도 없습니다.
+- **브로커보다 먼저 시작된 세션**은 쉬고 있는 동안에는 브로커가 모릅니다. 깨우는 hook이 처음 닿을 때 생기고, 그때 늦은 handshake로 PID·창·방을 찾습니다. 그래서 오버레이를 다시 띄운 뒤 쉬는 세션의 방에는 다음 프롬프트까지 빈 방의 고양이가 있습니다.
+- **상태 파일에서 프로세스를 찾지 못한 세션**은 전처럼 PID와 창을 모르는 채로 남습니다. 상태는 따라가지만 강제 종료를 알아챌 수 없고 그려지지 않습니다. 브로커와 다른 `CLAUDE_CONFIG_DIR`로 띄운 세션, 실행 파일 이름이 `claude.exe`가 아닌 설치, Claude Code agent view로 백그라운드에 옮겨진 세션(다른 세션 ID·PID로 다시 뜨고 분할 창의 콘솔에 붙어 있지 않습니다. 2.1.337에서 1회 관찰)이 그렇습니다.
+- **늦은 handshake는 떠 있는 세션의 콘솔 제목을 잠깐 바꿉니다.** 짝지어질 때까지(잰 값 0.3–1.0초, 상한 2초) 분할 창과 탭의 제목에 `nyang:<8자>`가 보입니다. 표식을 쥔 동안 그 분할 창에서 Ctrl+C를 누르는 경우, 관리자 권한 세션, `suppressApplicationTitle`을 켠 프로필, WT가 아닌 터미널은 확인하지 않았습니다.
 - **상태 파일은 문서화되지 않은 내부 파일**입니다. 필요한 세 필드만 읽고, 모양이 다르면 무시합니다. 그러면 권한 대기는 도구가 끝날 때까지 남습니다.
 - **대기 시간 상한이 없습니다.** 프로세스가 살아 있고 상태 파일도 쓸 수 없는데 hook이 끊기면 되돌릴 방법이 없습니다.
 - `Interrupt` hook이 없는 Claude Code 버전에서는 Esc 복귀가 상태 파일에 달려 있습니다(항목 8의 추가 확인에서 4회 중 4회, 0.5–0.9초).
