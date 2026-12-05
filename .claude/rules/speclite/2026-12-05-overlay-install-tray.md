@@ -7,7 +7,6 @@ paths:
   - 'broker/src/install.rs'
   - 'broker/src/lib.rs'
   - 'broker/src/server.rs'
-  - 'broker/src/state.rs'
   - 'broker/tests/install_merges_and_removes_only_nyang_hooks.rs'
   - 'broker/tests/install_rewrites_settings_file_keeping_its_shape.rs'
   - 'broker/tests/install_saved_address_and_first_run_question.rs'
@@ -51,7 +50,6 @@ paths:
 - R5 (수용) 설치할 때마다 백업을 덮어쓴다 — broker/src/install.rs:117 다시 설치한 뒤의 `settings.before-install.json`에는 냥터미널 hook이 든 직전 파일이 남는다. 냥터미널 hook이 없는 파일일 때만 남기려면 `install`에서 `remove` 전후가 같은지 보면 된다
 - R6 (수용) 들여쓰기가 2칸이 아닌 설정 파일은 설치하면 2칸으로 바뀌고 제거해도 돌아오지 않는다 — broker/src/install.rs:93 사용자 전역 설정은 2칸이라 바이트까지 돌아왔다. 키 순서와 값은 그대로다
 - R7 (보류) 실행 파일을 옮기면 설치한 `SessionStart` hook이 끊긴다 — overlay/src/setup.rs:30 범위 밖이다. 트레이의 "설치"를 다시 고르면 고쳐진다. 실행 파일을 둘 자리는 배포 형태(06의 Q15, 05의 5.1.6)와 함께 정한다
-- R8 (보류) 오버레이를 다시 띄우면 떠 있던 세션의 hook은 닿지만 고양이는 돌아오지 않는다 — broker/src/state.rs:569 브로커가 세션 등록을 기억하지 않는다. 05의 5.1.5에서 다룬다(저하 규칙 스펙 R6과 같은 일)
 - R9 (보류) 검증 중 다시 띄운 오버레이의 방 목록이 한 번 비워졌고 까닭을 가르지 못했다 — overlay/src/tracker.rs:148 테스트 창이 최소화됐거나 다른 가상 데스크톱에 있을 때의 경로다(그 뒤 세션이 끝날 때까지 19초). 그 무렵의 조작(둘째 오버레이 띄우기, 세션 콘솔 화면 읽기)을 되풀이해도 다시 나오지 않았다. 사용자가 그 창을 최소화했는지는 모른다
 - R10 (보류) 검증 중 트레이 메뉴를 띄운 사이에 내가 고르지 않은 "종료"가 골라져 오버레이가 끝난 일이 1회 있었다 — overlay/src/setup.rs:119 내가 보낸 것은 메뉴를 띄우는 알림뿐이었고 항목 읽기는 비어 돌아왔다. 메뉴가 마우스 자리에 뜨고 맨 아래가 "종료"라, 그 순간 들어온 실제 클릭이나 키 입력으로 본다(추론). 실제 사용에서는 사용자가 아이콘을 눌러야 메뉴가 뜬다
 

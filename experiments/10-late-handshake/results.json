@@ -1,0 +1,1221 @@
+﻿{
+    "Runs":  [
+                 {
+                     "Date":  "2026-12-05 13:10:14",
+                     "Case":  "shell-1",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  4676,
+                                         "Pane":  "p1",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p1"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  11,
+                                         "SamplesAfterFirst":  48,
+                                         "MarkerSamplesAfterFirst":  48,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2026,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "p1",
+                                         "ConsoleTitleRestored":  "p1",
+                                         "ConsoleTitleAfter":  "p1",
+                                         "HelpTextBefore":  "p1",
+                                         "HelpTextAfter":  "p1",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443811642,
+                                         "Pane":  "p1",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443813687,
+                                         "Pane":  "p1",
+                                         "Title":  "p1"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:12:30",
+                     "Case":  "shell-2",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  5484,
+                                         "Pane":  "p4",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p4"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  44,
+                                         "SamplesAfterFirst":  46,
+                                         "MarkerSamplesAfterFirst":  46,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2017,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "p4",
+                                         "ConsoleTitleRestored":  "p4",
+                                         "ConsoleTitleAfter":  "p4",
+                                         "HelpTextBefore":  "p4",
+                                         "HelpTextAfter":  "p4",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443947002,
+                                         "Pane":  "p4",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443949008,
+                                         "Pane":  "p4",
+                                         "Title":  "p4"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:12:37",
+                     "Case":  "shell-3",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  5484,
+                                         "Pane":  "p4",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p4"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  20,
+                                         "SamplesAfterFirst":  48,
+                                         "MarkerSamplesAfterFirst":  48,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2009,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "p4",
+                                         "ConsoleTitleRestored":  "p4",
+                                         "ConsoleTitleAfter":  "p4",
+                                         "HelpTextBefore":  "p4",
+                                         "HelpTextAfter":  "p4",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443954906,
+                                         "Pane":  "p4",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443956928,
+                                         "Pane":  "p4",
+                                         "Title":  "p4"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:10:27",
+                     "Case":  "start-1",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  2548,
+                                         "Pane":  "p2",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p2"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  44,
+                                         "SamplesAfterFirst":  47,
+                                         "MarkerSamplesAfterFirst":  47,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2025,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ Claude Code",
+                                         "ConsoleTitleRestored":  "✳ Claude Code",
+                                         "ConsoleTitleAfter":  "✳ Claude Code",
+                                         "HelpTextBefore":  "✳ Claude Code",
+                                         "HelpTextAfter":  "✳ Claude Code",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443824025,
+                                         "Pane":  "p2",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443826039,
+                                         "Pane":  "p2",
+                                         "Title":  "✳ Claude Code"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:12:33",
+                     "Case":  "start-2",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  2548,
+                                         "Pane":  "p2",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p2"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  40,
+                                         "SamplesAfterFirst":  48,
+                                         "MarkerSamplesAfterFirst":  48,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2019,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ Claude Code",
+                                         "ConsoleTitleRestored":  "✳ Claude Code",
+                                         "ConsoleTitleAfter":  "✳ Claude Code",
+                                         "HelpTextBefore":  "✳ Claude Code",
+                                         "HelpTextAfter":  "✳ Claude Code",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443950916,
+                                         "Pane":  "p2",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443952913,
+                                         "Pane":  "p2",
+                                         "Title":  "✳ Claude Code"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:12:41",
+                     "Case":  "start-3",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  2548,
+                                         "Pane":  "p2",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p2"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  30,
+                                         "SamplesAfterFirst":  46,
+                                         "MarkerSamplesAfterFirst":  46,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2001,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ Claude Code",
+                                         "ConsoleTitleRestored":  "✳ Claude Code",
+                                         "ConsoleTitleAfter":  "✳ Claude Code",
+                                         "HelpTextBefore":  "✳ Claude Code",
+                                         "HelpTextAfter":  "✳ Claude Code",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443958870,
+                                         "Pane":  "p2",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443960842,
+                                         "Pane":  "p2",
+                                         "Title":  "✳ Claude Code"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:10:48",
+                     "Case":  "busy-1",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  18,
+                                         "SamplesAfterFirst":  48,
+                                         "MarkerSamplesAfterFirst":  47,
+                                         "LongestGapMs":  30,
+                                         "HeldMs":  2025,
+                                         "Overwrites":  2,
+                                         "ConsoleTitleBefore":  "◑ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "◑ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "◑ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "◐ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443844772,
+                                         "Pane":  "p3",
+                                         "Title":  "◑ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443845174,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443846697,
+                                         "Pane":  "p3",
+                                         "Title":  "◑ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443846727,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443847198,
+                                         "Pane":  "p3",
+                                         "Title":  "◑ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443847695,
+                                         "Pane":  "p3",
+                                         "Title":  "◐ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443847949,
+                                         "Pane":  "p3",
+                                         "Title":  "✳ 1부터 800까지 숫자 목록"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:11:42",
+                     "Case":  "busy-2",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  23,
+                                         "SamplesAfterFirst":  47,
+                                         "MarkerSamplesAfterFirst":  46,
+                                         "LongestGapMs":  30,
+                                         "HeldMs":  2023,
+                                         "Overwrites":  2,
+                                         "ConsoleTitleBefore":  "◐ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "◐ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "◐ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "◑ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "◑ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443898769,
+                                         "Pane":  "p3",
+                                         "Title":  "◐ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443898986,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443900689,
+                                         "Pane":  "p3",
+                                         "Title":  "◐ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443900720,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443901033,
+                                         "Pane":  "p3",
+                                         "Title":  "◐ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443901675,
+                                         "Pane":  "p3",
+                                         "Title":  "◑ 1부터 800까지 숫자 목록"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:11:46",
+                     "Case":  "busy-3",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  10,
+                                         "SamplesAfterFirst":  47,
+                                         "MarkerSamplesAfterFirst":  47,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2017,
+                                         "Overwrites":  2,
+                                         "ConsoleTitleBefore":  "◐ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "◐ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "◐ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "◑ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "◑ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443902627,
+                                         "Pane":  "p3",
+                                         "Title":  "◐ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443902969,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443904993,
+                                         "Pane":  "p3",
+                                         "Title":  "◐ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443905506,
+                                         "Pane":  "p3",
+                                         "Title":  "◑ 1부터 800까지 숫자 목록"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:11:50",
+                     "Case":  "busy-4",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  12,
+                                         "SamplesAfterFirst":  48,
+                                         "MarkerSamplesAfterFirst":  47,
+                                         "LongestGapMs":  30,
+                                         "HeldMs":  2020,
+                                         "Overwrites":  2,
+                                         "ConsoleTitleBefore":  "◐ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "◐ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "◐ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "◐ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "◑ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443906909,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443907408,
+                                         "Pane":  "p3",
+                                         "Title":  "◑ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443907453,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443908951,
+                                         "Pane":  "p3",
+                                         "Title":  "◐ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443909342,
+                                         "Pane":  "p3",
+                                         "Title":  "◑ 1부터 800까지 숫자 목록"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:11:53",
+                     "Case":  "busy-5",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  2,
+                                         "SamplesAfterFirst":  46,
+                                         "MarkerSamplesAfterFirst":  46,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2030,
+                                         "Overwrites":  2,
+                                         "ConsoleTitleBefore":  "◐ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "◐ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "◐ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "◐ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "◑ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443910886,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443912915,
+                                         "Pane":  "p3",
+                                         "Title":  "◐ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443913180,
+                                         "Pane":  "p3",
+                                         "Title":  "◑ 1부터 800까지 숫자 목록"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:11:58",
+                     "Case":  "busy-6",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  24,
+                                         "SamplesAfterFirst":  46,
+                                         "MarkerSamplesAfterFirst":  46,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2022,
+                                         "Overwrites":  3,
+                                         "ConsoleTitleBefore":  "◐ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "✳ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "◐ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443914884,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443916898,
+                                         "Pane":  "p3",
+                                         "Title":  "✳ 1부터 800까지 숫자 목록"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:12:01",
+                     "Case":  "busy-7",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  26,
+                                         "SamplesAfterFirst":  46,
+                                         "MarkerSamplesAfterFirst":  46,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2018,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "✳ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "✳ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443918895,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443920889,
+                                         "Pane":  "p3",
+                                         "Title":  "✳ 1부터 800까지 숫자 목록"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:12:18",
+                     "Case":  "pair-1",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  2548,
+                                         "Pane":  "p2",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p2"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  11,
+                                         "SamplesAfterFirst":  47,
+                                         "MarkerSamplesAfterFirst":  47,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2025,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ Claude Code",
+                                         "ConsoleTitleRestored":  "✳ Claude Code",
+                                         "ConsoleTitleAfter":  "✳ Claude Code",
+                                         "HelpTextBefore":  "✳ Claude Code",
+                                         "HelpTextAfter":  "✳ Claude Code",
+                                         "MarkerLeftBehind":  false
+                                     },
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a2",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  44,
+                                         "SamplesAfterFirst":  46,
+                                         "MarkerSamplesAfterFirst":  46,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2027,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "✳ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "✳ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443935013,
+                                         "Pane":  "p2",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443935059,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a2"
+                                     },
+                                     {
+                                         "T":  1796443937059,
+                                         "Pane":  "p3",
+                                         "Title":  "✳ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443937059,
+                                         "Pane":  "p2",
+                                         "Title":  "✳ Claude Code"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:12:22",
+                     "Case":  "pair-2",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  2548,
+                                         "Pane":  "p2",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p2"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  5,
+                                         "SamplesAfterFirst":  47,
+                                         "MarkerSamplesAfterFirst":  47,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2029,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ Claude Code",
+                                         "ConsoleTitleRestored":  "✳ Claude Code",
+                                         "ConsoleTitleAfter":  "✳ Claude Code",
+                                         "HelpTextBefore":  "✳ Claude Code",
+                                         "HelpTextAfter":  "✳ Claude Code",
+                                         "MarkerLeftBehind":  false
+                                     },
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a2",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  35,
+                                         "SamplesAfterFirst":  46,
+                                         "MarkerSamplesAfterFirst":  46,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2028,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "✳ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "✳ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443939029,
+                                         "Pane":  "p2",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443939076,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a2"
+                                     },
+                                     {
+                                         "T":  1796443941071,
+                                         "Pane":  "p3",
+                                         "Title":  "✳ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443941072,
+                                         "Pane":  "p2",
+                                         "Title":  "✳ Claude Code"
+                                     }
+                                 ]
+                 },
+                 {
+                     "Date":  "2026-12-05 13:12:26",
+                     "Case":  "pair-3",
+                     "Hwnd":  655538,
+                     "HoldMs":  2000,
+                     "PollMs":  20,
+                     "WatchMs":  30,
+                     "Panes":  [
+                                   {
+                                       "Name":  "p1",
+                                       "RuntimeId":  "42.131892.4.27"
+                                   },
+                                   {
+                                       "Name":  "p3",
+                                       "RuntimeId":  "42.131892.4.36"
+                                   },
+                                   {
+                                       "Name":  "p2",
+                                       "RuntimeId":  "42.131892.4.45"
+                                   },
+                                   {
+                                       "Name":  "p4",
+                                       "RuntimeId":  "42.131892.4.54"
+                                   }
+                               ],
+                     "ReadErrors":  0,
+                     "Results":  [
+                                     {
+                                         "ProcessId":  2548,
+                                         "Pane":  "p2",
+                                         "Marker":  "nyang:10ab10a1",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p2"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  18,
+                                         "SamplesAfterFirst":  48,
+                                         "MarkerSamplesAfterFirst":  48,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2030,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ Claude Code",
+                                         "ConsoleTitleRestored":  "✳ Claude Code",
+                                         "ConsoleTitleAfter":  "✳ Claude Code",
+                                         "HelpTextBefore":  "✳ Claude Code",
+                                         "HelpTextAfter":  "✳ Claude Code",
+                                         "MarkerLeftBehind":  false
+                                     },
+                                     {
+                                         "ProcessId":  12988,
+                                         "Pane":  "p3",
+                                         "Marker":  "nyang:10ab10a2",
+                                         "Attached":  true,
+                                         "HwndFromConsole":  655538,
+                                         "HwndMatches":  true,
+                                         "SeenIn":  [
+                                                        "p3"
+                                                    ],
+                                         "SeenOnlyInOwnPane":  true,
+                                         "FirstSeenMs":  3,
+                                         "SamplesAfterFirst":  48,
+                                         "MarkerSamplesAfterFirst":  48,
+                                         "LongestGapMs":  0,
+                                         "HeldMs":  2030,
+                                         "Overwrites":  0,
+                                         "ConsoleTitleBefore":  "✳ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleRestored":  "✳ 1부터 800까지 숫자 목록",
+                                         "ConsoleTitleAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "HelpTextBefore":  "✳ 1부터 800까지 숫자 목록",
+                                         "HelpTextAfter":  "✳ 1부터 800까지 숫자 목록",
+                                         "MarkerLeftBehind":  false
+                                     }
+                                 ],
+                     "Changes":  [
+                                     {
+                                         "T":  1796443943021,
+                                         "Pane":  "p3",
+                                         "Title":  "nyang:10ab10a2"
+                                     },
+                                     {
+                                         "T":  1796443943021,
+                                         "Pane":  "p2",
+                                         "Title":  "nyang:10ab10a1"
+                                     },
+                                     {
+                                         "T":  1796443945064,
+                                         "Pane":  "p3",
+                                         "Title":  "✳ 1부터 800까지 숫자 목록"
+                                     },
+                                     {
+                                         "T":  1796443945064,
+                                         "Pane":  "p2",
+                                         "Title":  "✳ Claude Code"
+                                     }
+                                 ]
+                 }
+             ]
+}
