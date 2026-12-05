@@ -1,0 +1,27 @@
+﻿# step 100 dpi=96 move=3880,420,1154x617 window 0x360328 frame=3887,420,1140,610 panes=4
+  rect=3888,461,567,282 focus=False name='p1' help='p1' rid=42.2164428.4.30
+  rect=3888,747,567,282 focus=True name='p4' help='p4' rid=42.2164428.4.39
+  rect=4459,461,567,282 focus=False name='p2' help='p2' rid=42.2164428.4.48
+  rect=4459,747,567,282 focus=False name='p3' help='p3' rid=42.2164428.4.57
+
+#1 name='p1' rect=3888,461,567,282
+  left   offset=0    000000 000000 000000 | 0C0C0C 0C0C0C 0C0C0C
+  right  offset=0    2E2E2E 2E2E2E 2E2E2E | 0C0C0C 0C0C0C 0C0C0C
+  top    offset=0    FFFFFF FFFFFF FFFFFF | 0C0C0C 0C0C0C 0C0C0C
+  bottom offset=0    0078D4 2E2E2E 2E2E2E | 0C0C0C 0C0C0C 0C0C0C
+#2 name='p4' rect=3888,747,567,282
+  left   offset=0    000000 000000 000000 | FFFFFF FFFFFF FFFFFF
+  right  offset=0    2E2E2E 0078D4 0078D4 | FFFFFF FFFFFF FFFFFF
+  top    offset=0    2E2E2E 0078D4 0078D4 | FFFFFF FFFFFF FFFFFF
+  bottom offset=0    000000 000000 000000 | FFFFFF FFFFFF FFFFFF
+#3 name='p2' rect=4459,461,567,282
+  left   offset=0    2E2E2E 2E2E2E 2E2E2E | FAFAFA FAFAFA FAFAFA
+  right  offset=0    000000 000000 000000 | FAFAFA FAFAFA FAFAFA
+  top    offset=0    2E2E2E 2E2E2E 292929 | FAFAFA FAFAFA FAFAFA
+  bottom offset=0    2E2E2E 2E2E2E 2E2E2E | FAFAFA FAFAFA FAFAFA
+#4 name='p3' rect=4459,747,567,282
+  left   offset=0    0078D4 2E2E2E 2E2E2E | 002B36 002B36 002B36
+  right  offset=0    000000 000000 000000 | 002B36 002B36 002B36
+  top    offset=0    2E2E2E 2E2E2E 2E2E2E | 002B36 002B36 002B36
+  bottom offset=0    000000 000000 000000 | 002B36 002B36 002B36
+worst |offset| = 0 px (합격 기준: 2 이하, none = 경계 근처에 색 변화 없음)

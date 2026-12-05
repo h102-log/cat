@@ -4,6 +4,7 @@
 
 - **합격 기준 (제안값):** 감지율 95% 이상, 지연 1초 이하. 불합격이면 실행기 방식을 기본으로
 - **판정 (2026-12-02):** **합격. 20회 중 20회 감지, 지연 p95 105ms(최대 105ms).** 단, 시험한 범위는 `SessionStart`(startup) hook과 앞 탭까지(아래 "범위와 한계"). hook을 프로젝트·로컬 설정에 두어도 동작함(아래 "hook 위치")
+- **회귀 (2026-12-06, WT 미리보기판 1.26.3133.0, Claude Code 2.1.337):** 합격. 분할 창을 지켜본 19회 중 19회 감지와 덧붙인 1회 감지, 지연 p95 342ms(최대 342ms). 20회 가운데 1회는 스크립트가 claude가 아닌 분할 창을 지켜본 것이라 판정에서 뺐다. 같은 날 안정판 포터블 사본(1.25.3131.0)의 대조는 20회 중 20회, p95 329ms라 지연이 늘어난 것은 WT가 아니라 Claude Code 쪽 변화로 보인다(아래 "회귀 검사")
 
 ## `terminalSequence` 사실 확인
 
@@ -27,9 +28,10 @@
 | 파일 | 하는 일 |
 | --- | --- |
 | `hook.mjs` | `SessionStart` command hook. stdin의 `session_id` 앞 8자로 `nyang:<id>`를 만들어 `{"terminalSequence":"\u001b]2;nyang:<id>\u0007"}`를 출력하고, 호출 시각·`WT_SESSION`을 로그에 남김 |
-| `run.ps1` | 회차마다 테스트 창에 분할 창을 열어 `claude --settings <임시 hook 설정>`을 띄우고, 새 분할 창의 `HelpText`를 읽은 뒤 그 claude만 종료 |
+| `run.ps1` | 회차마다 테스트 창에 분할 창을 열어 `claude --settings <임시 hook 설정>`을 띄우고, 새 분할 창의 `HelpText`를 읽은 뒤 그 claude만 종료. `-Wt`를 주면 그 `wt.exe`로 열고 그 사본의 창만 읽음 |
 | `hook-location.ps1` | hook을 프로젝트·로컬 설정에 잠깐 두고 `run.ps1`을 실행해 위치별로 확인(아래 "hook 위치") |
 | `results.json` | 20회 원자료(회차별 `HelpText` 변화 포함) |
+| `results-1.26.3133.0*.json`, `results-1.25.3131.0.json` | WT 회귀 검사의 원자료(아래 "회귀 검사") |
 
 ```powershell
 powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Runs 20 -Dir C:\Users\bhy99\cat -Json results.json
@@ -53,6 +55,31 @@ powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Runs 20 -Dir C:\Use
 - 위 네 단계의 `HelpText` 변화는 약 310ms 간격으로 관찰되었습니다(폴링 60ms대). 원인은 확인하지 않았습니다.
 - hook 호출은 `wt` 실행 후 1.4초 또는 3.0초 무렵이었습니다. 분할 창이 생기는 시점 자체가 0.5초 또는 2.2초로 갈렸고, 지연 판정과는 무관합니다.
 - 보고서 기준 250ms 폴링으로 바꾸어도, 표식이 3초 넘게 보였으므로 놓치지 않습니다. 지연은 최대 약 105 + 250ms가 되어 1초 기준 안입니다(추론).
+
+## 회귀 검사 (2026-12-06, WT 미리보기판 1.26.3133.0)
+
+[05 문서](../../docs/05-nyang-terminal-work-plan.md)의 5.5.1(03 문서 9.1의 회귀 검사)입니다. 이날 안정판의 최신은 처음 실험과 같은 1.25.3131.0이라, 다음 안정판이 될 미리보기판으로 봤습니다. WT 사본과 설정은 [항목 1의 회귀 검사](../01-uia-tree-dump/README.md#회귀-검사-2026-12-06-wt-미리보기판-12631330)와 같습니다.
+
+- **환경:** Claude Code 2.1.337(처음 실험은 2.1.332), Node v26.13.0. WT는 포터블 사본이라 사용자가 쓰는 WT와 다른 프로세스입니다.
+- **방법:** `run.ps1`에 `-Wt`를 더해 포터블 사본의 `wt.exe`로 분할 창을 열고 그 사본의 창만 읽게 했습니다(사용자 WT 창을 `FindAll`로 되풀이해 읽지 않기 위해서입니다. CLAUDE.md "실험으로 확인된 구현 제약"). `-HoldSec 10`으로 표식이 10초 동안 남는지도 봤습니다. hook은 처음 실험과 같은 `hook.mjs`(시작 제목을 기다리지 않음)입니다. WT 차이와 Claude Code 차이를 가르려고 같은 날 안정판 포터블 사본(`%LOCALAPPDATA%\nyang-terminal\test-wt`, 1.25.3131.0)에서도 20회를 돌렸습니다.
+
+  ```powershell
+  powershell -NoProfile -ExecutionPolicy Bypass -File run.ps1 -Runs 20 -Window nyang-exp4 -Dir C:\Users\bhy99\cat -Wt <포터블 사본의 wt.exe> -HoldSec 10 -Json results-<버전>.json
+  ```
+
+| WT | 감지 | 지연 (hook 호출 → `HelpText`) | 표식 유지 | 원자료 |
+| --- | --- | --- | --- | --- |
+| 미리보기판 1.26.3133.0 | 19 / 19 (+ 덧붙인 1회 1 / 1) | 최소 257ms, p50 301ms, p95 342ms, 최대 342ms | 20회 모두 10초 동안 덮이지 않음 | `results-1.26.3133.0.json`, `results-1.26.3133.0-extra.json` |
+| 안정판 1.25.3131.0 (대조) | 20 / 20 | 최소 254ms, p50 279ms, p95 329ms, 최대 329ms | 20회 모두 10초 | `results-1.25.3131.0.json` |
+
+- **판정에서 뺀 1회:** 미리보기판 1회차는 창 `nyang-exp4`가 아직 없을 때 `sp`를 불러, WT가 기본 프로필 분할 창과 claude 분할 창을 함께 만들었습니다. 스크립트가 새로 생긴 분할 창 가운데 첫 것을 고르므로 기본 프로필 쪽(제목이 15초 내내 `Windows PowerShell`, claude를 끝내도 닫히지 않음)을 지켜봤습니다. hook은 그 회차에도 불렸습니다. 대조 실행은 창을 먼저 만들어 두어 1회차부터 claude 분할 창을 지켜봤고, 미리보기판에서도 창이 생긴 뒤 1회를 더 돌려 통과했습니다. 처음 실험은 2×2 테스트 창이 이미 있어서 이 일이 없었습니다(추론).
+- **지연이 늘었습니다(105ms → 342ms).** 두 WT에서 같은 만큼 늘었으므로 WT가 아니라 Claude Code 2.1.332 → 2.1.337 사이의 변화로 보입니다(추론). 기준(1초) 안입니다.
+- **제목 변화에 `Claude Code` 단계가 늘었습니다.** 미리보기판은 `exp4-t<n>` → `claude` → `Claude Code` → (`✳ Claude Code`) → `nyang:<id>`(괄호 단계는 20회 중 6회), 안정판 대조도 같은 모양(괄호 단계는 2회)이었습니다. 처음 실험의 2.1.332는 `Claude Code` 단계 없이 `✳ Claude Code`였습니다. 표식은 마지막 Claude Code 제목 뒤 62–254ms에 들어와, 여전히 Claude Code가 시작 화면 제목을 쓴 뒤입니다.
+- **실제 오버레이 (덧붙임):** release 빌드의 오버레이를 미리보기판 테스트 창(2×2, 150%)에 붙여 봤습니다. hook은 `nyang-overlay install`로 임시 설정 폴더(`CLAUDE_CONFIG_DIR`)에 병합한 파일을 `--settings`로 넘겼고, 데이터 폴더(`NYANG_DATA_DIR`)도 임시 폴더라 사용자 설정은 건드리지 않았습니다.
+  - 짝짓기: 세션 4개가 `SessionStart` 뒤 528–1026ms에 모두 제 방과 짝지어졌고, 네 방 아랫변 가운데에 고양이가 그려졌습니다.
+  - 탭 머리([항목 9](../09-tab-heads/README.md)): 새 탭을 열자 `rooms`에 가려진 탭(탭 머리 사각형과 분할 창 4개)이 실렸고, 탭 머리 오른쪽 끝 안쪽에 고양이가 그려졌습니다.
+  - 늦은 handshake([항목 10](../10-late-handshake/README.md)): 첫 탭으로 돌아와 오버레이를 다시 띄운 뒤 세션 하나에 프롬프트를 보내자(콘솔 입력 버퍼에 써넣음) `UserPromptSubmit` 뒤 191ms에 원래 방과 다시 짝지어졌습니다(도우미 226ms).
+  - 1회씩 본 것이고 원자료는 커밋하지 않았습니다.
 
 ## hook 위치 (후속 확인, 2026-12-02)
 
