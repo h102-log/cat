@@ -1,7 +1,8 @@
 // 가짜 방과 가짜 브로커 메시지를 시간 순서로 적은 타임라인. 화면(main.ts)과 테스트가 같은 순서를 재생한다.
-// 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·D3–D5·E1이 한 번씩 나온다.
+// 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·D3–D5·E1이 한 번씩 나오고,
+// 끝에 쉬는 고양이의 유휴 동작 여섯 가지가 한 번씩 나온다.
 import type { Rect } from "../src/rooms";
-import type { Phase } from "../src/situation";
+import type { IdleAct, Phase } from "../src/situation";
 import type { BrokerMessage, Room, SessionMessage } from "../src/world";
 
 export interface Step {
@@ -11,6 +12,8 @@ export interface Step {
   /** 이 시각에 보이는 방 전체 */
   rooms?: Room[];
   msg?: BrokerMessage;
+  /** 이 방의 쉬는 고양이에게 시킬 유휴 동작 */
+  act?: { room: string; kind: IdleAct };
 }
 
 // 2×2 분할. 창 사이 간격 6px은 150% 모니터에서 잰 값이고(experiments/01-uia-tree-dump/README.md),
@@ -104,4 +107,12 @@ export const TIMELINE: Step[] = [
   { at: 82500, label: "r1 \"놓으면 떨어지기\"를 켠 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 다시 잠(A1)", rooms: four({ r1: R1_LANDED }) },
   { at: 85000, label: "r3 고양이를 쥐고 위로 옮김(D3)", rooms: four({ r1: R1_LANDED, r3: { ...R3_PLACED, held: true } }) },
   { at: 87000, label: "r3 떨어지기를 끈 고양이를 놓음 — 놓은 자리에 착지(D5) 뒤 Idle(A2)", rooms: four({ r1: R1_LANDED, r3: R3_PLACED }) },
+  // 아래 여섯은 쉬는 고양이가 가끔 혼자 하는 유휴 동작이다. 실제로는 창마다 45–75초에 한 번, 한 마리가 하나를 골라 한다.
+  // 여기서는 차례로 시킨다. 그동안에도 상황은 Idle(A2)이다 (specs/2026-12-05-idle-acts.md D1·D2·D4)
+  { at: 89000, label: "r4 쉬다가 어슬렁 — 걸어갔다가 제자리로 돌아옴", act: { room: "r4", kind: "amble" } },
+  { at: 95000, label: "r4 그루밍 — 앞발을 핥음", act: { room: "r4", kind: "groom" } },
+  { at: 99000, label: "r4 기지개", act: { room: "r4", kind: "stretch" } },
+  { at: 102000, label: "r3 깜빡임", act: { room: "r3", kind: "blink" } },
+  { at: 104000, label: "r3 눈길 — 왼쪽, 오른쪽을 차례로 봄", act: { room: "r3", kind: "gaze" } },
+  { at: 107000, label: "r3 두리번 — 말풍선 없이 좌우를 살핌. 이 뒤로는 저절로 하는 동작이 가끔 나옴", act: { room: "r3", kind: "look" } },
 ];

@@ -6,6 +6,10 @@
 // A8 멈춘 고양이는 상황이 바뀌거나, 방 사각형이 바뀌거나, 그 세션의 새 메시지가 오면 다음 틱부터 공유 시계의 프레임으로 다시 움직인다
 // A9 대기·수면이 아닌 상황(Thinking 등)은 1분이 지나도 멈추지 않는다
 // 웹뷰는 그림을 한 번 바꿀 때마다 고정 비용이 들어(초당 1회에 약 1%), 오래 쉬는 고양이가 멈춰야 유휴 CPU가 1% 아래로 내려간다
+// 스펙: specs/2026-12-05-idle-acts.md
+// D1 유휴 동작은 가끔만 한다. … 잇는 스펙 D1(웹뷰 포함 1% 미만)은 그대로이고 D5(답)의 "입력이 올 때까지 가만있다"만 고친다
+//    -> 대기(A2)인 방 고양이가 있으면 next는 Infinity가 아니라 다음 유휴 동작 시각이다. 그 사이에는 그림이 바뀌지 않는다.
+//       수면·창 하단·탭 머리의 고양이만 있으면 그대로 Infinity다 (tests/idle_cats_act_now_and_then_one_at_a_time.test.ts)
 import { expect, it } from "vitest";
 import { oneShotMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
@@ -36,7 +40,7 @@ it("멈추기까지의 시간은 사용자가 받은 1분이다", () => {
   expect(TUNING.restPauseMs).toBe(60_000);
 });
 
-it("자는 고양이와 쉬는 고양이는 1분 동안 움직이다가 그 뒤로는 멈추고 next가 Infinity다", () => {
+it("자는 고양이와 쉬는 고양이는 1분 동안 움직이다가 그 뒤로는 멈추고, next는 쉬는 고양이의 다음 유휴 동작 시각이다", () => {
   const w = world();
   w.setRooms(rooms("r1", "r2"), 0);
   w.apply(session("a", "r2", "idle"));
@@ -44,9 +48,13 @@ it("자는 고양이와 쉬는 고양이는 1분 동안 움직이다가 그 뒤�
   // 1분이 되기 전에는 수면 1초, 대기 0.5초마다 바뀐다
   expect(run(w, RESTING + 1000, 30).changes).toBeGreaterThanOrEqual(30);
   run(w, RESTING + 31_000, 30);
-  const after = run(w, PAUSED, 30);
+  // 쉬는 고양이(r2)가 다음 유휴 동작을 할 시각. 그 전에는 두 마리 모두 멈춰 있다
+  const due = w.frame(PAUSED, 1).next;
+  expect(due).toBeGreaterThan(PAUSED);
+  expect(due).not.toBe(Infinity);
+  const after = run(w, PAUSED + STEP, (due - PAUSED - STEP) / 1000);
   expect(after.changes).toBe(0);
-  expect(after.last.next).toBe(Infinity);
+  expect(after.last.next).toBe(due);
   expect(after.last.rooms.map((room) => room.situation)).toEqual(["A1", "A2"]);
 });
 
@@ -81,7 +89,8 @@ it("멈춘 고양이는 그 세션의 새 메시지가 오면 다음 틱부터 �
   w.setRooms(rooms("r1"), 0);
   w.apply(session("a", "r1", "idle"));
   run(w, 0, PAUSED / 1000);
-  expect(w.frame(PAUSED, 1).next).toBe(Infinity);
+  // 멈춰 있다. 다음에 그림이 바뀌는 것은 유휴 동작 때다
+  expect(w.frame(PAUSED, 1).next).toBeGreaterThan(PAUSED + 5000);
   // 상태가 그대로인 메시지(Idle → Idle)라도 새 메시지다
   w.apply(session("a", "r1", "idle"));
   const after = run(w, PAUSED + STEP, 5);
