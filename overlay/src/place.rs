@@ -1,5 +1,5 @@
-//! 방 안의 고양이 자리: 칸 사각형, 끌어 놓은 px와 비율 사이의 변환, 방마다의 자리, 저장한 기본 자리.
-//! Win32를 부르지 않는다 (specs/2026-12-05-cat-drag.md D2·D4·D5).
+//! 방 안의 고양이 자리: 칸 사각형, 끌어 놓은 px와 비율 사이의 변환, 방마다의 자리와 중력, 저장한 기본값.
+//! Win32를 부르지 않는다 (specs/2026-12-05-cat-drag.md D2·D4·D5, specs/2026-12-05-cat-gravity.md D4·D7·D8).
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -61,43 +61,94 @@ pub fn drag_to(rect: Rect, size: i32, want: (i32, i32), keep: At) -> At {
     At { x: along(rect.x, rect.w, want.0, keep.x), y: along(rect.y, rect.h, want.1, keep.y) }
 }
 
-// [의도] 방마다 자리를 따로 기억하고, 처음 보는 방은 그때의 기본 자리(마지막에 놓은 자리)로 굳힌다. 사라진 방도 지우지 않는다
-// [이유] 사용자가 "옮긴 고양이만 움직이고, 마지막에 놓은 자리가 새 방의 기본 자리"를 골랐다(스펙 D2). 탭을 바꾸면 분할 창이
-//        사라졌다가 같은 RuntimeId로 돌아오므로(CLAUDE.md "실험으로 확인된 구현 제약") 지우면 돌아온 고양이가 기본 자리로 튄다
-/// 방(분할 창 RuntimeId)마다의 고양이 자리와, 새 방이 받을 기본 자리.
-/// 테스트: tests/new_rooms_take_the_last_dropped_place.rs
+// [이유] 사용자가 바닥을 방 아랫변으로 골랐고, 입력줄과 겹치는 문제(docs/06의 Q2)로 처음 기본 자리의 높이가 바뀌면
+//        바닥도 함께 옮기기로 했다(specs/2026-12-05-cat-gravity.md D4). 그래서 값을 따로 적지 않고 `At::HOME`에서 가져온다
+/// 떨어지는 고양이가 내려앉는 세로 자리.
+pub const FLOOR: f64 = At::HOME.y;
+
+/// 고양이 한 마리의 자리와, 놓으면 바닥으로 떨어지는지(우클릭 메뉴 "놓으면 떨어지기").
+#[derive(Debug, Clone, Copy, PartialEq)]
+pub struct Home {
+    pub at: At,
+    pub gravity: bool,
+}
+
+impl Home {
+    /// 처음 기본값: 방 아랫변 가운데, 떨어지지 않음.
+    pub const FIRST: Home = Home { at: At::HOME, gravity: false };
+}
+
+impl From<At> for Home {
+    fn from(at: At) -> Home {
+        Home { at, gravity: false }
+    }
+}
+
+// [의도] 방마다 자리와 중력을 따로 기억하고, 처음 보는 방은 그때의 기본값(마지막으로 놓았거나 메뉴로 바꾼 고양이의 것)으로
+//        굳힌다. 사라진 방도 지우지 않는다
+// [이유] 사용자가 "옮긴 고양이만 움직이고, 마지막에 놓은 자리가 새 방의 기본 자리"를 골랐고(끌기 스펙 D2) 중력도 같은 규칙을
+//        따르게 했다(specs/2026-12-05-cat-gravity.md D7). 탭을 바꾸면 분할 창이 사라졌다가 같은 RuntimeId로 돌아오므로
+//        (CLAUDE.md "실험으로 확인된 구현 제약") 지우면 돌아온 고양이가 기본 자리로 튄다
+/// 방(분할 창 RuntimeId)마다의 고양이 자리·중력과, 새 방이 받을 기본값.
+/// 테스트: tests/new_rooms_take_the_last_dropped_place.rs,
+///         tests/gravity_drops_to_the_floor_and_new_rooms_follow_the_last_touched_cat.rs
 pub struct Places {
-    default: At,
-    rooms: HashMap<String, At>,
+    default: Home,
+    rooms: HashMap<String, Home>,
 }
 
 impl Places {
-    pub fn new(default: At) -> Places {
-        Places { default, rooms: HashMap::new() }
+    pub fn new(default: impl Into<Home>) -> Places {
+        Places { default: default.into(), rooms: HashMap::new() }
     }
 
     pub fn default_place(&self) -> At {
+        self.default.at
+    }
+
+    /// 새 방이 받을 자리와 중력. `home.json`에 저장하는 값이다.
+    pub fn default_home(&self) -> Home {
         self.default
+    }
+
+    /// 그 방의 것. 처음 보는 방은 지금의 기본값을 받는다.
+    fn room(&mut self, runtime_id: &str) -> &mut Home {
+        self.rooms.entry(runtime_id.to_string()).or_insert(self.default)
     }
 
     /// 그 방의 자리. 처음 보는 방은 지금의 기본 자리를 받는다.
     pub fn of(&mut self, runtime_id: &str) -> At {
-        if let Some(at) = self.rooms.get(runtime_id) {
-            return *at;
-        }
-        self.rooms.insert(runtime_id.to_string(), self.default);
-        self.default
+        self.room(runtime_id).at
     }
 
-    /// 끄는 동안: 그 방의 자리만 바꾼다.
+    /// 그 방의 고양이가 놓으면 떨어지는지.
+    pub fn gravity(&self, runtime_id: &str) -> bool {
+        self.rooms.get(runtime_id).unwrap_or(&self.default).gravity
+    }
+
+    /// 끄는 동안: 그 방의 자리만 바꾼다. 떨어지는 고양이도 쥔 동안에는 끄는 대로 간다.
     pub fn moved(&mut self, runtime_id: &str, at: At) {
-        self.rooms.insert(runtime_id.to_string(), at);
+        self.room(runtime_id).at = at;
     }
 
-    /// 놓았다: 그 방의 자리와 기본 자리를 바꾼다.
-    pub fn dropped(&mut self, runtime_id: &str, at: At) {
-        self.moved(runtime_id, at);
-        self.default = at;
+    /// 놓았다: 그 방의 자리와 기본값을 바꾸고 놓인 자리를 낸다. 떨어지는 고양이는 놓은 곳 아래의 바닥에 놓인다.
+    pub fn dropped(&mut self, runtime_id: &str, at: At) -> At {
+        let room = self.room(runtime_id);
+        room.at = if room.gravity { At { y: FLOOR, ..at } } else { at };
+        self.default = *room;
+        self.default.at
+    }
+
+    /// 메뉴에서 "놓으면 떨어지기"를 골랐다: 그 방의 중력을 뒤집고 새 값을 낸다. 켰으면 있던 곳 아래의 바닥으로 보내고,
+    /// 껐으면 있던 자리에 둔다. 그 방의 것이 기본값이 된다.
+    pub fn toggled(&mut self, runtime_id: &str) -> bool {
+        let room = self.room(runtime_id);
+        room.gravity = !room.gravity;
+        if room.gravity {
+            room.at.y = FLOOR;
+        }
+        self.default = *room;
+        self.default.gravity
     }
 }
 
@@ -105,18 +156,31 @@ impl Places {
 //        그때마다 자리를 함께 넘겨야 해서 파일을 따로 둔다
 const HOME: &str = "home.json";
 
-/// 저장한 기본 자리. 파일이 없거나, 읽을 수 없거나, 0–1을 벗어난 값이면 처음 기본 자리(`At::HOME`)다.
-/// 테스트: tests/saved_home_is_read_back_and_bad_files_fall_back.rs
-pub fn load(dir: &Path) -> At {
+/// 저장한 기본값. 파일이 없거나, 읽을 수 없거나, 0–1을 벗어난 자리거나, `gravity`가 참·거짓이 아니면 처음 기본값(`Home::FIRST`)이다.
+/// `gravity`가 없는 파일(끌기만 있던 때의 것)은 떨어지지 않음으로 읽는다.
+/// 테스트: tests/saved_home_is_read_back_and_bad_files_fall_back.rs,
+///         tests/gravity_drops_to_the_floor_and_new_rooms_follow_the_last_touched_cat.rs
+pub fn load(dir: &Path) -> Home {
     let within = |ratio: f64| (0.0..=1.0).contains(&ratio);
-    std::fs::read_to_string(dir.join(HOME))
-        .ok()
-        .and_then(|text| serde_json::from_str::<At>(&text).ok())
-        .filter(|at| within(at.x) && within(at.y))
-        .unwrap_or(At::HOME)
+    let read = || {
+        let saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join(HOME)).ok()?).ok()?;
+        let gravity = match saved.get("gravity") {
+            Some(gravity) => gravity.as_bool()?,
+            None => false,
+        };
+        let at: At = serde_json::from_value(saved).ok()?;
+        (within(at.x) && within(at.y)).then_some(Home { at, gravity })
+    };
+    read().unwrap_or(Home::FIRST)
 }
 
-pub fn save(dir: &Path, at: At) -> std::io::Result<()> {
+/// 자리의 `x`·`y`에 `gravity`를 더해 쓴다. 떨어지지 않으면 `gravity`를 빼, 끌기만 있던 때의 파일과 같은 글자다.
+pub fn save(dir: &Path, home: impl Into<Home>) -> std::io::Result<()> {
+    let home = home.into();
+    let mut saved = serde_json::to_value(home.at)?;
+    if home.gravity {
+        saved["gravity"] = true.into();
+    }
     std::fs::create_dir_all(dir)?;
-    std::fs::write(dir.join(HOME), serde_json::to_string(&at)?)
+    std::fs::write(dir.join(HOME), serde_json::to_string(&saved)?)
 }

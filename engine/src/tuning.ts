@@ -27,4 +27,11 @@ export const TUNING = {
    * (specs/2026-12-04-overlay-idle-cpu.md D5)
    */
   restPauseMs: 60_000,
+  /**
+   * 놓인 고양이가 떨어지는 가속도(도트/초²). 아래 두 값은 시작값이고 사용자가 보고 정하지 않았다
+   * (specs/2026-12-05-cat-gravity.md D10·D12)
+   */
+  fallDotsPerSec2: 1500,
+  /** D5에서 차례로 보이는 land_squash 프레임 (0 몸을 낮춤, 1 반쯤 일어섬) */
+  landFrames: [0, 1],
 };

@@ -6,7 +6,7 @@ use std::fs;
 use std::path::PathBuf;
 
 use cat_broker::state::At;
-use nyang_overlay::place::{load, save};
+use nyang_overlay::place::{Home, load, save};
 
 fn dir(name: &str) -> PathBuf {
     let dir = std::env::temp_dir().join(format!("nyang-overlay-home-{}-{name}", std::process::id()));
@@ -26,10 +26,10 @@ fn a_saved_place_is_read_back_from_home_json() {
     // 데이터 폴더가 아직 없어도 만든다
     save(&dir, at).unwrap();
     assert!(dir.join("home.json").is_file());
-    assert_eq!(load(&dir), at);
+    assert_eq!(load(&dir), Home::from(at));
     // 다시 저장하면 덮어쓴다
     save(&dir, At { x: 1.0, y: 0.0 }).unwrap();
-    assert_eq!(load(&dir), At { x: 1.0, y: 0.0 });
+    assert_eq!(load(&dir), Home::from(At { x: 1.0, y: 0.0 }));
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -47,9 +47,9 @@ fn saving_the_place_leaves_the_saved_address_alone() {
 #[test]
 fn a_missing_folder_or_file_reads_as_the_first_home() {
     let dir = dir("missing");
-    assert_eq!(load(&dir), At::HOME);
+    assert_eq!(load(&dir), Home::FIRST);
     fs::create_dir_all(&dir).unwrap();
-    assert_eq!(load(&dir), At::HOME);
+    assert_eq!(load(&dir), Home::FIRST);
     fs::remove_dir_all(&dir).unwrap();
 }
 
@@ -60,7 +60,7 @@ fn a_broken_or_out_of_range_file_reads_as_the_first_home() {
     let bad = ["", "not json", "{", r#"{"x":0.5}"#, r#"{"x":"left","y":1}"#, r#"{"x":-0.1,"y":1}"#, r#"{"x":0.5,"y":1.5}"#, r#"{"x":1e999,"y":1}"#, "[0.5,1]", "null"];
     for text in bad {
         fs::write(dir.join("home.json"), text).unwrap();
-        assert_eq!(load(&dir), At::HOME, "{text:?}");
+        assert_eq!(load(&dir), Home::FIRST, "{text:?}");
     }
     fs::remove_dir_all(&dir).unwrap();
 }

@@ -1,5 +1,5 @@
-//! 고양이 끌기의 상태 기계. 마우스 훅(`mouse.rs`)이 왼쪽 단추와 이동 사건을 넣으면, 그 사건을 삼킬지와
-//! 추적 스레드에 알릴 것을 낸다. Win32를 부르지 않는다 (specs/2026-12-05-cat-drag.md D1·D3).
+//! 고양이 끌기와 우클릭 메뉴의 상태 기계. 마우스 훅(`mouse.rs`)이 단추와 이동 사건을 넣으면, 그 사건을 삼킬지와
+//! 추적 스레드에 알릴 것을 낸다. Win32를 부르지 않는다 (specs/2026-12-05-cat-drag.md D1·D3, specs/2026-12-05-cat-gravity.md D1·D6).
 
 /// 훅이 본 사건. 좌표는 화면 기준 물리 px다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -9,6 +9,10 @@ pub enum Event {
     Move { x: i32, y: i32 },
     /// 왼쪽 단추를 뗐다.
     Up { x: i32, y: i32 },
+    /// 오른쪽 단추를 눌렀다. cat은 `Down`과 같다.
+    RightDown { x: i32, y: i32, cat: Option<isize> },
+    /// 오른쪽 단추를 뗐다.
+    RightUp,
 }
 
 /// 추적 스레드에 알릴 것.
@@ -18,6 +22,8 @@ pub enum Signal {
     Grab { wt: isize, x: i32, y: i32 },
     /// 놓았다. 좌표는 단추를 뗀 곳이다.
     Drop { x: i32, y: i32 },
+    /// 고양이를 우클릭했다. 좌표는 오른쪽 단추를 누른 곳이고, 메뉴가 누구의 것인지를 여기서 찾는다.
+    Menu { wt: isize, x: i32, y: i32 },
 }
 
 /// 사건 하나의 결과.
@@ -43,16 +49,21 @@ enum State {
 // [이유] 누르는 순간에는 클릭인지 끌기인지 알 수 없다. 곧바로 넘기면 끄는 동안 터미널이 글자를 선택하고 포커스가 옮겨 간다.
 //        사용자가 "바로 잡아 끌기, 끌지 않은 클릭은 터미널로 다시 보냄"을 골랐다(스펙 D1·D3).
 //        삼킨 Up은 언제나 삼킨 Down의 짝이어야 한다. 짝 없는 Up을 삼키면 다른 프로그램이 단추가 눌린 채로 남는다
-/// 테스트: tests/drag_swallows_only_presses_on_a_cat.rs
+// [의도] 고양이 칸 위에서 누른 오른쪽 단추는 누름과 뗌을 모두 삼키고 다시 보내지 않는다. 뗄 때 메뉴를 알린다
+// [이유] WT의 우클릭은 붙여넣기라 터미널에 닿으면 안 된다(specs/2026-12-05-cat-gravity.md D6). 왼쪽 단추로 쥐었거나
+//        끄는 중에 뗀 것은 삼키기만 한다. 쥔 고양이 위에 메뉴가 뜨면 끌기와 메뉴가 같은 고양이를 두고 다툰다
+/// 테스트: tests/drag_swallows_only_presses_on_a_cat.rs, tests/right_click_on_a_cat_asks_for_the_menu.rs
 pub struct Drag {
     state: State,
     /// 끌기 문턱(가로, 세로 px). 누른 곳에서 이보다 멀어져야 끌기다.
     slop: (i32, i32),
+    /// 삼킨 오른쪽 누름: 그 고양이가 사는 WT 창과 누른 곳. 뗌을 기다린다.
+    right: Option<(isize, i32, i32)>,
 }
 
 impl Drag {
     pub fn new(slop_x: i32, slop_y: i32) -> Drag {
-        Drag { state: State::Idle, slop: (slop_x, slop_y) }
+        Drag { state: State::Idle, slop: (slop_x, slop_y), right: None }
     }
 
     /// 문턱을 넘어 끄는 중인지.
@@ -62,6 +73,16 @@ impl Drag {
 
     pub fn step(&mut self, event: Event) -> Step {
         match (self.state, event) {
+            // 오른쪽 단추는 왼쪽 단추의 상태를 바꾸지 않는다. 칸 밖에서 다시 눌렸으면 기다리던 뗌은 놓친 것이다
+            (_, Event::RightDown { x, y, cat }) => {
+                self.right = cat.map(|wt| (wt, x, y));
+                Step { swallow: cat.is_some(), ..Step::default() }
+            }
+            (state, Event::RightUp) => {
+                let Some((wt, x, y)) = self.right.take() else { return Step::default() };
+                let signal = matches!(state, State::Idle).then_some(Signal::Menu { wt, x, y });
+                Step { swallow: true, signal, replay: false }
+            }
             (State::Idle, Event::Down { x, y, cat: Some(wt) }) => {
                 self.state = State::Pressed { wt, x, y };
                 Step { swallow: true, ..Step::default() }

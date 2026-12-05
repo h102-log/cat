@@ -1,6 +1,8 @@
 // 스펙: specs/2026-12-05-cat-drag.md
 // A2 옮긴 자리에서도 우다다는 방 벽 안에서 돌고 상자는 방 위 끝에서 그 자리로 떨어지며, `held`인 고양이는 제자리에서 뛴다
 // D7 쥔 고양이는 우다다 중에도 제자리에서 뛴다
+//    → specs/2026-12-05-cat-gravity.md D11로 바뀌었다: "쥔 고양이는 우다다 중에도 제자리에서 뛴다"는 쥠 동작으로 바뀐다.
+//      쥔 고양이는 달리지 않고 제자리에서 `held_dangle`을 그린다 (마지막 테스트)
 import { expect, it } from "vitest";
 import { HOME_AT, homeOf, type At } from "../src/rooms";
 import { oneShotMs } from "../src/situation";
@@ -65,17 +67,19 @@ it("상자는 방 위 끝에서 옮긴 자리까지 아래로만 떨어지고, �
   expect(opened).toMatchObject({ name: "box_peek", x: home.x, y: home.y });
 });
 
-it("쥔 고양이는 우다다 중에도 제자리에서 뛴다", () => {
+it("쥔 고양이는 우다다 중에도 달리지 않고 제자리에서 쥠 동작을 그린다", () => {
   const w = world();
   w.setRooms([{ runtime_id: "r2", rect: RECT, held: true }], 0);
   w.apply(session("s", "r2", "working", { zoomies: true }));
   const home = homeOf(RECT, HOME_AT, SIZE);
   const frames = new Set<number>();
   for (let t = START; t < START + 5000; t += STEP) {
-    const cat = w.frame(t, SCALE).sprites.find((s) => s.kind === "cat")!;
-    expect(cat).toMatchObject({ name: "zoomies_run", x: home.x, y: home.y });
-    frames.add(cat.frame);
+    const sprites = w.frame(t, SCALE).sprites;
+    // 먼지 구름도 그리지 않는다
+    expect(sprites).toHaveLength(1);
+    expect(sprites[0]).toMatchObject({ name: "held_dangle", x: home.x, y: home.y });
+    frames.add(sprites[0].frame);
   }
-  // 멈춘 것이 아니라 달리는 동작은 이어진다
+  // 멈춘 것이 아니라 버둥거리는 동작은 이어진다
   expect(frames.size).toBeGreaterThan(1);
 });

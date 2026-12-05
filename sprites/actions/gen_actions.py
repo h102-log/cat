@@ -415,6 +415,93 @@ PEEK = """
 ......##############.....
 """.strip("\n").split("\n")
 
+# 아래 세 포즈는 고양이를 쥐었다 놓을 때 쓴다 (specs/2026-12-05-cat-gravity.md D3, D12).
+# 있는 키포즈의 머리·몸에 얼굴과 팔다리만 새로 그려, 그 포즈의 품종 입히기(coats.py의 배치)를 그대로 쓴다 (README 7장 29~31)
+
+# 쥠 (33x41): 정면 앉기의 귀·이마(0~10번 줄) 아래에 당황한 얼굴과 매달린 몸을 그렸다.
+# 눈은 동공 확장 앉기의 고리·흰자에서 동공만 2x2로 줄였고, 꼬리는 털을 세워 다리 사이로 늘어뜨렸다
+HELD_FACE = """
+........#fhhhhKKKKKhhhhhhhKKKKh#.
+........#hhhhKywwwyKhhhhhKywwyK#.
+.......#ShhhKywwwwwyKhhhKywwwwyK#
+.......#hhhhKwwwKKwwKhhhKwwKKwwK#
+.......#SSShKwwwKKwwKhhhKwwKKwwK#
+.......#ShhhKwwwwwwwKhhhKwwwwwwK#
+.......#hhhhKywwwwwyKhhhKywwwwyK#
+.......#ShhhSKwwwwwKhmNNmKwwwwKS#
+........#SSShSKKKKKmmmmmmmKKKKhh#
+""".strip("\n").split("\n")
+# 왼팔을 들고 오른 다리를 찬 모양
+HELD = ALERT[:11] + HELD_FACE + """
+...###..#SShhhhmmmmmmMMMMMmmmmmh#
+..#ppp#..#hhhhhmmmmmmMGGGMmmmmS#.
+..#pppk#..##hhhhmmmmmmMYMmmmmS#..
+...#kkkk###T#vvhhhmmmmmMmmmmS#...
+....#kkkk#TkkTvvvhhhmmmmmmS##....
+.....####TTkkkkkvvvvvvvvv##......
+.........#TTkkkkkkknnnnnnkk##....
+..........#kTkkkkkccccccckkkk#...
+...........#kTkkkkcccccck#kkk#...
+...........#kkTkkkkkcccck#kkk#...
+...........#kkkkkkkkkcckk#ppp#...
+...........#kkkkkkkkkkkkk####....
+...........#Tkkkkkkkkkkkk#.......
+..........#kkTkk#####kkkkk#......
+..........#kkkk##ttt##kkkkk#.....
+..........#kkk##ttttt###kkkk#....
+..........#kkk#.#UUU#...#kkk#....
+..........#ppp##ttttt#..#ppp#....
+...........###.#UUU##....###.....
+..............#ttt#..............
+...............###...............
+""".strip("\n").split("\n")
+# 오른팔을 들고 왼 다리를 찬 모양. 꼬리 끝은 반대쪽으로 흔들린다
+HELD_KICK = ALERT[:11] + HELD_FACE + """
+........#SShhhhmmmmmmMMMMMmmmmmh#
+.........#hhhhhmmmmmmMGGGMmmmmS#.
+..........##hhhhmmmmmmMYMmmmmS#..
+..........#T#vvhhhmmmmmMmmmmS####
+.........#TkkTvvvhhhmmmmmmS##ppp#
+........#TTkkkkkvvvvvvvvv##kkkkp#
+........#TTTkkkkkkknnnnnnkkkkkk##
+.......#kkkTTkkkkkccccccck#####..
+.......#kkk#kTkkkkcccccck#.......
+.......#kkk#kkTkkkkkcccck#.......
+.......#ppp#kkkkkkkkkcckk#.......
+........####kkkkkkkkkkkkk#.......
+...........#kkkkkkkkkkkkT#.......
+..........#kkkkk#####kkTkk#......
+.........#kkkkk##ttt##kkkk#......
+........#kkkk###ttttt##kkk#......
+........#kkk#...#UUU#.#kkk#......
+........#ppp#..#ttttt##ppp#......
+.........###....##UUU#.###.......
+..................#ttt#..........
+...................###...........
+""".strip("\n").split("\n")
+
+# 낙하 (43x39): 놀람의 머리·세운 털(0~27번 줄)에 달리기의 뻗은 다리를 이었다
+FALL = STARTLE[:28] + ZOOM[28:]
+
+# 착지: 놀람의 머리·몸통(0~30번 줄) 아래에 굽힌 다리를 그렸다. 다리가 짧은 만큼 몸이 낮아진다.
+# 바닥에 닿아 몸을 낮춘 모양 (43x36), 반쯤 일어선 모양 (43x38)
+LAND_LOW = STARTLE[:31] + """
+.........#vvvvvkk#kkkkk#ccc#kkkkkkk#.......
+........#vvvvv###kkkkk########kkkkkk#......
+.......#vvvv##.#pppkk#..#vvv#.#pppkkk#.....
+.......#vvv#...#ppp##...#vv#..#ppp###......
+........###.....###......##....###.........
+""".strip("\n").split("\n")
+LAND_HALF = STARTLE[:31] + """
+..........#vvvvkk#kkkkk#ccc#kkkkkk#........
+..........#vvvv###kkkkk#ccc#kkkkkk#........
+.........#vvvv#..#kkkk########kkkkk#.......
+.........#vvv#...#kkk#.#vvv##.#kkk#........
+........#vvvv#..#pppk#.#vvv#.#pppk#........
+........#vvv#...#ppp#..####..#ppp#.........
+.........###....#####........#####.........
+""".strip("\n").split("\n")
+
 # 골판지 상자, 열린 모양 (42x19)
 BOX_OPEN = """
 .######............................######.
@@ -522,7 +609,7 @@ BUBBLE_HEART = (4, 2, "wGGwwGGw GYGGGGGG GGGGGGGG GGGGGGGG wGGGGGGw wwGGGGww www
 
 # 아래는 키포즈를 프레임으로 늘리는 조각이다 (README 5장 5단계).
 # 프레임 사이에 몸이 흔들리지 않게, 키포즈에서 바뀌는 곳만 (x, y, 줄들)로 적어 patch로 덮는다.
-# 몸이 움직이는 프레임은 zoomies_run의 띄움과 paw_push의 숙임뿐이다 (README 7장 19, 20)
+# 몸이 움직이는 프레임은 zoomies_run의 띄움, paw_push의 숙임, land_squash의 낮춤뿐이다 (README 7장 19, 20, 31)
 
 # idle_loaf: 꼬리 끝을 1칸, 2칸 세운다
 IDLE_TAIL1 = (9, 31, "k####k #UUUU#")
@@ -735,6 +822,12 @@ def peek_low(rows):
     return rows[:-7] + rows[-1:]
 
 
+# held_dangle: 머리 왼쪽으로 튀는 땀방울 두 개. 프레임마다 자리를 바꾼다.
+# 귀 블록(coats.EARS)이 0~10번 줄의 왼쪽을 비우므로 11번 줄부터 놓는다
+HELD_SWEAT = [(2, 11, ".#. #w# #w# .#."), (0, 16, ".#. #w# .#.")]
+HELD_SWEAT_B = [(0, 12, ".#. #w# #w# .#."), (3, 16, ".#. #w# .#.")]
+
+
 def build(coat=lambda layout, rows: rows):
     """동작 -> 프레임 격자들. coat(배치, 격자)는 조각을 덮은 키포즈 격자에 품종을 입힌다 (coats.py).
 
@@ -745,6 +838,7 @@ def build(coat=lambda layout, rows: rows):
     hiss = lambda *blocks: coat("hiss", patch(HISS, *blocks))
     push = lambda n, *blocks: lean_push(coat("push", patch(PUSH, *blocks)), n)
     startle = lambda *blocks: coat("startle", patch(STARTLE, *blocks))
+    fall = lambda *blocks: coat("startle", patch(FALL, *blocks))
     peek = coat("peek", PEEK)
     return {
         "idle_loaf": [loaf(), loaf(IDLE_TAIL1), loaf(IDLE_TAIL2), loaf(IDLE_TAIL1)],
@@ -760,6 +854,11 @@ def build(coat=lambda layout, rows: rows):
         "knead_sit": [sit(KNEAD), sit(KNEAD, KNEAD_PAW_R)],
         "sit_look": [sit(SIT), sit(SIT_SIDE)],
         "box_peek": [peek_low(peek), peek],
+        "held_dangle": [sit(HELD, *HELD_SWEAT), sit(HELD_KICK, *HELD_SWEAT_B)],
+        # 쭉 뻗은 다리와 모은 다리(ZOOM_LEGS의 모으기)를 번갈아 버둥거리고, 세운 털은 톱니를 한 칸 어긋낸다
+        "fall_flail": [fall(), fall(STARTLE_FULL_B, ZOOM_LEGS[2])],
+        # 일어서며 세운 털이 반쯤 눕는다
+        "land_squash": [coat("startle", LAND_LOW), coat("startle", patch(LAND_HALF, STARTLE_HALF))],
     }
 
 
@@ -775,7 +874,7 @@ PROPS = {
     "bubble_heart": patch(BUBBLE, BUBBLE_HEART),
 }
 
-# 상황 19개의 미리보기 한 컷: (상황, 동작, 프레임 번호, 소품). README 3장 표의 순서다 (5장 7단계, 7장 26~28).
+# 상황 22개의 미리보기 한 컷: (상황, 동작, 프레임 번호, 소품). README 3장 표의 순서다 (5장 7단계, 7장 26~28).
 # 표에 동작이 하나로 정해지지 않은 줄은 대역을 세웠다: A7은 끝난 뒤의 시선 회피, A8은 조용한 작업, C4는 Idle.
 # C3은 연출 없이 사라지므로 빈 칸이다
 SITUATIONS = [
@@ -797,6 +896,9 @@ SITUATIONS = [
     ("C4", "idle_loaf", 0, None),
     ("D1", "loaf_gaze", 0, None),
     ("D2", "loaf_blink", 1, "bubble_heart"),
+    ("D3", "held_dangle", 0, None),
+    ("D4", "fall_flail", 0, None),
+    ("D5", "land_squash", 0, None),
     ("E1", "loaf_blink", 1, None),
 ]
 # 장면 칸. 말풍선·먼지 구름·누운 컵이 고양이 칸(48) 밖에 놓이므로 고양이 칸보다 넓다
@@ -853,7 +955,7 @@ BREED_SHEET_BG = ["#0C0C0C", "#FAFAFA"]
 
 
 def breed_sheet(scale):
-    """품종마다 한 줄, 동작 12종의 모든 프레임을 ACTIONS 순서로 늘어놓은 시트. 어두운 배경과 밝은 배경으로 한 벌씩이다."""
+    """품종마다 한 줄, 동작 15종의 모든 프레임을 ACTIONS 순서로 늘어놓은 시트. 어두운 배경과 밝은 배경으로 한 벌씩이다."""
     cols = sum(map(len, ACTIONS.values()))
     band = len(ATLAS_BREEDS) * CELL
     im = Image.new("RGBA", (cols * CELL, len(BREED_SHEET_BG) * band), (0, 0, 0, 0))

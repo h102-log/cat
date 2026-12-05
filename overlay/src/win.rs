@@ -194,7 +194,8 @@ pub fn tell(title: &str, text: &str, error: bool) {
     message_box(title, text, MB_OK | if error { MB_ICONERROR } else { MB_ICONINFORMATION });
 }
 
-/// 훅 스레드가 추적 스레드를 깨우는 까닭. 아래 셋은 마우스 훅(`mouse.rs`)이 보낸다. 좌표는 화면 기준 물리 px다.
+/// 훅 스레드가 추적 스레드를 깨우는 까닭. `Grab`부터 `Menu`까지는 마우스 훅(`mouse.rs`)이, `Picked`는 메뉴 스레드(`menu.rs`)가
+/// 보낸다. 좌표는 화면 기준 물리 px다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wake {
     /// WT 창이 움직였거나, 앞으로 나왔거나, 최소화됐거나 복원됐다. 오버레이를 곧바로 다시 맞춘다.
@@ -207,6 +208,10 @@ pub enum Wake {
     Pull,
     /// 끌던 고양이를 (x, y)에서 놓았다.
     Drop { x: i32, y: i32 },
+    /// 사용자가 이 WT 창의 고양이를 (x, y)에서 우클릭했다.
+    Menu { wt: isize, x: i32, y: i32 },
+    /// 메뉴의 "놓으면 떨어지기"를 골랐다. id는 그 메뉴를 띄울 때 준 번호다.
+    Picked { id: u32 },
 }
 
 thread_local! {

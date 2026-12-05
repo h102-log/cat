@@ -39,6 +39,9 @@ TABLE = {
     "C4": (ANY, set()),
     "D1": ({"loaf_gaze"}, set()),
     "D2": ({"loaf_blink"}, {"bubble_heart"}),
+    "D3": ({"held_dangle"}, set()),
+    "D4": ({"fall_flail"}, set()),
+    "D5": ({"land_squash"}, set()),
     "E1": ({"loaf_blink"}, set()),
 }
 FACE = "KWIJjNMGYwy"    # 눈·코·입에 쓰이는 영역 글자

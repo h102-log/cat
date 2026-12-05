@@ -10,6 +10,7 @@ import { atlas } from "./fixtures";
 // sprites/actions/README.md 3장 표의 고양이 동작과 소품. 엔진이 그리지 않는 줄(C3·C4, D1·D2)은 뺐다.
 // A8 단발 오류는 상황이 아니라 다른 상황 위에 얹는 `!`라 여기 없다 (tests/single_failure_bang_bubble.test.ts)
 // A7은 밀리는 동안 세운 컵이 보이고(D7), C1의 상자는 닫힌 모양으로 떨어진 뒤 열린다
+// D3·D4·D5(쥠·낙하·착지)는 specs/2026-12-05-cat-gravity.md D12로 표에 올린 줄이다
 const TABLE: Record<Situation, { actions: string[]; props: string[] }> = {
   A1: { actions: ["sleep_curl"], props: [] },
   A2: { actions: ["idle_loaf"], props: [] },
@@ -24,6 +25,9 @@ const TABLE: Record<Situation, { actions: string[]; props: string[] }> = {
   B3: { actions: ["sit_look"], props: [] },
   C1: { actions: ["box_peek"], props: ["box_closed", "box_open"] },
   C2: { actions: ["sit_look"], props: ["bubble_question"] },
+  D3: { actions: ["held_dangle"], props: [] },
+  D4: { actions: ["fall_flail"], props: [] },
+  D5: { actions: ["land_squash"], props: [] },
   E1: { actions: ["loaf_blink"], props: [] },
 };
 
@@ -75,7 +79,7 @@ it("A7은 4번 프레임까지 한 번 밀고, 컵은 3·4번 프레임에서 3�
 });
 
 it("한 번만 재생하는 연출은 길이가 정해져 있다", () => {
-  for (const situation of ["C1", "C2", "E1"] as const) {
+  for (const situation of ["C1", "C2", "D5", "E1"] as const) {
     expect(oneShotMs(situation, FRAME_MS)).toBeGreaterThan(0);
   }
 });
