@@ -7,7 +7,8 @@ edition = "2024"
 axum = { version = "0.8.9", features = ["ws"] }
 getrandom = "0.4.3"
 serde = { version = "1.0.229", features = ["derive"] }
-serde_json = "1.0.154"
+# preserve_order: 사용자의 settings.json을 다시 쓸 때 키 순서를 지킨다(src/install.rs)
+serde_json = { version = "1.0.154", features = ["preserve_order"] }
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros", "net", "time", "sync"] }
 windows-sys = { version = "0.101.0", features = ["Win32_Foundation", "Win32_System_Threading", "Win32_System_Console", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_WindowsAndMessaging"] }
 

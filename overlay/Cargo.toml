@@ -10,7 +10,8 @@ tauri-build = "2"
 [dependencies]
 cat-broker = { path = "../broker" }
 # custom-protocol: tauri CLI 없이 cargo build만으로 ../engine/dist를 내장해 띄우기 위한 기능
-tauri = { version = "2.13", features = ["custom-protocol"] }
+# tray-icon: 트레이 아이콘과 메뉴(src/setup.rs)
+tauri = { version = "2.13", features = ["custom-protocol", "tray-icon"] }
 # tauri가 쓰는 windows 크레이트와 같은 버전(Cargo.lock 기준)
 windows = { version = "0.62", features = [
     "Win32_Foundation",
@@ -24,3 +25,7 @@ windows = { version = "0.62", features = [
     "Win32_UI_HiDpi",
     "Win32_UI_WindowsAndMessaging",
 ] }
+
+[dev-dependencies]
+# tests/install_subcommands_touch_only_the_given_config_dir.rs가 설정 파일을 읽는 데 쓴다
+serde_json = "1"

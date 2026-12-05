@@ -2,7 +2,7 @@
 
 냥터미널의 공유 코어입니다. Claude Code hook을 받아 세션별 상태(대기, 생각 중, 도구 실행, 권한 대기, 소음)를 판별하고, 로그와 WebSocket으로 내보냅니다. [03 문서 6.2](../docs/03-nyang-terminal-plan-v2-revisions.md#62-2단계-cat-broker--hook)의 2단계 범위를 구현했습니다.
 
-- 들어 있는 것: 상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프, 세션-창 레지스트리, 방 목록과 이웃 계산, hook 수신과 hook 설정 생성, `SessionStart` command hook.
+- 들어 있는 것: 상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프, 세션-창 레지스트리, 방 목록과 이웃 계산, hook 수신과 hook 설정 생성, `SessionStart` command hook, Claude Code 사용자 설정에 hook을 병합하고 지우는 설치 모듈.
 - UIA 추적은 여기에 없습니다. 오버레이([overlay](../overlay/README.md), 4단계)가 이 크레이트를 같은 프로세스에 넣어 쓰고, 읽은 분할 창을 `App::update_window`로 넘깁니다. `cat-broker run`으로 혼자 띄우면 방 목록을 넣는 쪽이 없어, 실제 세션의 출력에서 `pane`은 `null`, 받은 소음(`heard`)은 0입니다.
 - Windows 전용입니다(`windows-sys`).
 
@@ -21,7 +21,7 @@ cat-broker run [--port N] [--log-dir DIR] [--settings FILE] [--raw]
 cat-broker hook <port> <token>        # SessionStart command hook. Claude Code가 실행합니다
 ```
 
-- `run`은 `127.0.0.1`에만 바인딩하고, 실행할 때마다 토큰을 새로 만들어 `{"port":…,"token":…}`을 표준 출력에 적습니다. `--port`를 주지 않으면 운영체제가 고른 포트를 씁니다.
+- `run`은 `127.0.0.1`에만 바인딩하고, 실행할 때마다 토큰을 새로 만들어 `{"port":…,"token":…}`을 표준 출력에 적습니다. `--port`를 주지 않으면 20000–39999에서 무작위로 고른 포트를 쓰고(16번 해 봐도 못 잡으면 운영체제가 고른 포트), 준 포트를 못 잡으면 끝납니다. 포트와 토큰을 저장해 두고 다시 쓰는 것은 오버레이입니다([overlay README](../overlay/README.md#설치제거종료)).
 - `--settings FILE`을 주면 그 포트와 토큰이 들어간 hook 설정을 파일로 씁니다. 세션은 `claude --settings FILE`로 띄웁니다. 전역 설정은 건드리지 않습니다.
 - `--log-dir DIR`을 주면 `DIR\broker.jsonl`에 받은 hook과 상태 변화를 적습니다. `--raw`를 더하면 hook 본문 원문을 `DIR\raw.jsonl`에 적습니다(프롬프트와 도구 입출력이 들어가므로 공유하지 않습니다).
 - 다시 빌드하려면 돌고 있는 `cat-broker.exe`를 먼저 끝내야 합니다(실행 파일이 잠겨 있습니다).
@@ -34,6 +34,7 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 | `src/reconcile.rs` | 보정 루프의 입출력. 프로세스 핸들로 생존을 확인하고 Claude Code 상태 파일을 읽습니다 |
 | `src/server.rs` | `POST /hook`, `GET /ws`, 1초 주기 구동, 로그, hook 설정 생성. 같은 프로세스에 넣어 쓰는 쪽은 `bind`로 포트·토큰·`App`을 받은 뒤 `Bound::serve`를 돌립니다 |
 | `src/hook.rs` | `SessionStart` command hook. `WT_SESSION`, Claude Code PID, WT 창 핸들, 상태 파일 경로를 붙여 브로커로 보냅니다. Claude Code가 막 뜬 때에는 시작 제목이 써질 때까지 출력을 미룹니다 |
+| `src/install.rs` | 설치. hook 설정을 Claude Code 사용자 설정(`settings.json`)에 병합하고 냥터미널 hook만 지웁니다. 저장한 포트·토큰(`install.json`)을 읽고 씁니다. 부르는 쪽은 오버레이입니다 |
 | `src/main.rs` | 명령줄 |
 | `tests/` | 규칙별 테스트와 실제 세션 녹화(`fixtures/`)의 재생 테스트 |
 
@@ -119,7 +120,7 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 만들지 않고 뒤 단계로 넘긴 것:
 
 - 랜덤 팔레트 배정(01 문서 4.2): 3단계.
-- hook을 `~/.claude/settings.json`에 병합하는 설치 흐름(03 문서 4.16): 5단계. 지금은 실행할 때마다 포트와 토큰이 바뀌므로, 설치형으로 가려면 둘을 정해 두는 방법이 필요합니다(추론).
+- hook을 `~/.claude/settings.json`에 병합하는 설치 흐름(03 문서 4.16): 5단계의 1번 조각(2026-12-05)에서 만들었습니다. 병합·제거 규칙은 `src/install.rs`에 있고, 포트와 토큰은 오버레이가 한 번 정해 저장한 것을 `Options::token`과 `--port` 자리로 넘깁니다([설치 스펙](../specs/2026-12-05-overlay-install-tray.md)).
 
 ## 2단계에서 로그로 확인한 것
 
@@ -142,7 +143,7 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 
 ## 검증
 
-- **테스트 77개 통과**(2026-12-04). `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `state_failure_count`(실패 누적 횟수), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
+- **테스트 114개 통과**(2026-12-05). `install_merges_and_removes_only_nyang_hooks`(병합·제거 규칙), `install_rewrites_settings_file_keeping_its_shape`(설정 파일 다시 쓰기), `install_saved_address_and_first_run_question`(저장한 주소, 첫 실행 질문), `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `state_failure_count`(실패 누적 횟수), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
 - **실제 세션 2개(2단계 완료 기준):** 분할 창 2개에 세션을 동시에 띄워 로그를 확인했습니다([`two-sessions.broker.jsonl`](../experiments/07-hook-latency/two-sessions.broker.jsonl)). 한 세션은 `idle → thinking → working → thinking → idle → removed`, 권한 프롬프트가 뜬 다른 세션은 `idle → thinking → working → permission_wait → working → thinking → idle → removed`로 찍혔습니다. ws 구독자가 받은 메시지 28건도 로그의 상태 변화와 순서까지 같았습니다.
 - **Hook 지연(실험 항목 7):** 합격. http hook p95 64ms. [기록](../experiments/07-hook-latency/README.md)
 - **중단 복구(실험 항목 8):** 합격. 15회 중 15회. [기록](../experiments/08-interrupt-recovery/README.md)
@@ -152,7 +153,7 @@ cat-broker hook <port> <token>        # SessionStart command hook. Claude Code�
 - **대기 중 수동 `/compact`가 도는 동안(녹화에서 9.9초)에도 대기로 보입니다.** 그동안 오는 것은 등록하지 않은 `PreCompact`·`PostCompact`와 상태를 건드리지 않는 `SessionStart`(`compact`)뿐이고, 상태 파일의 `busy`는 쉬는 세션을 깨우지 않습니다. 2026-12-04에 사용자가 이대로 두기로 정했습니다([잔여 확인 스펙](../specs/2026-12-04-stage1-3-leftover-checks.md) D2).
 - **주 세션의 권한 거부는 아직 도는 서브에이전트까지 쉬게 합니다.** `Interrupt`는 모든 주체를 쉬게 합니다. 권한 대화상자가 둘(주 세션의 명령, 서브에이전트의 `Read`) 떠 있던 녹화 1건에서 앞의 것을 거부하자, 서브에이전트의 대화상자가 남아 있는 8.8초 동안 세션이 대기로 찍혔습니다. 상태 파일은 그동안 `waiting`이었고, 서브에이전트의 다음 hook에서 다시 깨어났습니다([원자료](../experiments/07-hook-latency/deny-while-subagent-waits.hooks.jsonl)). 고칠지는 정하지 않았습니다([결정 원장](../docs/06-nyang-terminal-decision-ledger.md) Q18).
 - **압축과 권한 거부 녹화는 경우마다 1건씩입니다**(haiku, Claude Code 2.1.336). 주 세션이 권한을 기다리는 중에 주 세션 자신의 문맥이 압축되는 경우와 auto 모드에서 분류기가 거부하는 경우는 보지 않았습니다.
-- **브로커를 다시 띄우면 이미 떠 있는 세션과 끊깁니다(추론).** 포트와 토큰이 실행마다 바뀌는데, 세션은 시작할 때 읽은 설정을 계속 씁니다. 설치 방식(5단계)에서 풀 문제입니다.
+- **`cat-broker run`이나 `--settings`·`--port`를 준 오버레이를 다시 띄우면 이미 떠 있는 세션과 끊깁니다(추론).** 포트와 토큰이 실행마다 바뀌는데, 세션은 시작할 때 읽은 설정을 계속 씁니다. 저장한 주소로 뜨는 오버레이는 다시 띄워도 주소가 같아 hook이 닿습니다. 다만 브로커는 세션을 기억하지 않으므로, 그 세션은 아래 "브로커보다 먼저 시작된 세션"이 됩니다.
 - **브로커보다 먼저 시작된 세션**은 `SessionStart` 등록이 없어 PID와 창을 모릅니다. 상태는 따라가지만 강제 종료를 알아챌 수 없고 handshake도 없습니다.
 - **상태 파일은 문서화되지 않은 내부 파일**입니다. 필요한 세 필드만 읽고, 모양이 다르면 무시합니다. 그러면 권한 대기는 도구가 끝날 때까지 남습니다.
 - **대기 시간 상한이 없습니다.** 프로세스가 살아 있고 상태 파일도 쓸 수 없는데 hook이 끊기면 되돌릴 방법이 없습니다.
