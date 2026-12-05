@@ -62,6 +62,7 @@ paths:
   - 'engine/tests/draw_integer_scale_no_smoothing.test.ts'
   - 'engine/tests/draw_sprites_props_and_flip.test.ts'
   - 'engine/tests/engine_src_has_no_host_globals.test.ts'
+  - 'engine/tests/falling_cats_ask_for_every_screen_frame_until_landed.test.ts'
   - 'engine/tests/fixtures.ts'
   - 'engine/tests/frame_and_rect_reject_bad_input.test.ts'
   - 'engine/tests/frame_budget_shared_timer.test.ts'

@@ -88,6 +88,7 @@ let playing = true;
 let lastTick = performance.now();
 let shownRooms = "";
 let stale = true; // 캔버스 크기가 바뀌어 그릴 목록이 그대로여도 다시 그려야 하는지
+let painting = 0; // 낙하·착지 동안 걸어 둔 화면 갱신 요청
 
 // 아래 값은 모두 장치 픽셀이다. 캔버스의 픽셀 수를 장치 픽셀 수와 같게 두어야 도트가 번지지 않는다 (스펙 D5)
 let dpr = 0;
@@ -164,8 +165,10 @@ function drawRooms(frame: Frame): void {
 
 // [의도] 무대의 고양이는 모두 이 타이머 하나로 표본한다
 // [이유] 03 문서 4.14의 프레임 예산("6–12fps 공유 타이머")을 그대로 재현해, 그릴 목록이 바뀔 때만 다시 그린다.
-//        아래쪽 견본은 동작별 재생 시간을 정하는 용도라 화면 주사율로 그리는 1번 조각의 방식을 그대로 둔다
+//        아래쪽 견본은 동작별 재생 시간을 정하는 용도라 화면 주사율로 그리는 1번 조각의 방식을 그대로 둔다.
+//        낙하·착지 동안에만 오버레이 호스트처럼 화면이 갱신될 때마다 표본을 더 뜬다 (specs/2026-12-05-smooth-fall.md D1)
 function tick(): void {
+  cancelAnimationFrame(painting);
   const now = performance.now();
   if (playing) clock += now - lastTick;
   lastTick = now;
@@ -184,6 +187,7 @@ function tick(): void {
   if (frame.changed || rooms !== shownRooms || stale) drawRooms(frame);
   shownRooms = rooms;
   stale = false;
+  if (frame.smooth) painting = requestAnimationFrame(tick);
 }
 
 playButton.addEventListener("click", () => {

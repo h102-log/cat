@@ -69,6 +69,11 @@ export interface Frame {
    * Infinity면 입력이 올 때까지 부르지 않아도 된다. 호스트가 공유 타이머의 틱을 건너뛰는 데 쓴다
    */
   next: number;
+  /**
+   * 낙하(D4)·착지(D5)하는 방 고양이가 있는지. 참인 동안 호스트는 공유 타이머의 격자를 기다리지 않고 화면이 갱신될 때마다
+   * frame()을 부른다
+   */
+  smooth: boolean;
 }
 
 interface Cat {
@@ -358,6 +363,11 @@ export class World {
     });
     this.direct(staged, t);
     if (this.idleDue !== null) next = Math.min(next, this.idleDue);
+    // [의도] 낙하·착지 동안에는 호스트가 8fps 격자보다 촘촘히(화면이 갱신될 때마다) 표본을 뜨게 알린다
+    // [이유] 격자에서만 그리면 165도트 낙하가 네 걸음으로 보이고 착지가 최대 125ms 늦어, 사용자가 "뚝뚝 끊어지는 듯"하다고
+    //        했다. 낙하 자리는 시각의 함수라 자주 부르기만 하면 이어진다. 입주 상자(C1)와 그 밖의 상황은 격자 그대로다
+    //        (specs/2026-12-05-smooth-fall.md D1·D2)
+    const smooth = staged.some(({ shown }) => shown === "D4" || shown === "D5");
     for (const { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right } of staged) {
       const act = cat.act ?? undefined;
       // 유휴 동작을 하는 동안에는 매 틱 표본을 뜬다
@@ -436,7 +446,7 @@ export class World {
     const key = JSON.stringify(sprites);
     const changed = key !== this.last;
     this.last = key;
-    return { sprites, rooms, changed, next };
+    return { sprites, rooms, changed, next, smooth };
   }
 
   /** 방 밖에 선 고양이 하나. 칸의 왼쪽 위가 (x, y)이고 도트 하나가 dot 픽셀이다. 세션의 상황만 연기한다. */
