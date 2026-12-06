@@ -191,7 +191,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File overlay\package\package.ps1
 | --- | --- |
 | `nyang-overlay.exe` | 오버레이, 내장 브로커, `SessionStart` hook 하위 명령. 웹뷰 페이지가 들어 있습니다 |
 | `WebView2Loader.dll` | 웹뷰 로더. 실행 파일 옆에 있어야 합니다 |
-| `README.txt` | 받은 사람을 위한 사용법(설치, 폴더를 옮겼을 때, 제거) |
+| `README.txt` | 받은 사람을 위한 사용법(필요한 것, 사양, 설치, 설치가 바꾸는 곳, 쓰는 법, 알아 둘 것, 폴더를 옮겼을 때, 제거) |
 
 ### 2. 설치하기
 

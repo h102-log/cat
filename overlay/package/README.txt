@@ -8,9 +8,36 @@ Claude Code 세션의 상태를 소리 없는 몸짓으로 보여 줍니다.
 
 필요한 것
 ---------
-- Windows 11 (Windows 10에서는 Microsoft Edge WebView2 런타임이 있어야 합니다)
+미리 설치되어 있어야 하는 것:
+
+- Windows 11 64비트(x64)
+  Windows 10에서는 돌려 보지 않았습니다. Windows 10에서는 Microsoft Edge
+  WebView2 런타임이 있어야 합니다(Windows 11에는 들어 있습니다).
 - Windows Terminal
-- Claude Code
+  고양이는 Windows Terminal 창에만 삽니다. 다른 터미널에서 띄운 세션에는
+  고양이가 없습니다.
+- Claude Code (네이티브 설치)
+  세션 프로세스를 claude.exe라는 이름으로 찾습니다. 실행 파일 이름이
+  claude.exe가 아닌 설치에서는 강제 종료 감지와, 오버레이를 다시 띄운 뒤
+  떠 있던 세션과 다시 짝짓기가 되지 않습니다.
+
+확인한 버전: Windows 11(빌드 26300), Windows Terminal 1.25.3131.0,
+Claude Code 2.1.336–2.1.337. 더 낮은 버전은 확인하지 않았습니다.
+
+필요 없는 것: Node.js, PowerShell, 관리자 권한, 따로 설치하는 런타임.
+이 폴더의 nyang-overlay.exe와 WebView2Loader.dll 두 파일로 돕니다.
+
+
+사양
+----
+개발 PC 한 대에서 잰 값입니다. 사양이 낮은 PC에서는 재지 않았습니다.
+
+- CPU: 쉬는 동안은 코어 1개의 1% 미만입니다. 고양이를 끌거나 고양이가
+  달리는 동안에는 코어 1개의 15–18%쯤 씁니다.
+- 메모리: 웹뷰를 포함해 약 190MB를 씁니다.
+- 디스크: 이 폴더와 데이터 폴더를 합쳐 50MB면 넉넉합니다.
+- 화면 배율: 150% 이상을 권합니다. 100%에서는 고양이 칸이 48×48px로
+  작게 보입니다(150%에서 96×96px).
 
 
 설치
@@ -28,9 +55,21 @@ Claude Code 세션의 상태를 소리 없는 몸짓으로 보여 줍니다.
    Claude Code 사용자 설정(%USERPROFILE%\.claude\settings.json)에 냥터미널
    hook만 더합니다. 기존 hook은 그대로입니다. 고치기 전 설정은
    %LOCALAPPDATA%\nyang-terminal\settings.before-install.json에 남습니다.
+   '아니오'를 골랐다면 나중에 트레이 메뉴의 "Claude Code hook 설치"로
+   설치합니다.
 
 4. 이미 떠 있던 Claude Code 세션은 다시 시작합니다. 그 뒤로 Windows Terminal에서
    claude를 실행하면 그 분할 창에 고양이가 삽니다.
+
+
+설치가 바꾸는 곳
+----------------
+- %USERPROFILE%\.claude\settings.json: 냥터미널 hook을 더합니다. 파일 전체를
+  2칸 들여쓰기로 다시 씁니다(키 순서와 값은 그대로입니다).
+- %LOCALAPPDATA%\nyang-terminal: 포트와 토큰(install.json), 설치 전 설정의
+  사본(settings.before-install.json), 마지막에 놓은 고양이 자리(home.json).
+- "로그인할 때 시작"을 켜면 HKCU\Software\Microsoft\Windows\CurrentVersion\Run에
+  값 nyang-terminal을 씁니다.
 
 
 쓰는 법
@@ -39,9 +78,25 @@ Claude Code 세션의 상태를 소리 없는 몸짓으로 보여 줍니다.
   메뉴가 있습니다: Claude Code hook 설치, Claude Code hook 제거,
   로그인할 때 시작, 종료.
 - "로그인할 때 시작"을 켜면 Windows에 로그인할 때 냥터미널이 저절로 뜹니다.
+- "종료"는 hook을 지우지 않습니다. 냥터미널이 꺼져 있는 동안 hook은 곧바로
+  실패하고 Claude Code 세션은 그대로 진행됩니다.
 - 고양이를 마우스로 끌어 옮길 수 있습니다. 고양이를 우클릭해 "놓으면 떨어지기"를
   켜면 놓았을 때 바닥으로 떨어집니다.
-- 고양이를 클릭하면 ♥가 뜹니다.
+- 고양이를 클릭하거나, 쉬는 고양이 위에 커서를 잠깐 올려 두면 ♥가 뜹니다.
+- 쉬는 고양이는 방 안에서 움직이는 커서를 보고 따라오거나 앞발로 잡으려 합니다.
+- 고양이가 하는 일 전체는 위 "소스와 문서"의 README에 있습니다.
+
+
+알아 둘 것
+----------
+- 고양이의 처음 자리(분할 창 아래 가운데)가 Claude Code 입력줄을 가릴 수
+  있습니다. 끌어 옮기면 비킵니다.
+- 고양이 위의 클릭은 마우스 단추를 뗄 때 터미널에 전달됩니다. 고양이 위에서
+  시작한 텍스트 선택은 고양이 끌기가 됩니다.
+- 고양이 위의 우클릭은 고양이 메뉴를 띄우고 터미널(붙여넣기)로는 가지 않습니다.
+- hook을 설치하기 전에 시작한 세션에는 고양이가 없습니다. 다시 시작합니다.
+- 냥터미널을 다시 띄우면, 쉬고 있던 세션의 고양이는 그 세션에 다음 프롬프트를
+  보낼 때 돌아옵니다. 그때 분할 창과 탭 제목에 nyang:<8자>가 잠깐 보입니다.
 
 
 폴더를 옮겼을 때
