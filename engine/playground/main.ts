@@ -1,5 +1,6 @@
 // 플레이그라운드. 위쪽은 가짜 2×2 방에 가짜 이벤트 타임라인을 재생하는 무대이고,
-// 아래쪽은 동작 19종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다. 무대 위의 마우스는 오버레이의 커서처럼 고양이가 본다.
+// 아래쪽은 동작 19종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다. 무대 위의 마우스는 오버레이의 커서처럼 고양이가 보고,
+// 고양이를 클릭하면 ♥가 뜬다.
 // 파일 불러오기, 타이머, DOM은 여기서 맡고 엔진(../src)은 그리기만 한다 (스펙 D4).
 import atlasJson from "../../sprites/actions/atlas.json";
 import atlasUrl from "../../sprites/actions/atlas.png";
@@ -12,6 +13,7 @@ import { HOME_AT, homeOf } from "../src/rooms";
 import type { IdleAct, Situation } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World, type Frame, type Room } from "../src/world";
+import { paced, sampleClock } from "../overlay/route";
 import { STAGE, TIMELINE } from "./timeline";
 
 const atlas: SceneAtlas = atlasJson;
@@ -89,10 +91,14 @@ let stageRooms: Room[] = [];
 let clock = 0; // 타임라인 시각(ms). 일시정지하면 멈춘다
 let nextStep = 0;
 let playing = true;
-let lastTick = performance.now();
+const STEP = 1000 / SHARED_FPS;
+let gridAt = performance.now(); // 마지막 격자 틱이 실제로 온 시각
+let gridClock = 0; // 그 틱의 타임라인 시각
+let sampledAt = -Infinity; // 마지막으로 표본을 뜬 실제 시각
+let pace = 0; // 그 표본이 다음 표본까지 두라고 한 간격(ms). Frame.pace
 let shownRooms = "";
 let stale = true; // 캔버스 크기가 바뀌어 그릴 목록이 그대로여도 다시 그려야 하는지
-let painting = 0; // 낙하·착지 동안 걸어 둔 화면 갱신 요청
+let painting = 0; // 낙하·착지와 걷기·달리기 동안 걸어 둔 화면 갱신 요청
 
 // 아래 값은 모두 장치 픽셀이다. 캔버스의 픽셀 수를 장치 픽셀 수와 같게 두어야 도트가 번지지 않는다 (스펙 D5)
 let dpr = 0;
@@ -162,7 +168,8 @@ function drawRooms(frame: Frame): void {
       // 화면 배율이 높으면 글자가 방보다 길어지므로 방 너비 안으로 눌러 쓴다
       const act = room.act ? ` + ${ACTS[room.act]}` : "";
       const near = room.near ? ` + 커서 ${NEAR[room.near]}` : "";
-      roomsCtx.fillText(`${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near} · ${room.palette}`, rect.x + pad, rect.y + pad, rect.w - 2 * pad);
+      const dash = room.dash ? " + 달려 돌아옴" : "";
+      roomsCtx.fillText(`${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash} · ${room.palette}`, rect.x + pad, rect.y + pad, rect.w - 2 * pad);
     }
     roomsCtx.restore();
   });
@@ -171,28 +178,42 @@ function drawRooms(frame: Frame): void {
 // [의도] 무대의 고양이는 모두 이 타이머 하나로 표본한다
 // [이유] 03 문서 4.14의 프레임 예산("6–12fps 공유 타이머")을 그대로 재현해, 그릴 목록이 바뀔 때만 다시 그린다.
 //        아래쪽 견본은 동작별 재생 시간을 정하는 용도라 화면 주사율로 그리는 1번 조각의 방식을 그대로 둔다.
-//        낙하·착지 동안에만 오버레이 호스트처럼 화면이 갱신될 때마다 표본을 더 뜬다 (specs/2026-12-05-smooth-fall.md D1)
-function tick(): void {
-  cancelAnimationFrame(painting);
+//        낙하·착지 동안에는 오버레이 호스트처럼 화면이 갱신될 때마다, 가로로 움직이는 동안(우다다, 어슬렁, 다가가기, 달려
+//        돌아오기)에는 화면 갱신에 맞춰 초당 30번까지 표본을 더 뜬다 (specs/2026-12-05-smooth-fall.md D1,
+//        specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D2, specs/2026-12-06-smooth-walk-leftovers.md D1)
+function tick(onGrid = false): void {
   const now = performance.now();
-  if (playing) clock += now - lastTick;
-  lastTick = now;
+  // 격자 틱의 타임라인 시각은 표본을 거르는 틱에서도 흐른다
+  if (onGrid) {
+    gridAt = now;
+    if (playing) gridClock += STEP;
+  }
+  // 오버레이 호스트처럼 가로로 움직이는 동안에는 앞 표본에서 Frame.pace만큼 지나야 표본을 뜬다 (overlay/route.ts의 paced)
+  if (!paced(now - sampledAt, pace)) {
+    if (!onGrid) painting = requestAnimationFrame(() => tick());
+    return;
+  }
+  cancelAnimationFrame(painting);
+  // 격자 타이머가 깨운 표본은 타이머가 온 시각이 아니라 틱의 시각으로 뜬다 (overlay/route.ts의 sampleClock)
+  if (playing) clock = sampleClock(onGrid ? gridClock : undefined, gridClock + (now - gridAt), clock);
   for (; nextStep < TIMELINE.length && TIMELINE[nextStep].at <= clock; nextStep++) {
     const step = TIMELINE[nextStep];
     if (step.rooms) {
       stageRooms = step.rooms;
-      world.setRooms(withCursor(step.rooms), clock);
+      world.setRooms(live(step.rooms), clock);
     }
     if (step.msg) world.apply(step.msg);
     if (step.act) world.ask(step.act.room, step.act.kind);
     stepInfo.textContent = `${nextStep + 1}/${TIMELINE.length} · ${step.at / 1000}초 · ${step.label}`;
   }
   const frame = world.frame(clock, scale);
+  sampledAt = now;
+  pace = frame.pace;
   const rooms = JSON.stringify(frame.rooms);
   if (frame.changed || rooms !== shownRooms || stale) drawRooms(frame);
   shownRooms = rooms;
   stale = false;
-  if (frame.smooth) painting = requestAnimationFrame(tick);
+  if (frame.smooth) painting = requestAnimationFrame(() => tick());
 }
 
 // [의도] 무대 위의 마우스를 오버레이가 보내는 커서처럼 넘겨, 커서 근접과 ♥를 진짜 마우스로 본다
@@ -200,9 +221,30 @@ function tick(): void {
 //        도트(4도트 단위로 내림)로 보내고, 단추를 누르거나 휠을 굴리거나 구역을 나가면 지운다(specs/2026-12-06-cursor-proximity.md D2·D7·D8).
 //        두 띠(어두운 배경, 밝은 배경)는 같은 방을 그리므로 어느 띠에서 움직여도 같다
 let pointer: { id: string; x: number; y: number } | null = null;
+// [의도] 무대의 고양이를 클릭하면 오버레이처럼 그 방의 클릭 횟수(`pets`)를 올린 방 목록을 넘겨 ♥를 본다
+// [이유] 오버레이의 추적 스레드는 방 고양이의 칸 위에서 끌지 않고 뗀 클릭을 방마다 세어 방 목록에 싣는다
+//        (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
+const pets = new Map<string, number>();
 
-function withCursor(rooms: Room[]): Room[] {
-  return rooms.map((room) => (pointer?.id === room.runtime_id ? { ...room, cursor: { x: pointer.x, y: pointer.y } } : room));
+/** 타임라인의 방 목록에 무대 위 마우스의 커서와 클릭 횟수를 더한 것. 오버레이가 보내는 방 목록의 모양이다. */
+function live(rooms: Room[]): Room[] {
+  return rooms.map((room) => ({
+    ...room,
+    ...(pointer?.id === room.runtime_id && { cursor: { x: pointer.x, y: pointer.y } }),
+    ...(pets.has(room.runtime_id) && { pets: pets.get(room.runtime_id) }),
+  }));
+}
+
+/** 무대의 그 자리에 제자리 칸이 있는 방. 오버레이가 마우스로 잡는 칸과 같다. */
+function catAt(event: MouseEvent): string | null {
+  const px = event.offsetX * dpr;
+  const py = (event.offsetY * dpr) % STAGE.height;
+  const size = atlas.cell * scale;
+  for (const { runtime_id, rect, at = HOME_AT } of stageRooms) {
+    const cell = homeOf(rect, at, size);
+    if (px >= cell.x && px < cell.x + size && py >= cell.y && py < cell.y + size) return runtime_id;
+  }
+  return null;
 }
 
 function pointAt(event: MouseEvent): typeof pointer {
@@ -224,13 +266,19 @@ function pointAt(event: MouseEvent): typeof pointer {
 function point(next: typeof pointer): void {
   if (next?.id === pointer?.id && next?.x === pointer?.x && next?.y === pointer?.y) return;
   pointer = next;
-  world.setRooms(withCursor(stageRooms), clock);
+  world.setRooms(live(stageRooms), clock);
 }
 
 roomsCanvas.addEventListener("mousemove", (event) => point(pointAt(event)));
 roomsCanvas.addEventListener("mousedown", () => point(null));
 roomsCanvas.addEventListener("mouseleave", () => point(null));
 roomsCanvas.addEventListener("wheel", () => point(null), { passive: true });
+roomsCanvas.addEventListener("click", (event) => {
+  const id = catAt(event);
+  if (id === null) return;
+  pets.set(id, (pets.get(id) ?? 0) + 1);
+  world.setRooms(live(stageRooms), clock);
+});
 
 playButton.addEventListener("click", () => {
   playing = !playing;
@@ -241,7 +289,9 @@ document.querySelector<HTMLButtonElement>("#restart")!.addEventListener("click",
   picked = breeds.indexOf(breedSelect.value);
   world = new World(atlas, frameMs, nextBreed, undefined, Math.random);
   stageRooms = [];
+  pets.clear();
   clock = 0;
+  gridClock = 0;
   nextStep = 0;
   stale = true;
 });
@@ -286,4 +336,4 @@ all.addEventListener("change", () => {
 scale = Number(document.querySelector<HTMLInputElement>("input[name=scale]:checked")!.value);
 layout();
 requestAnimationFrame(draw);
-setInterval(tick, 1000 / SHARED_FPS);
+setInterval(() => tick(true), STEP);

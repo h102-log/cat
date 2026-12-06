@@ -129,6 +129,15 @@ pub struct Room {
     /// (specs/2026-12-06-cursor-proximity.md D7).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cursor: Option<Dot>,
+    /// 사용자가 이 방 고양이를 클릭한(끌지 않고 뗀) 횟수. 오버레이를 띄운 뒤부터 세고 0이면 내보내지 않는다. 엔진은 이 값이
+    /// 늘어난 방 목록을 받았을 때만 ♥를 띄운다. 자리처럼 방에 실어 세션 메시지에 섞이지 않게 한다
+    /// (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5).
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub pets: u32,
+}
+
+fn is_zero(count: &u32) -> bool {
+    *count == 0
 }
 
 /// 도트 단위의 자리. 엔진의 `Dot`과 같다.
@@ -139,9 +148,9 @@ pub struct Dot {
 }
 
 impl Room {
-    /// 처음 기본 자리에 놓인, 쥐지 않은, 떨어지지 않는, 커서가 없는 방.
+    /// 처음 기본 자리에 놓인, 쥐지 않은, 떨어지지 않는, 커서가 없는, 클릭한 적 없는 방.
     pub fn new(runtime_id: impl Into<String>, rect: Rect) -> Room {
-        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, gravity: false, cursor: None }
+        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, gravity: false, cursor: None, pets: 0 }
     }
 }
 

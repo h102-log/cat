@@ -25,6 +25,10 @@ PAIRS = {
     # 단발 오류(A8)의 `!`를 얹는 동작 (specs/2026-12-04-stage1-3-leftovers.md A4)
     "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang", "bubble_heart"], "knead_sit": ["bubble_bang"],
 }
+# 클릭 ♥는 어느 동작 위에든 얹으므로 모든 동작에 `bubble_heart`의 자리가 있다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3)
+for _action in ga.ACTIONS:
+    if "bubble_heart" not in PAIRS.setdefault(_action, []):
+        PAIRS[_action].append("bubble_heart")
 LEG_TOP = 33    # 컵 밀기 격자에서 선 다리만 남는 첫 줄 (check_motion_lift_lean_gaze.py와 같은 값)
 
 

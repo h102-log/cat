@@ -83,8 +83,8 @@ fn a_right_click_while_the_left_button_holds_the_cat_asks_for_no_menu() {
     d.step(left_on_cat(100, 100));
     assert_eq!(d.step(right_on_cat(100, 100)), SWALLOW);
     assert_eq!(d.step(Event::RightUp), SWALLOW);
-    // 기다리던 왼쪽 클릭은 뗄 때 그대로 다시 보낸다
-    assert_eq!(d.step(Event::Up { x: 100, y: 100 }), Step { swallow: true, signal: None, replay: true });
+    // 기다리던 왼쪽 클릭은 뗄 때 그대로 다시 보낸다. 끌지 않은 클릭이라 쓰다듬은 것으로도 알린다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
+    assert_eq!(d.step(Event::Up { x: 100, y: 100 }), Step { swallow: true, signal: Some(Signal::Pet { wt: WT, x: 100, y: 100 }), replay: true });
 }
 
 #[test]

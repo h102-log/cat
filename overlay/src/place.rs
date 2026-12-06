@@ -114,11 +114,13 @@ impl From<At> for Home {
 pub struct Places {
     default: Home,
     rooms: HashMap<String, Home>,
+    /// 방마다 사용자가 그 고양이를 클릭한 횟수. 오버레이를 띄운 뒤부터 세고 저장하지 않는다.
+    pets: HashMap<String, u32>,
 }
 
 impl Places {
     pub fn new(default: impl Into<Home>) -> Places {
-        Places { default: default.into(), rooms: HashMap::new() }
+        Places { default: default.into(), rooms: HashMap::new(), pets: HashMap::new() }
     }
 
     pub fn default_place(&self) -> At {
@@ -156,6 +158,22 @@ impl Places {
         room.at = if room.gravity { At { y: FLOOR, ..at } } else { at };
         self.default = *room;
         self.default.at
+    }
+
+    /// 그 방의 고양이를 클릭한 횟수. 클릭한 적이 없으면 0이다.
+    pub fn pets(&self, runtime_id: &str) -> u32 {
+        self.pets.get(runtime_id).copied().unwrap_or(0)
+    }
+
+    // [의도] 클릭은 횟수로 세어 방 목록에 싣는다. 자리·중력과 달리 새 방의 기본값이 되지 않고 파일에도 남기지 않는다
+    // [이유] 엔진은 이 값이 늘어난 방 목록을 받았을 때만 ♥를 띄운다. 방 목록은 상태라서 같은 목록이 다시 가도 두 번 뜨지 않고,
+    //        한 번뿐인 사건을 따로 보내는 길을 만들지 않아도 된다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
+    /// 그 방의 고양이를 클릭했다: 횟수를 하나 올리고 새 값을 낸다.
+    /// 테스트: tests/clicks_on_a_cat_pet_it_and_still_reach_the_terminal.rs
+    pub fn petted(&mut self, runtime_id: &str) -> u32 {
+        let pets = self.pets.entry(runtime_id.to_string()).or_insert(0);
+        *pets = pets.wrapping_add(1);
+        *pets
     }
 
     /// 메뉴에서 "놓으면 떨어지기"를 골랐다: 그 방의 중력을 뒤집고 새 값을 낸다. 켰으면 있던 곳 아래의 바닥으로 보내고,

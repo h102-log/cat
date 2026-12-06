@@ -79,6 +79,29 @@ export function gridTick(origin: number, at: number, step: number): number {
   return origin + Math.max(0, Math.ceil((at - origin) / step)) * step;
 }
 
+// [의도] 격자 타이머가 깨운 표본은 타이머가 몇 ms 늦거나 일러도 그 틱의 시각으로 뜬다
+// [이유] 유휴 동작은 표본을 뜬 시각에 시작해 프레임 시간의 배수마다 그림을 바꾼다. 타이머가 실제로 온 시각을 넘기면, 시작한 틱보다
+//        덜 늦게 온 틱이 경계 바로 앞이 되어 한 그림이 한 틱 더 이어지고 다음 그림이 그만큼 짧아졌다(그루밍이 2·2틱이 아니라
+//        3·1틱. specs/2026-12-06-smooth-walk-leftovers.md D2)
+/**
+ * 표본을 뜰 때 World에 넘기는 시각. 격자 타이머가 깨운 표본(tick이 있음)은 그 틱의 시각이고, 화면 갱신이나 끄는 동안의 방 목록이
+ * 깨운 표본은 지금(now)이다. 어느 쪽이든 World에 이미 넘긴 시각(latest)보다 앞서지 않는다.
+ */
+export function sampleClock(tick: number | undefined, now: number, latest: number): number {
+  return Math.max(tick ?? now, latest);
+}
+
+// 화면 갱신 알림 사이의 흔들림(ms). 이만큼 덜 지난 표본은 간격을 채운 것으로 본다
+const PACE_SLACK_MS = 2;
+
+/**
+ * 앞 표본을 뜬 지 sinceLast(ms)가 지난 지금 표본을 떠도 되는지. 앞 표본의 `Frame.pace`만큼 지나야 한다. 화면 갱신이 깨운
+ * 표본에도 격자 타이머가 깨운 표본에도 쓴다: 화면 갱신 표본이 이어지는 동안에는 틱이 걸러지고, 알림이 끊기면 틱이 표본을 뜬다.
+ */
+export function paced(sinceLast: number, pace: number): boolean {
+  return sinceLast >= pace - PACE_SLACK_MS;
+}
+
 /** 오버레이가 창을 만들 때 주소에 붙여 준 값 (`overlay.html?port=…&token=…&window=…`). */
 export function params(search: string): { port: number; token: string; window: number } {
   const query = new URLSearchParams(search);

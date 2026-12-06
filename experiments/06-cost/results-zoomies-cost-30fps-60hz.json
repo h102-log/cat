@@ -1,0 +1,81 @@
+﻿{
+    "Date":  "2026-12-06 15:12",
+    "Environment":  {
+                        "WtVersion":  "1.25.261109001",
+                        "Frame":  "3929,101,1154x804",
+                        "RefreshHz":  [
+                                          143
+                                      ],
+                        "LogicalCores":  16,
+                        "OverlayExe":  "nyang-overlay.exe",
+                        "OverlayExeWritten":  "2026-12-06 14:57",
+                        "OverlayProcesses":  [
+                                                 "exe",
+                                                 "browser",
+                                                 "crashpad-handler",
+                                                 "gpu-process",
+                                                 "utility",
+                                                 "utility",
+                                                 "renderer"
+                                             ],
+                        "SecondsPerPhase":  20,
+                        "PreToolUseSent":  23,
+                        "PairedByLateHandshake":  true
+                    },
+    "Phases":  {
+                   "resting":  {
+                                   "Seconds":  20,
+                                   "OverlayCpuPercent":  1.014,
+                                   "OverlayExeCpuPercent":  0.234,
+                                   "ByProcessKind":  {
+                                                         "browser":  0,
+                                                         "crashpad-handler":  0.078,
+                                                         "exe":  0.234,
+                                                         "gpu-process":  0.624,
+                                                         "renderer":  0.078,
+                                                         "utility":  0
+                                                     },
+                                   "WtCpuPercent":  0.39,
+                                   "NoInputDuringPhase":  true,
+                                   "TestWindowOnTop":  true,
+                                   "TestWindowForeground":  false,
+                                   "ZoomiesAtEnd":  false
+                               },
+                   "zoomies-1":  {
+                                     "Seconds":  20.1,
+                                     "OverlayCpuPercent":  14.224,
+                                     "OverlayExeCpuPercent":  0.233,
+                                     "ByProcessKind":  {
+                                                           "browser":  0,
+                                                           "crashpad-handler":  0,
+                                                           "exe":  0.233,
+                                                           "gpu-process":  7.928,
+                                                           "renderer":  6.063,
+                                                           "utility":  0
+                                                       },
+                                     "WtCpuPercent":  0.311,
+                                     "NoInputDuringPhase":  true,
+                                     "TestWindowOnTop":  true,
+                                     "TestWindowForeground":  false,
+                                     "ZoomiesAtEnd":  true
+                                 },
+                   "zoomies-2":  {
+                                     "Seconds":  20.1,
+                                     "OverlayCpuPercent":  15.163,
+                                     "OverlayExeCpuPercent":  0.233,
+                                     "ByProcessKind":  {
+                                                           "browser":  0.544,
+                                                           "crashpad-handler":  0,
+                                                           "exe":  0.233,
+                                                           "gpu-process":  7.854,
+                                                           "renderer":  6.532,
+                                                           "utility":  0
+                                                       },
+                                     "WtCpuPercent":  0.933,
+                                     "NoInputDuringPhase":  true,
+                                     "TestWindowOnTop":  true,
+                                     "TestWindowForeground":  false,
+                                     "ZoomiesAtEnd":  true
+                                 }
+               }
+}

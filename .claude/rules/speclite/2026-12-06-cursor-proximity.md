@@ -2,7 +2,6 @@
 paths:
   - 'broker/src/state.rs'
   - 'broker/tests/registry_rooms_carry_the_cursor.rs'
-  - 'engine/overlay/main.ts'
   - 'engine/playground/main.ts'
   - 'engine/src/near.ts'
   - 'engine/src/situation.ts'
@@ -61,7 +60,6 @@ paths:
 아직 남은 것
 - R1 (미검증) 사용자가 새 그림(`paw_swat`)과 반응의 수치를 보지 않았다(A14) — engine/src/tuning.ts:60
 - R2 (수용) 다가간 고양이의 그림과 마우스로 잡히는 칸이 어긋난다 — engine/src/near.ts:90
-- R3 (보류) 앞발·걸음의 한 프레임이 125ms가 아니라 250ms 그려지고 다음 프레임 하나를 건너뛸 때가 있다 — engine/overlay/main.ts:66
 - R4 (미검증) 다른 창이 덮은 테스트 창, 100% 모니터, WT 창이 여럿일 때, 세션이 일하는 방 옆에서는 실제 창에서 보지 않았다 — overlay/src/tracker.rs:366
 - R5 (미검증) 실제 창에서 반응한 고양이는 쉬기 시작한 첫 1분(꼬리를 살랑이는 동안)이었다 — engine/src/world.ts:446
 - R6 (수용) 다가가는 고양이는 제자리 높이에서 가로로만 걸어 입력줄 글자 위를 지나갈 수 있고, 공중에 놓아 둔 고양이는 그 높이에서 걷는다 — engine/src/near.ts:99

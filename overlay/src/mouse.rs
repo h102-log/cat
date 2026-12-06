@@ -138,6 +138,7 @@ fn swallows(message: u32, info: &MSLLHOOKSTRUCT) -> bool {
             Some(Signal::Grab { wt, x, y }) => Some(Wake::Grab { wt, x, y }),
             Some(Signal::Drop { x, y }) => Some(Wake::Drop { x, y }),
             Some(Signal::Menu { wt, x, y }) => Some(Wake::Menu { wt, x, y }),
+            Some(Signal::Pet { wt, x, y }) => Some(Wake::Pet { wt, x, y }),
             // 끄는 동안의 이동은 PULL_EVERY에 한 번만 알린다. 마우스는 초당 수백 번 움직인다
             None if message == WM_MOUSEMOVE && hook.drag.dragging() && hook.pulled.elapsed() >= PULL_EVERY => Some(Wake::Pull),
             None => None,
