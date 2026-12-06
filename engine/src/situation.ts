@@ -187,6 +187,11 @@ export interface PoseInput {
   act?: Act;
   /** Idle(A2) 위에 얹는 커서 반응의 모습(`near.ts`). 있으면 act보다 먼저 그린다 */
   near?: NearPose;
+  /**
+   * 쉬는(A2) 고양이가 동작 없이 식빵 자세로 있는 가로 자리. 제자리에서 잰 도트이고 없으면 제자리다. 커서에 반응하다 바라보는
+   * 고양이와 눌러앉은 고양이는 제자리를 떠난 데서 쉰다 (specs/2026-12-06-cursor-follow.md D3)
+   */
+  rest?: number;
   /** 우다다(A5)를 시작한 자리. 제자리에서 잰 가로 도트이고 없으면 제자리다. 떠나 있던 고양이는 있던 자리에서 달리기 시작한다 */
   runFrom?: number;
   /**
@@ -257,7 +262,7 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
         // ♥ 말풍선은 `?`처럼 기호가 거울상이 되지 않게 뒤집지 않는다
         return near.heart ? [body, prop("bubble_heart", near.name, near.frame, near.x)] : [body];
       }
-      if (!act) return [cat("idle_loaf", loop("idle_loaf"))];
+      if (!act) return [cat("idle_loaf", loop("idle_loaf"), input.rest ?? 0)];
       // 단계로 센 시각. 그림은 단계가 넘어갈 때 바뀐다
       const beat = Math.max(0, (t - act.since) / actStepMs(act.kind, frameMs));
       const step = Math.min(Math.floor(beat), actSteps(act) - 1);

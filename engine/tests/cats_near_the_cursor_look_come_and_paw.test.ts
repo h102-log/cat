@@ -5,6 +5,8 @@
 // A5 커서를 놓아 두면 그림이 유한 번만 바뀐 뒤 멈추고 `next`가 Infinity다. 반응은 1분 멈춤 시계를 다시 세지 않는다
 // D1 반응은 바라보기 → 다가가기 → 앞발로 잡으려 하기다
 // D10 다가가는 거리는 많아야 24도트(칸 반)이고 벽 안이다
+// specs/2026-12-06-cursor-follow.md D1로 D10의 24도트 상한이 없어져 앞발 끝이 커서에 닿는 자리(벽 안)까지 가고, 한 칸 안에 0.8초
+// 가만둔 커서에는 앞발 뒤에 덮친다. 그래서 아래 처음 두 테스트의 다가가는 거리와 마지막 그림을 고쳤다
 import { expect, it } from "vitest";
 import type { Dot } from "../src/near";
 import { homeOf, type At } from "../src/rooms";
@@ -50,10 +52,12 @@ function run(w: World, from: number, until: number): { t: number; frame: Frame }
   return out;
 }
 
-it("칸 왼쪽의 커서: 0.3초 뒤 왼쪽을 보고, 0.6초 뒤 왼쪽으로 24도트까지 걸어가 앞발을 휘두른 뒤 든 앞발로 기다린다", () => {
+it("칸 왼쪽의 커서: 0.3초 뒤 왼쪽을 보고, 0.6초 뒤 앞발 끝이 커서에 닿는 자리까지 왼쪽으로 걸어가 앞발을 휘두른 뒤, 그대로인 커서를 덮친다", () => {
   const w = world();
   const t0 = rested(w);
   const home = homeOf(RECTS.r1, HOME_AT, atlas.cell);
+  // 쳐든 앞발 끝이 커서(칸 왼쪽 20도트)에 닿는 자리
+  const reached = home.x - 20 - TUNING.nearReachDots;
   const before = r1Cat(w.frame(t0, 1));
   w.setRooms(roomsWith({ x: -20, y: 24 }), t0);
   const ticks = run(w, t0, t0 + 2500);
@@ -62,23 +66,23 @@ it("칸 왼쪽의 커서: 0.3초 뒤 왼쪽을 보고, 0.6초 뒤 왼쪽으로 2
     const cat = r1Cat(frame);
     expect(r1(frame).situation).toBe("A2");
     if (t < t0 + TUNING.nearNoticeMs) expect(cat).toEqual(before);
-    // 왼쪽으로만 걷고 24도트를 넘지 않는다
+    // 왼쪽으로만 걷고 앞발이 닿는 자리를 넘지 않는다
     expect(cat.x).toBeLessThanOrEqual(home.x);
-    expect(cat.x).toBeGreaterThanOrEqual(home.x - TUNING.nearMaxDots);
-    if (cat.name === "walk_amble" || cat.name === "paw_swat") expect(cat.flip).toBe(false);
+    expect(cat.x).toBeGreaterThanOrEqual(reached);
+    if (cat.name === "walk_amble" || cat.name === "paw_swat" || cat.name === "pounce") expect(cat.flip).toBe(false);
   }
-  // 그림이 바뀐 차례: 바라봄 → 걷기 → 앞발
+  // 그림이 바뀐 차례: 바라봄 → 걷기 → 앞발 → 덮치기
   const names = ticks.map(({ frame }) => r1Cat(frame).name).filter((name, i, all) => name !== all[i - 1]);
-  expect(names).toEqual(["idle_loaf", "loaf_gaze", "walk_amble", "paw_swat"]);
+  expect(names).toEqual(["idle_loaf", "loaf_gaze", "walk_amble", "paw_swat", "pounce"]);
   const gazing = ticks.find(({ frame }) => r1Cat(frame).name === "loaf_gaze")!;
   expect(gazing.t).toBe(t0 + Math.ceil(TUNING.nearNoticeMs / STEP) * STEP);
   expect(r1Cat(gazing.frame).frame).toBe(0);
   const walking = ticks.find(({ frame }) => r1Cat(frame).name === "walk_amble")!;
   expect(walking.t).toBeGreaterThanOrEqual(t0 + TUNING.nearNoticeMs + TUNING.nearApproachMs);
-  // 휘두른 뒤에는 든 앞발(0번)로 24도트 옆에서 기다린다
+  // 휘두른 뒤에는 0.8초 넘게 그대로인 커서를 그 자리에서 웅크려 덮친다
   const last = ticks[ticks.length - 1].frame;
-  expect(r1Cat(last)).toMatchObject({ name: "paw_swat", frame: 0, x: home.x - TUNING.nearMaxDots, y: home.y });
-  expect(r1(last).near).toBe("watch");
+  expect(r1Cat(last)).toMatchObject({ name: "pounce", frame: 0, x: reached, y: home.y });
+  expect(r1(last).near).toBe("pounce");
   expect(ticks.some(({ frame }) => r1Cat(frame).name === "paw_swat" && r1Cat(frame).frame === 1)).toBe(true);
 });
 
@@ -96,9 +100,11 @@ it("오른쪽 벽이 8도트 옆이면 오른쪽 커서 쪽으로 8도트만 걸
     const cat = r1Cat(frame);
     expect(cat.x).toBeGreaterThanOrEqual(home.x);
     expect(cat.x).toBeLessThanOrEqual(home.x + 8);
-    if (cat.name === "walk_amble" || cat.name === "paw_swat") expect(cat.flip).toBe(true);
+    if (cat.name === "walk_amble" || cat.name === "paw_swat" || cat.name === "pounce") expect(cat.flip).toBe(true);
   }
-  expect(r1Cat(ticks[ticks.length - 1].frame)).toMatchObject({ name: "paw_swat", frame: 0, x: home.x + 8 });
+  expect(ticks.some(({ frame }) => r1Cat(frame).name === "paw_swat" && r1Cat(frame).x === home.x + 8)).toBe(true);
+  // 휘두른 뒤 그대로인 커서를 덮치지만 벽에 막혀 더 가지 않는다
+  expect(r1Cat(ticks[ticks.length - 1].frame)).toMatchObject({ name: "pounce", x: home.x + 8 });
 });
 
 it("0.3초 안에 지나간 커서에는 그림이 그대로다", () => {

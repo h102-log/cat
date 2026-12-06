@@ -31,6 +31,7 @@ paths:
   - 'overlay/tests/clicks_on_a_cat_pet_it_and_still_reach_the_terminal.rs'
   - 'overlay/tests/drag_swallows_only_presses_on_a_cat.rs'
   - 'overlay/tests/right_click_on_a_cat_asks_for_the_menu.rs'
+  - 'specs/2026-12-06-cursor-follow.md'
   - 'sprites/actions/README.md'
   - 'sprites/actions/atlas.json'
   - 'sprites/actions/check_atlas_grids_palettes_anchors.py'

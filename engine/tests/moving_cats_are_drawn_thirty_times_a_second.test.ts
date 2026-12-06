@@ -5,6 +5,8 @@
 //    사이가 고르다. 어슬렁은 한 번에 1도트, 다가가는 걸음은 많아야 2도트씩 움직인다. 화면 갱신 알림이 오지 않으면 격자 타이머가
 //    8fps로 표본을 뜬다
 // D1 가로로 움직이는 동안의 표본은 초당 30번까지다. 낙하·착지는 그대로 화면이 갱신될 때마다다
+// (2026-12-06) specs/2026-12-06-cursor-follow.md D1이 다가가는 거리의 24도트 상한을 없애, 칸 왼쪽 20도트의 커서에는 앞발 끝이 닿는
+//    26도트까지 걷는다. 그래서 A3의 다가간 거리를 고쳤다
 import { expect, it } from "vitest";
 import { paced, sampleClock } from "../overlay/route";
 import type { Dot } from "../src/near";
@@ -169,5 +171,5 @@ it("A3: 143Hz 화면 — 어슬렁은 한 번에 1도트, 커서에 다가가는
     walked = Math.max(walked, Math.abs(x));
     near = x;
   }
-  expect(walked).toBe(TUNING.nearMaxDots);
+  expect(walked).toBe(20 + TUNING.nearReachDots);
 });

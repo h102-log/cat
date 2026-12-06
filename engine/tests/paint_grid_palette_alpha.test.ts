@@ -35,7 +35,7 @@ it("아틀라스의 모든 프레임을 품종마다 덧칠을 덮어 그 팔레
 it("품종 시트는 atlas.png와 같은 배치다 (동작마다 한 줄, 칸 48×48)", () => {
   // 덧칠이 없는 기준 품종으로 배치만 본다. 덧칠은 breed_patches_cover_base_grid.test.ts가 본다
   const sheet = paintSheet(atlas, "ginger_white");
-  expect([sheet.width, sheet.height]).toEqual([288, 912]);
+  expect([sheet.width, sheet.height]).toEqual([288, 1008]);
   for (const [name, action] of Object.entries(atlas.actions)) {
     atlas.grids[name].forEach((grid, f) => {
       const cell = paintGrid(grid, atlas.palettes.ginger_white);

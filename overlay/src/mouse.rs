@@ -8,7 +8,6 @@ use std::sync::mpsc::Sender;
 use std::sync::{Arc, Mutex};
 use std::time::{Duration, Instant};
 
-use cat_broker::state::Rect;
 use windows::Win32::Foundation::{HINSTANCE, LPARAM, LRESULT, POINT, WPARAM};
 use windows::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows::Win32::System::Threading::GetCurrentThreadId;
@@ -25,18 +24,8 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use crate::drag::{Drag, Event, Signal};
 use crate::menu::Menu;
 use crate::near::{Filter, Input};
-use crate::place;
+use crate::place::{self, HitBox};
 use crate::win::Wake;
-
-/// 마우스로 잡을 수 있는 고양이 칸 하나. 사각형은 화면 기준 물리 px다.
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct HitBox {
-    /// 그 고양이가 사는 WT 창.
-    pub wt: isize,
-    pub cell: Rect,
-    /// 그 고양이가 커서에 반응하는 구역(`place::zone`).
-    pub zone: Rect,
-}
 
 // 다시 보낸 클릭에 다는 표식(`dwExtraInfo`). 훅이 자기가 보낸 클릭을 다시 삼키지 않게 한다. 값은 "nyan"의 글자 코드다.
 const REPLAY_MARK: usize = 0x6e79_616e;

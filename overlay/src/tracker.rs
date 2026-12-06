@@ -7,13 +7,13 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use cat_broker::server::App;
-use cat_broker::state::{At, Dot, Rect, Room, Tab};
+use cat_broker::state::{At, Dot, Rect, Room, Spot, Tab};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::geometry::{self, Place};
 use crate::menu::Menu;
-use crate::mouse::{self, HitBox, Mouse};
-use crate::place::{self, Home, Places};
+use crate::mouse::{self, Mouse};
+use crate::place::{self, HitBox, Home, Places};
 use crate::track::{self, Seen};
 use crate::uia::{PaneElement, TabElement, Uia};
 use crate::win::{self, Hooks, Wake};
@@ -57,7 +57,7 @@ struct Tracked {
 struct Held {
     wt: isize,
     runtime_id: String,
-    /// 칸의 왼쪽 위에서 쥔 곳까지의 px. 끄는 동안 커서 아래에 칸의 같은 곳이 오게 한다.
+    /// 잡힌 칸(그려진 고양이를 따라 옮겨진 칸)의 왼쪽 위에서 쥔 곳까지의 px. 끄는 동안 커서 아래에 칸의 같은 곳이 오게 한다.
     dx: i32,
     dy: i32,
 }
@@ -88,6 +88,13 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
         }
     };
     let (wake, woken) = mpsc::channel();
+    // [의도] 웹뷰가 ws로 알린 고양이 자리(spots)가 바뀌면 곧바로 깨어나 잡히는 칸을 옮긴다
+    // [이유] 브로커의 ws 연결은 이 스레드보다 먼저 떠 있고 다른 스레드에서 돈다. 다음 폴링(가만있으면 1초)을 기다리면 걷는 고양이를
+    //        잡히는 칸이 늦게 따라간다 (specs/2026-12-06-cursor-follow.md D4)
+    let spotted = wake.clone();
+    app.on_spots(move || {
+        let _ = spotted.send(Wake::Spots);
+    });
     let menu = Menu::start(wake.clone());
     let mouse = Mouse::start(wake.clone(), menu.clone());
     let hooks = Hooks::start(wake);
@@ -101,6 +108,9 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
     let mut menus = 0u32;
     let mut trail_at: Option<Instant> = None;
     let mut boxes: Vec<HitBox> = Vec::new();
+    // 웹뷰가 알린 창마다의 spots. 히트 박스를 만들 때 브로커에서 읽어 두고, 누른 고양이를 쥘 때(`grab`)도 이 값으로
+    // 쥔 곳을 잰다
+    let mut spots: HashMap<isize, Vec<Spot>> = HashMap::new();
     // [의도] 커서 근접: 훅이 구역 안의 이동을 알리면 커서를 읽어 그 방의 `cursor`로 보내고, 나가거나 단추·휠·키보드·쥠·메뉴가
     //        있거나 구역이 옮겨지면 지운다
     // [이유] 각본은 엔진이 짜고 오버레이는 커서 자리만 잰다(specs/2026-12-06-cursor-proximity.md D7·D8·D9). 자리를 아는 곳이 여기뿐이다
@@ -144,12 +154,12 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             match wake {
                 Wake::Hint => hint_at = Some(Instant::now()),
                 Wake::Moved => moved = true,
-                Wake::Grab { wt, x, y } => held = grab(&windows, &mut places, wt, x, y),
+                Wake::Grab { wt, x, y } => held = grab(&windows, &mut places, &spots, wt, x, y),
                 Wake::Pull => trail_at = Some(Instant::now() + TRAIL),
                 // 이 스레드가 먼저 끌기를 접었으면(방이 사라짐 등) 쥔 것이 없다
                 Wake::Drop { x, y } => released = held.take().map(|was| (was, x, y)),
                 Wake::Menu { wt, x, y } => {
-                    if let Some(cat) = grab(&windows, &mut places, wt, x, y) {
+                    if let Some(cat) = grab(&windows, &mut places, &spots, wt, x, y) {
                         menus = menus.wrapping_add(1);
                         menu.show(menus, places.gravity(&cat.runtime_id));
                         asked = Some((menus, wt, cat.runtime_id));
@@ -160,7 +170,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 // 끌지 않고 뗀 클릭: 누른 자리의 고양이를 쓰다듬었다. 횟수를 올린 방 목록을 곧바로 내보낸다
                 // (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
                 Wake::Pet { wt, x, y } => {
-                    if let Some(cat) = grab(&windows, &mut places, wt, x, y) {
+                    if let Some(cat) = grab(&windows, &mut places, &spots, wt, x, y) {
                         places.petted(&cat.runtime_id);
                         publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
                     }
@@ -173,6 +183,8 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                         near_moved = Some(Instant::now());
                     }
                 }
+                // 웹뷰가 알린 고양이 자리가 바뀌었다. 아래에서 히트 박스를 다시 만든다
+                Wake::Spots => {}
             }
             // [이유] 끌기는 분할 창이 바뀐 것이 아니다. 끄는 동안 250ms 폴링을 붙잡으면 UIA 읽기가 그만큼 는다
             if matches!(wake, Wake::Hint | Wake::Moved) {
@@ -276,8 +288,17 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             publish(&app, &windows, &mut places, was.wt, held.as_ref(), near.as_ref());
         }
         // 메뉴에서 고른 고양이: 떨어지기를 뒤집는다. 켰으면 있던 곳 아래의 바닥으로 가고, 그 고양이의 것이 새로 생기는 방의
-        // 기본값이 된다(specs/2026-12-05-cat-gravity.md D7·D8)
+        // 기본값이 된다(specs/2026-12-05-cat-gravity.md D7·D8). 공중에서 제자리를 떠나 그려진 고양이는 먼저 가로 자리를
+        // 웹뷰가 마지막으로 알린 그려진 자리로 접어 넣는다(`place::folded`, specs/2026-12-06-cursor-follow.md D4)
         if let Some((wt, runtime_id)) = picked {
+            if let Some(tracked) = windows.get(&wt) {
+                if let Some(rect) = tracked.panes.iter().find(|(element, _)| element.runtime_id == runtime_id).and_then(|(_, rect)| *rect) {
+                    let size = cell_size(tracked.overlay);
+                    let shift = place::shift(&app.spots(wt as u64), &runtime_id, size / place::CELL);
+                    let at = place::folded(rect, places.of(&runtime_id), size, shift, places.gravity(&runtime_id));
+                    places.moved(&runtime_id, at);
+                }
+            }
             places.toggled(&runtime_id);
             save(home.as_deref(), &places);
             publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
@@ -310,28 +331,34 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
         }
         keys_at = (near.is_some() && near_moved.is_some_and(|at| at.elapsed() < KEYS_FOR)).then(|| Instant::now() + KEYS_EVERY);
 
-        // 마우스 훅이 잡을 칸. 바뀌었을 때만 훅 스레드에 넘긴다
+        // 마우스 훅이 잡을 칸. 잡히는 칸은 웹뷰가 알린 만큼(spots) 가로로 옮긴다. 바뀌었을 때만 훅 스레드에 넘긴다
+        spots = windows.keys().map(|wt| (*wt, app.spots(*wt as u64))).filter(|(_, spots)| !spots.is_empty()).collect();
         let mut cells = Vec::new();
         for (wt, tracked) in &windows {
             let Some(bounds) = tracked.bounds else { continue };
             let size = cell_size(tracked.overlay);
             let on_screen = |rect: Rect| Rect { x: rect.x + bounds.x, y: rect.y + bounds.y, ..rect };
+            let moved = spots.get(wt).map_or(&[][..], Vec::as_slice);
             for (element, rect) in &tracked.panes {
                 let Some(rect) = rect else { continue };
                 let at = places.of(&element.runtime_id);
-                if let (Some(hit), Some(zone)) = (place::hit(*rect, at, size), place::zone(*rect, at, size)) {
-                    cells.push(HitBox { wt: *wt, cell: on_screen(hit), zone: on_screen(zone) });
+                let shift = place::shift(moved, &element.runtime_id, size / place::CELL);
+                if let (Some(hit), Some(zone)) = (place::hit_moved(*rect, at, size, shift), place::zone(*rect)) {
+                    cells.push(HitBox { wt: *wt, cell: on_screen(hit), home: on_screen(place::cell(*rect, at, size)), zone: on_screen(zone) });
                 }
             }
         }
         if cells != boxes {
             mouse.set(cells.clone());
-            boxes = cells;
-            // 칸이나 방이 옮겨져 구역이 커서 밑으로 왔어도 커서를 움직이기 전에는 반응하지 않는다(스펙 D8)
-            if let Some(was) = near.take() {
-                near_live = false;
-                publish(&app, &windows, &mut places, was.wt, held.as_ref(), None);
+            // 방이나 자리가 바뀌어 구역이 커서 밑으로 왔어도 커서를 움직이기 전에는 반응하지 않는다(커서 근접 스펙 D8).
+            // 잡히는 칸만 옮겨졌으면 커서를 그대로 둔다(specs/2026-12-06-cursor-follow.md D4)
+            if place::clears_cursor(&boxes, &cells) {
+                if let Some(was) = near.take() {
+                    near_live = false;
+                    publish(&app, &windows, &mut places, was.wt, held.as_ref(), None);
+                }
             }
+            boxes = cells;
         }
     }
 }
@@ -379,24 +406,25 @@ fn locate(windows: &BTreeMap<isize, Tracked>, places: &mut Places, point: (i32, 
     let (x, y) = (point.0 - bounds.x, point.1 - bounds.y);
     tracked.panes.iter().find_map(|(element, rect)| {
         let (rect, at) = ((*rect)?, places.of(&element.runtime_id));
-        place::zone(rect, at, size).filter(|zone| place::contains(*zone, x, y))?;
+        place::zone(rect).filter(|zone| place::contains(*zone, x, y))?;
         let dot = place::dots(place::cell(rect, at, size), size / place::CELL, (x, y));
         Some(Near { wt, runtime_id: element.runtime_id.clone(), dot })
     })
 }
 
-/// 화면의 (x, y)에서 누른 고양이를 찾는다. 마우스 훅에 넘긴 칸과 같은 값(마지막으로 읽은 사각형과 창 경계)으로 찾는다.
-/// 끌기, 우클릭 메뉴, 클릭 ♥가 함께 쓴다.
-fn grab(windows: &BTreeMap<isize, Tracked>, places: &mut Places, wt: isize, x: i32, y: i32) -> Option<Held> {
+/// 화면의 (x, y)에서 누른 고양이를 찾는다. 훅이 누를 때 칸 위인지 보았으므로 그 점이 든 방(마지막으로 읽은 사각형과 창 경계)의
+/// 고양이이고, 쥔 곳은 지금 옮겨진 칸(spots)에서 잰다(`place::grip`). 끌기, 우클릭 메뉴, 클릭 ♥가 함께 쓴다.
+fn grab(windows: &BTreeMap<isize, Tracked>, places: &mut Places, spots: &HashMap<isize, Vec<Spot>>, wt: isize, x: i32, y: i32) -> Option<Held> {
     let tracked = windows.get(&wt)?;
     let bounds = tracked.bounds?;
     let size = cell_size(tracked.overlay);
+    let moved = spots.get(&wt).map_or(&[][..], Vec::as_slice);
     let (x, y) = (x - bounds.x, y - bounds.y);
     tracked.panes.iter().find_map(|(element, rect)| {
         let (rect, at) = ((*rect)?, places.of(&element.runtime_id));
-        place::hit(rect, at, size).filter(|hit| place::contains(*hit, x, y))?;
-        let cell = place::cell(rect, at, size);
-        Some(Held { wt, runtime_id: element.runtime_id.clone(), dx: x - cell.x, dy: y - cell.y })
+        let shift = place::shift(moved, &element.runtime_id, size / place::CELL);
+        let (dx, dy) = place::grip(rect, at, size, shift, (x, y))?;
+        Some(Held { wt, runtime_id: element.runtime_id.clone(), dx, dy })
     })
 }
 
