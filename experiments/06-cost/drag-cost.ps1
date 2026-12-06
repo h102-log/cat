@@ -1,16 +1,21 @@
 ﻿# 고양이 끌기의 비용(specs/2026-12-05-cat-drag.md A13): 오버레이를 테스트 창에만 붙여 띄우고, 마우스를 가만둔 구간·움직이는 구간·고양이를 쥐고 끄는 구간의 CPU를 잰다.
 # 사용: powershell -NoProfile -ExecutionPolicy Bypass -File drag-cost.ps1 -Exe <nyang-overlay.exe> -Hwnd <테스트 WT 창 핸들(10진수)>
 #         [-Seconds 30] [-WarmupSeconds 75] [-Json results-drag-cost.json]
-#         [-MoveHz 125] [-FastHz 1000]
+#         [-MoveHz 125] [-FastHz 1000] [-SessionIds <그 창에 이미 떠 있는 Claude Code 세션 id들>]
 # 구간: still(주입 없음) → move(초당 MoveHz회로 원을 그림) → move-outside(초당 MoveHz회, 고양이 구역 밖) → move-fast(초당 FastHz회)
 #       → drag(첫 방의 고양이를 쥐고 초당 MoveHz회로 원을 그림).
 #       원은 첫 방의 가운데를 2초에 한 바퀴 돈다. 그 아래쪽 일부는 고양이 구역(칸을 사방으로 한 칸 넓힌 곳)을 지난다.
 #       move-outside의 원은 방 위쪽 절반 안이라 구역에 들지 않는다(specs/2026-12-06-cursor-proximity.md A12에서 더함).
+#       커서 따라오기(specs/2026-12-06-cursor-follow.md D1)부터는 구역이 방 전체라 이 원도 구역 안이다. 이름은 견주려고 그대로 둔다.
 #       앞의 WarmupSeconds는 쉬는 고양이가 멈출 때(1분)까지 기다리는 시간이다. 그 뒤 사람의 입력이 1.5초 멎기를 기다린 뒤 넣는다.
 #       results-drag-cost-64hz.json은 이동 사이를 Sleep(8)로 쉬던 첫 실행의 기록이다(실제로는 초당 64회만 보내졌다).
 # 전제: 테스트 창은 사용자의 WT와 다른 프로세스(포터블 WT)이고 방의 고양이는 처음 기본 자리(아랫변 가운데)에 있다.
 #       오버레이는 NYANG_ONLY_HWND로 그 창에만 붙이고 --settings를 주어 저장한 주소·자리를 읽지도 쓰지도 않게 한다. 끝나면 이 스크립트가 띄운 프로세스 트리만 끝낸다.
 #       실제 커서를 움직이고 왼쪽 단추를 누른다(SendInput). 재는 동안 사람은 마우스를 건드리지 않는다.
+#       세션이 없는 방의 고양이는 수면(A1)이라 커서에 반응하지 않는다. -SessionIds를 주면 새로 띄운 오버레이에 그 세션마다
+#       UserPromptSubmit과 Stop을 보내 늦은 handshake로 방과 짝짓고 쉬는(A2) 고양이로 잰다(zoomies-cost.ps1과 같은 방법).
+#       WEBVIEW2_USER_DATA_FOLDER를 따로 준다. 주지 않으면 같은 PC에 떠 있는 다른 오버레이의 웹뷰 브라우저 프로세스에 얹혀
+#       실행 파일 몫만 재어진다(zoomies-cost.ps1).
 #       테스트 창은 활성화하지 않고 맨 위로만 올린다. 끝나면 맨 아래로 내리고 커서를 처음 자리로 되돌린다.
 # CPU는 코어 1개 기준(CPU 시간 / 경과 시간)이다. 오버레이는 실행 파일과 그 자손(웹뷰) 프로세스 전체의 합과 실행 파일만을 따로 적는다(measure-overlay.ps1과 같은 기준).
 param(
@@ -20,10 +25,13 @@ param(
     [int]$WarmupSeconds = 75,
     [int]$MoveHz = 125,
     [int]$FastHz = 1000,
+    [string[]]$SessionIds = @(),
     [string]$Json
 )
 
 $ErrorActionPreference = 'Stop'
+# [이유] powershell -File로 넘긴 a,b는 문자열 하나로 들어온다
+$SessionIds = @($SessionIds | ForEach-Object { $_ -split ',' } | Where-Object { $_ })
 [Console]::OutputEncoding = [Text.Encoding]::UTF8
 $here = Split-Path -Parent $MyInvocation.MyCommand.Path
 if (-not $Json) { $Json = Join-Path $here 'results-drag-cost.json' }
@@ -105,6 +113,13 @@ public static class M {
     }
     return n;
   }
+  public static int Post(string url, string token, string body) {
+    var req = (System.Net.HttpWebRequest)System.Net.WebRequest.Create(url);
+    req.Method = "POST"; req.Proxy = null; req.Timeout = 2000; req.ContentType = "application/json"; req.Headers["X-Nyang-Token"] = token;
+    var bytes = Encoding.UTF8.GetBytes(body);
+    using (var s = req.GetRequestStream()) s.Write(bytes, 0, bytes.Length);
+    using (var res = (System.Net.HttpWebResponse)req.GetResponse()) return (int)res.StatusCode;
+  }
 }
 }
 '@ }
@@ -181,15 +196,49 @@ $logDir = Join-Path ([IO.Path]::GetTempPath()) "nyang-drag-cost-$PID"
 New-Item -ItemType Directory -Force $logDir | Out-Null
 [NyangDragCost.M]::Raise($Hwnd)
 $env:NYANG_ONLY_HWND = "$Hwnd"
+$env:NYANG_DATA_DIR = (Join-Path $logDir 'data')
+$env:WEBVIEW2_USER_DATA_FOLDER = (Join-Path $logDir 'webview')
 # --settings를 주면 오버레이가 실행마다 새 주소로 뜨고 hook 설치를 묻지 않으며, 놓은 자리도 저장하지 않는다(specs/2026-12-05-cat-drag.md D8)
 $overlayArgs = "--log-dir `"$logDir`" --settings `"$(Join-Path $logDir 'claude-settings.json')`""
 $overlay = Start-Process -FilePath $Exe -ArgumentList $overlayArgs -RedirectStandardError (Join-Path $logDir 'overlay.err.log') -RedirectStandardOutput (Join-Path $logDir 'overlay.out.log') -PassThru -WindowStyle Hidden
-Remove-Item Env:NYANG_ONLY_HWND
+Remove-Item Env:NYANG_ONLY_HWND, Env:NYANG_DATA_DIR, Env:WEBVIEW2_USER_DATA_FOLDER
 
 $down = $false
 $cursor0 = [NyangDragCost.M]::Cursor()
 $phases = [ordered]@{}
+$paired = @()
 try {
+    if ($SessionIds.Count -gt 0) {
+        $settingsPath = Join-Path $logDir 'claude-settings.json'
+        for ($i = 0; $i -lt 40 -and -not (Test-Path $settingsPath); $i++) { Start-Sleep -Milliseconds 250 }
+        # 오버레이가 파일을 다 쓰기 전에 읽지 않도록 조금 더 기다린다
+        Start-Sleep -Milliseconds 800
+        $hook = (Get-Content $settingsPath -Raw | ConvertFrom-Json).hooks.Stop[0].hooks[0]
+        # [이유] 브로커가 그 창의 방을 알기 전에 깨우면 늦은 handshake가 빈 방을 찾지 못해 표식을 쓰지 않는다(marked: false)
+        for ($i = 0; $i -lt 80; $i++) {
+            $known = @(Read-Rooms $logDir | Where-Object { @($_.state.rooms).Count -gt 0 })
+            if ($known.Count -gt 0) { break }
+            Start-Sleep -Milliseconds 250
+        }
+        Start-Sleep -Milliseconds 500
+        foreach ($id in $SessionIds) {
+            foreach ($name in 'UserPromptSubmit', 'Stop') {
+                [void][NyangDragCost.M]::Post($hook.url, $hook.headers.'X-Nyang-Token', ('{"session_id":"' + $id + '","hook_event_name":"' + $name + '"}'))
+                Start-Sleep -Milliseconds 1500
+            }
+        }
+        # 늦은 handshake로 방과 짝지어진 세션
+        for ($i = 0; $i -lt 40; $i++) {
+            $path = Join-Path $logDir 'broker.jsonl'
+            $fs = New-Object IO.FileStream($path, [IO.FileMode]::Open, [IO.FileAccess]::Read, [IO.FileShare]::ReadWrite)
+            try { $text = (New-Object IO.StreamReader($fs, [Text.Encoding]::UTF8)).ReadToEnd() } finally { $fs.Dispose() }
+            $paired = @($text -split "`n" | Where-Object { $_ -match '"type":"session"' } | ForEach-Object { ($_ | ConvertFrom-Json).state } |
+                Where-Object { $_.pane -and $SessionIds -contains $_.session_id } | ForEach-Object { $_.session_id } | Sort-Object -Unique)
+            if ($paired.Count -eq $SessionIds.Count) { break }
+            Start-Sleep -Milliseconds 500
+        }
+        Write-Host "짝지어진 세션 $($paired.Count)/$($SessionIds.Count)"
+    }
     Write-Host "쉬는 고양이가 멈출 때까지 $WarmupSeconds 초 기다립니다"
     Start-Sleep -Seconds $WarmupSeconds
     $rooms = @(Read-Rooms $logDir)
@@ -215,6 +264,8 @@ try {
 
     function Measure-Phase([string]$Name, [scriptblock]$Action) {
         Write-Host "$Name ..."
+        # 넣기 직전에 테스트 창이 그 자리에 보이는지 다시 본다(사용자가 검증 중에 창을 최소화한 적이 있다)
+        if ([NyangDragCost.M]::RootAt($cx, $cy) -ne $Hwnd) { throw "$Name 직전에 테스트 창이 가려졌거나 최소화돼 넣지 않았습니다" }
         $linesBefore = @(Read-Rooms $logDir).Count
         $foreground = ([NyangDragCost.M]::GetForegroundWindow().ToInt64() -eq $Hwnd)
         $a = Read-Cpu $overlay
@@ -277,6 +328,7 @@ $result = [ordered]@{
         CircleRadiusPx = $radius
         OutsideCircle = '{0},{1} r{2}' -f $cx, $cyOut, $radiusOut
         CellPx = $size
+        PairedSessions = '{0}/{1}' -f $paired.Count, $SessionIds.Count
     }
     Phases = $phases
     DroppedCat = [ordered]@{ Held = [bool]$last.held; At = if ($last.at) { "$($last.at.x),$($last.at.y)" } else { $null } }

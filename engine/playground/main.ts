@@ -12,7 +12,7 @@ import { frameAt } from "../src/player";
 import { HOME_AT, homeOf } from "../src/rooms";
 import type { IdleAct, Situation } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
-import { World, type Frame, type Room } from "../src/world";
+import { World, type Frame, type Room, type Spot } from "../src/world";
 import { paced, sampleClock } from "../overlay/route";
 import { STAGE, TIMELINE } from "./timeline";
 
@@ -67,8 +67,11 @@ const SITUATIONS: Record<Situation, string> = {
 };
 // 쉬는 고양이가 Idle 위에 얹어 하는 유휴 동작의 이름 (sprites/actions/README.md 3장)
 const ACTS: Record<IdleAct, string> = { amble: "어슬렁", groom: "그루밍", stretch: "기지개", blink: "깜빡임", gaze: "눈길", look: "두리번" };
-// 커서에 반응하는 단계의 이름 (specs/2026-12-06-cursor-proximity.md)
-const NEAR: Record<NearPhase, string> = { notice: "알아챔", gaze: "바라봄", walk: "다가감", paw: "앞발", watch: "지켜봄", heart: "♥" };
+// 커서에 반응하는 단계의 이름 (specs/2026-12-06-cursor-proximity.md, specs/2026-12-06-cursor-follow.md)
+const NEAR: Record<NearPhase, string> = {
+  notice: "알아챔", gaze: "바라봄", walk: "따라 걷기", paw: "앞발", watch: "지켜봄", pounce: "덮치기", sit: "멈춰 앉기", snub: "무시",
+  flop: "드러누움", heart: "♥",
+};
 
 const roomsCanvas = document.querySelector<HTMLCanvasElement>("#rooms")!;
 const roomsCtx = roomsCanvas.getContext("2d")!;
@@ -97,6 +100,7 @@ let gridClock = 0; // 그 틱의 타임라인 시각
 let sampledAt = -Infinity; // 마지막으로 표본을 뜬 실제 시각
 let pace = 0; // 그 표본이 다음 표본까지 두라고 한 간격(ms). Frame.pace
 let shownRooms = "";
+let spots: Spot[] = []; // 마지막 표본에서 제자리를 떠나 그려진 방 고양이. Frame.spots
 let stale = true; // 캔버스 크기가 바뀌어 그릴 목록이 그대로여도 다시 그려야 하는지
 let painting = 0; // 낙하·착지와 걷기·달리기 동안 걸어 둔 화면 갱신 요청
 
@@ -169,7 +173,12 @@ function drawRooms(frame: Frame): void {
       const act = room.act ? ` + ${ACTS[room.act]}` : "";
       const near = room.near ? ` + 커서 ${NEAR[room.near]}` : "";
       const dash = room.dash ? " + 달려 돌아옴" : "";
-      roomsCtx.fillText(`${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash} · ${room.palette}`, rect.x + pad, rect.y + pad, rect.w - 2 * pad);
+      const stay = room.stay ? " + 눌러앉음" : room.homing ? " + 걸어 돌아감" : "";
+      const glance = room.glance ? " + 눈길" : "";
+      roomsCtx.fillText(
+        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance} · ${room.palette}`,
+        rect.x + pad, rect.y + pad, rect.w - 2 * pad,
+      );
     }
     roomsCtx.restore();
   });
@@ -209,6 +218,7 @@ function tick(onGrid = false): void {
   const frame = world.frame(clock, scale);
   sampledAt = now;
   pace = frame.pace;
+  spots = frame.spots;
   const rooms = JSON.stringify(frame.rooms);
   if (frame.changed || rooms !== shownRooms || stale) drawRooms(frame);
   shownRooms = rooms;
@@ -217,8 +227,8 @@ function tick(onGrid = false): void {
 }
 
 // [의도] 무대 위의 마우스를 오버레이가 보내는 커서처럼 넘겨, 커서 근접과 ♥를 진짜 마우스로 본다
-// [이유] 오버레이의 추적 스레드는 구역(제자리 칸을 사방으로 한 칸 넓혀 방으로 자른 곳) 안의 커서를 제자리 칸 왼쪽 위에서 잰
-//        도트(4도트 단위로 내림)로 보내고, 단추를 누르거나 휠을 굴리거나 구역을 나가면 지운다(specs/2026-12-06-cursor-proximity.md D2·D7·D8).
+// [이유] 오버레이의 추적 스레드는 구역(방 전체) 안의 커서를 제자리 칸 왼쪽 위에서 잰 도트(4도트 단위로 내림)로 보내고, 단추를
+//        누르거나 휠을 굴리거나 구역을 나가면 지운다(specs/2026-12-06-cursor-proximity.md D7·D8, specs/2026-12-06-cursor-follow.md D1).
 //        두 띠(어두운 배경, 밝은 배경)는 같은 방을 그리므로 어느 띠에서 움직여도 같다
 let pointer: { id: string; x: number; y: number } | null = null;
 // [의도] 무대의 고양이를 클릭하면 오버레이처럼 그 방의 클릭 횟수(`pets`)를 올린 방 목록을 넘겨 ♥를 본다
@@ -235,14 +245,19 @@ function live(rooms: Room[]): Room[] {
   }));
 }
 
-/** 무대의 그 자리에 제자리 칸이 있는 방. 오버레이가 마우스로 잡는 칸과 같다. */
+/**
+ * 무대의 그 자리에 고양이 칸이 있는 방. 오버레이가 마우스로 잡는 칸과 같다: 제자리 칸을 마지막 표본의 `spots`만큼 가로로 옮겨
+ * 방 안으로 자른 칸이다 (specs/2026-12-06-cursor-follow.md D4)
+ */
 function catAt(event: MouseEvent): string | null {
   const px = event.offsetX * dpr;
   const py = (event.offsetY * dpr) % STAGE.height;
   const size = atlas.cell * scale;
   for (const { runtime_id, rect, at = HOME_AT } of stageRooms) {
     const cell = homeOf(rect, at, size);
-    if (px >= cell.x && px < cell.x + size && py >= cell.y && py < cell.y + size) return runtime_id;
+    const away = (spots.find((spot) => spot.runtime_id === runtime_id)?.x ?? 0) * scale;
+    const x = Math.max(rect.x, Math.min(rect.x + rect.w - size, cell.x + away));
+    if (px >= x && px < x + size && py >= cell.y && py < cell.y + size) return runtime_id;
   }
   return null;
 }
@@ -254,18 +269,44 @@ function pointAt(event: MouseEvent): typeof pointer {
   const size = atlas.cell * scale;
   for (const { runtime_id, rect, at = HOME_AT } of stageRooms) {
     const cell = homeOf(rect, at, size);
-    const inside =
-      px >= Math.max(rect.x, cell.x - size) && px < Math.min(rect.x + rect.w, cell.x + 2 * size) &&
-      py >= Math.max(rect.y, cell.y - size) && py < Math.min(rect.y + rect.h, cell.y + 2 * size);
+    const inside = px >= rect.x && px < rect.x + rect.w && py >= rect.y && py < rect.y + rect.h;
     const dots = (from: number) => Math.floor(Math.floor(from / scale) / 4) * 4;
     if (inside) return { id: runtime_id, x: dots(px - cell.x), y: dots(py - cell.y) };
   }
   return null;
 }
 
+// [의도] 무대 위의 마우스는 오버레이처럼 움직이는 동안 NEAR_EVERY에 많아야 한 번 넘기고, 멈춘 마지막 자리는 마지막으로 넘긴 뒤
+//        NEAR_TRAIL에 한 번 더 넘긴다. 지우는 것(단추, 휠, 무대 밖)은 곧바로 넘긴다. 넘기는 시각은 틱에서만 오르는 clock이 아니라
+//        실제 시간을 따라 오르는 타임라인 시각이다(재생 중일 때. 앞서 넘긴 시각보다 앞서지 않는다)
+// [이유] 엔진은 커서의 빠르기를 앞 값과의 시각 차로 재서 초당 6칸보다 빠르면 걷지 않는다(specs/2026-12-06-cursor-follow.md D1).
+//        mousemove마다 틱의 시각으로 넘기면 빠르기를 오버레이보다 약 3배 낮게 쟀다. 50ms·60ms는 오버레이 훅과 추적 스레드의
+//        시작값(overlay/src/near.rs의 NEAR_EVERY, overlay/src/tracker.rs의 NEAR_TRAIL)이다
+const NEAR_EVERY = 50;
+const NEAR_TRAIL = 60;
+let seen: { id: string; x: number; y: number } | null = null; // 마지막으로 본 마우스 자리
+let pointedAt = -Infinity; // 움직이는 커서를 마지막으로 넘긴 실제 시각
+let trail: ReturnType<typeof setTimeout> | undefined;
+
 function point(next: typeof pointer): void {
-  if (next?.id === pointer?.id && next?.x === pointer?.x && next?.y === pointer?.y) return;
-  pointer = next;
+  seen = next;
+  const now = performance.now();
+  if (next === null) {
+    pointedAt = -Infinity;
+  } else {
+    if (now - pointedAt < NEAR_EVERY) return;
+    pointedAt = now;
+    clearTimeout(trail);
+    trail = setTimeout(() => pass(performance.now()), NEAR_TRAIL);
+  }
+  pass(now);
+}
+
+/** 마지막으로 본 마우스 자리가 넘긴 것과 다르면 실제 시각 now의 타임라인 시각으로 넘긴다. */
+function pass(now: number): void {
+  if (seen?.id === pointer?.id && seen?.x === pointer?.x && seen?.y === pointer?.y) return;
+  pointer = seen;
+  if (playing) clock = sampleClock(undefined, gridClock + (now - gridAt), clock);
   world.setRooms(live(stageRooms), clock);
 }
 

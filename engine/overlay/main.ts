@@ -6,7 +6,7 @@ import type { SheetImages } from "../src/draw";
 import { paintProps, paintSheet, type Bitmap } from "../src/paint";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World } from "../src/world";
-import { gridTick, holdWatcher, paced, params, redraw, route, sampleClock, scaleFor, type HostMessage } from "./route";
+import { gridTick, holdWatcher, paced, params, redraw, route, sampleClock, scaleFor, spotsSender, type HostMessage } from "./route";
 
 // 브로커와 끊겼을 때 다시 붙어 보는 간격. 문서에 근거가 없는 시작값이다
 const RECONNECT_MS = 1000;
@@ -49,6 +49,8 @@ let painting = 0; // 낙하·착지와 걷기·달리기 동안 걸어 둔 화�
 let latest = -Infinity; // World에 마지막으로 넘긴 시각
 let sampledAt = -Infinity; // 마지막으로 표본을 뜬 실제 시각
 let pace = 0; // 그 표본이 다음 표본까지 두라고 한 간격(ms). Frame.pace
+let socket: WebSocket | undefined; // 지금 브로커와 이은 연결
+const spots = spotsSender(wtWindow); // 제자리를 떠난 방 고양이의 자리를 브로커에 보낸다 (route.ts)
 
 /** at 이후의 첫 틱에 깨어난다. 이미 더 이른 틱에 깨어나기로 했으면 그대로 둔다. */
 function wake(at: number): void {
@@ -91,6 +93,13 @@ function sample(tick?: number, force = false): void {
     redraw(ctx, images, atlas, frame.sprites, scale, canvas.width, canvas.height);
     stale = false;
   }
+  // 마우스로 잡히는 칸이 그려진 몸을 따라가게 떠난 자리를 보낸다. 간격이 차지 않았으면 그때 다시 깨어난다
+  // (specs/2026-12-06-cursor-follow.md D4)
+  if (socket?.readyState === WebSocket.OPEN) {
+    const { send, retry } = spots.offer(frame.spots, real);
+    if (send) socket.send(JSON.stringify(send));
+    if (retry !== undefined) wake(retry);
+  }
   // 매 틱 바뀔 수 있으면(next가 지금 이하) 다음 틱에, 아니면 그림이 처음 바뀔 수 있는 틱에 깨어난다
   if (frame.next !== Infinity) wake(Math.max(frame.next, now + 1));
   // [의도] 낙하·착지 동안에는 화면이 갱신될 때마다, 가로로 움직이는 동안(우다다, 어슬렁, 커서에 다가가기, 달려 돌아오기)에는
@@ -104,8 +113,14 @@ function sample(tick?: number, force = false): void {
 const atOnce = holdWatcher(wtWindow);
 
 function connect(): void {
-  const socket = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${token}`);
-  socket.onmessage = (event) => {
+  const ws = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${token}`);
+  socket = ws;
+  // 다시 붙으면 브로커는 앞 연결이 보낸 자리를 지웠으므로 다음 표본에서 지금 목록을 다시 보낸다
+  ws.onopen = () => {
+    spots.reset();
+    wake(performance.now());
+  };
+  ws.onmessage = (event) => {
     const msg = JSON.parse(event.data) as HostMessage;
     latest = Math.max(latest, performance.now());
     route(world, msg, wtWindow, latest);
@@ -117,7 +132,7 @@ function connect(): void {
     }
   };
   // 브로커는 밀린 구독자를 끊는다. 다시 붙으면 스냅숏부터 받는다
-  socket.onclose = () => setTimeout(connect, RECONNECT_MS);
+  ws.onclose = () => setTimeout(connect, RECONNECT_MS);
 }
 connect();
 wake(origin);

@@ -9,6 +9,9 @@
 // (2026-12-06) D2의 "화면이 갱신될 때마다"는 specs/2026-12-06-smooth-walk-leftovers.md D1이 "초당 30번까지"로 바꿨다. 호스트의 간격은
 //    moving_cats_are_drawn_thirty_times_a_second.test.ts가 지키고, 이 파일은 표본을 아무리 촘촘히 떠도 자리가 1도트 단위로
 //    이어지는 것과 `smooth`가 참인 때를 그대로 지킨다
+// (2026-12-06) specs/2026-12-06-cursor-follow.md D1·D3이 가로로 움직이는 동작에 덮치기(`pounce`)와 눌러앉았던 고양이의 걸어 돌아가기
+//    (`homing`)를 더하고, 다가가는 거리의 24도트 상한을 없앴다. 그래서 `moving`에 둘을 더하고, 커서 반응의 단계와 걸음·앞발의
+//    프레임 차례를 고쳤다
 import { expect, it } from "vitest";
 import type { Dot } from "../src/near";
 import { homeOf } from "../src/rooms";
@@ -40,7 +43,8 @@ function seeded(seed: number): () => number {
 function moving(room: RoomState): boolean {
   return (
     room.situation === "D4" || room.situation === "D5" || room.situation === "A5" ||
-    room.act === "amble" || room.near === "walk" || room.near === "paw" || room.dash === true
+    room.act === "amble" || room.near === "walk" || room.near === "paw" || room.dash === true ||
+    room.near === "pounce" || room.homing === true
   );
 }
 
@@ -115,12 +119,12 @@ it("A4·A5: 커서에 반응하는 동안 — 걸음과 앞발에서만 smooth�
     x = cat.x;
     if (frame.rooms[0].near) phases.add(frame.rooms[0].near);
   };
-  // 칸 왼쪽에 커서를 두면 바라보고, 다가가 앞발을 휘두르고 지켜보다가, 커서가 떠나면 걸어 돌아간다
+  // 칸 왼쪽에 커서를 두면 바라보고, 다가가 앞발을 휘두르고 덮친 뒤 지켜보다가, 커서가 떠나면 걸어 돌아간다
   w.setRooms(stage(cursor), PAUSED);
   host(w, PAUSED, PAUSED + 2800, 1, each);
   w.setRooms(stage(null), PAUSED + 2800);
   host(w, PAUSED + 2800, PAUSED + 6000, 1, each);
-  expect([...phases].sort()).toEqual(["gaze", "notice", "paw", "walk", "watch"]);
+  expect([...phases].sort()).toEqual(["gaze", "notice", "paw", "pounce", "walk", "watch"]);
   expect(x).toBe(homeOf(RECTS.r1, { x: 0.5, y: 1 }, atlas.cell).x);
 
   // 칸 위에 가만둔 커서: 바라봄과 ♥ 동안에는 smooth가 아니다
@@ -159,13 +163,14 @@ it("D2: 격자 틱이 늦게 와도, 화면이 갱신될 때마다 뜨는 표본
     w.setRooms(stage(null), PAUSED + 2800);
     host(w, PAUSED + 2800, PAUSED + 6000, 1, each, late);
 
-    // 24도트를 여섯 걸음에 가고 여섯 걸음에 돌아온다. 걸음마다 다음 프레임이고 한 표본 간격 안에서 제 시간이다
+    // 앞발 끝이 커서에 닿는 26도트를 일곱 걸음에 가고, 덮치며 8도트 더 간 34도트를 아홉 걸음에 돌아온다.
+    // 걸음마다 다음 프레임이고 한 표본 간격 안에서 제 시간이다
     const walk = runs.filter((run) => run.name === "walk_amble");
-    expect(walk.map((run) => run.frame)).toEqual([0, 1, 2, 3, 0, 1, 0, 1, 2, 3, 0, 1]);
+    expect(walk.map((run) => run.frame)).toEqual([0, 1, 2, 3, 0, 1, 2, 0, 1, 2, 3, 0, 1, 2, 3, 0]);
     for (const run of walk) expect(Math.abs(run.ms - TUNING.nearStepMs)).toBeLessThanOrEqual(SCREEN);
-    // 앞발은 정해 둔 프레임을 차례로 다 보이고(마지막 프레임은 지켜보는 동안 이어진다) 그 앞의 프레임은 제 시간이다
+    // 앞발은 정해 둔 프레임을 차례로 다 보이고 제 시간이다. 곧바로 덮치고, 내려앉은 뒤 든 앞발(0번)로 지켜본다
     const paw = runs.filter((run) => run.name === "paw_swat");
-    expect(paw.map((run) => run.frame)).toEqual(TUNING.nearSwatFrames);
+    expect(paw.map((run) => run.frame)).toEqual([...TUNING.nearSwatFrames, 0]);
     for (const run of paw.slice(0, -1)) expect(Math.abs(run.ms - FRAME_MS.paw_swat)).toBeLessThanOrEqual(SCREEN);
   }
 });

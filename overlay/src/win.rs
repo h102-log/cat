@@ -212,8 +212,8 @@ pub fn tell(title: &str, text: &str, error: bool) {
     message_box(title, text, MB_OK | if error { MB_ICONERROR } else { MB_ICONINFORMATION });
 }
 
-/// 훅 스레드가 추적 스레드를 깨우는 까닭. `Grab`부터 `Menu`까지는 마우스 훅(`mouse.rs`)이, `Picked`는 메뉴 스레드(`menu.rs`)가
-/// 보낸다. 좌표는 화면 기준 물리 px다.
+/// 훅 스레드가 추적 스레드를 깨우는 까닭. `Grab`부터 `Menu`까지는 마우스 훅(`mouse.rs`)이, `Picked`는 메뉴 스레드(`menu.rs`)가,
+/// `Spots`는 내장 브로커의 ws 연결(`App::on_spots`)이 보낸다. 좌표는 화면 기준 물리 px다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wake {
     /// WT 창이 움직였거나, 앞으로 나왔거나, 최소화됐거나 복원됐다. 오버레이를 곧바로 다시 맞춘다.
@@ -234,6 +234,8 @@ pub enum Wake {
     Near { live: bool },
     /// 사용자가 이 WT 창의 고양이를 (x, y)에서 끌지 않고 클릭했다. 그 클릭은 터미널에도 다시 보낸다.
     Pet { wt: isize, x: i32, y: i32 },
+    /// 웹뷰가 알린 방 고양이의 가로 자리(spots)가 바뀌었다. 자리는 추적 스레드가 브로커에서 읽는다.
+    Spots,
 }
 
 thread_local! {

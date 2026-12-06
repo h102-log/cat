@@ -124,9 +124,9 @@ pub struct Room {
     /// (specs/2026-12-05-cat-gravity.md D9).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gravity: bool,
-    /// 이 방 고양이의 구역(제자리 칸을 사방으로 칸 한 변만큼 넓혀 방으로 자른 곳)에 든 마우스 커서. 제자리 칸의 왼쪽 위에서 잰
+    /// 이 방 고양이의 구역(그 방 사각형 전체)에 든 마우스 커서. 제자리 칸의 왼쪽 위에서 잰
     /// 도트이고 4도트 단위로 내렸다. 구역 밖이면 내보내지 않는다. 자리처럼 방에 실어 세션 메시지에 섞이지 않게 한다
-    /// (specs/2026-12-06-cursor-proximity.md D7).
+    /// (specs/2026-12-06-cursor-proximity.md D7, 구역은 specs/2026-12-06-cursor-follow.md D1).
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub cursor: Option<Dot>,
     /// 사용자가 이 방 고양이를 클릭한(끌지 않고 뗀) 횟수. 오버레이를 띄운 뒤부터 세고 0이면 내보내지 않는다. 엔진은 이 값이
@@ -145,6 +145,14 @@ fn is_zero(count: &u32) -> bool {
 pub struct Dot {
     pub x: i32,
     pub y: i32,
+}
+
+/// 엔진 웹뷰 호스트가 ws로 알린, 제자리를 떠난 방 고양이 한 마리의 가로 자리. x는 제자리에서 잰 도트이고 왼쪽이 음수다.
+/// 오버레이가 마우스로 잡히는 칸을 그만큼 옮긴다 (specs/2026-12-06-cursor-follow.md D4).
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Spot {
+    pub runtime_id: String,
+    pub x: i32,
 }
 
 impl Room {

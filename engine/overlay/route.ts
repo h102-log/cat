@@ -3,7 +3,7 @@
 import type { SceneAtlas } from "../src/atlas";
 import { drawSprites, type SheetImages } from "../src/draw";
 import type { SessionView } from "../src/situation";
-import type { BrokerMessage, Room, Sprite, Tab, World } from "../src/world";
+import type { BrokerMessage, Room, Spot, Sprite, Tab, World } from "../src/world";
 
 /** WT 창 하나에서 지금 보이는 방 전체. rect는 그 창 왼쪽 위 기준 물리 px다 (`broker/README.md`). */
 export interface RoomsMessage {
@@ -54,6 +54,42 @@ export function holdWatcher(window: number): (msg: HostMessage) => boolean {
     const atOnce = held || holding;
     holding = held;
     return atOnce;
+  };
+}
+
+/** 웹뷰 호스트가 브로커에 보내는 ws 메시지. 이 창에서 제자리를 떠나 그려진 방 고양이 전체다 (specs/2026-12-06-cursor-follow.md D4). */
+export interface SpotsMessage {
+  type: "spots";
+  /** WT 최상위 창 핸들 */
+  window: number;
+  rooms: Spot[];
+}
+
+// 같은 창의 spots를 보내는 가장 짧은 간격(ms). 스펙 D4의 시작값이다
+const SPOTS_MS = 100;
+
+// [의도] 제자리를 떠난 방 고양이의 가로 자리는 목록이 바뀐 때만, 100ms에 많아야 한 번 목록 통째로 보낸다. 모두 제자리로 돌아오면
+//        빈 목록을 한 번 보낸다. 간격이 차지 않아 못 보낸 목록은 다시 볼 시각(retry)을 알려 준다. 다시 붙으면(reset) 다음 표본에서
+//        지금 목록을 다시 보낸다
+// [이유] 마우스로 잡히는 칸이 그려진 몸을 따라가도록 추적 스레드가 이 값으로 히트 박스를 옮긴다(specs/2026-12-06-cursor-follow.md D4).
+//        브로커는 연결이 끊기면 그 연결이 보낸 자리를 지운다
+/** 창 window의 spots를 보낼지 정한다. offer는 표본마다 그 표본의 Frame.spots와 지금 시각(ms)으로 부른다. */
+export function spotsSender(window: number): { offer(rooms: Spot[], now: number): { send?: SpotsMessage; retry?: number }; reset(): void } {
+  let sentKey = "[]";
+  let sentAt = -Infinity;
+  return {
+    offer(rooms, now) {
+      const key = JSON.stringify(rooms);
+      if (key === sentKey) return {};
+      if (now < sentAt + SPOTS_MS) return { retry: sentAt + SPOTS_MS };
+      sentKey = key;
+      sentAt = now;
+      return { send: { type: "spots", window, rooms } };
+    },
+    reset() {
+      sentKey = "[]";
+      sentAt = -Infinity;
+    },
   };
 }
 

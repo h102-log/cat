@@ -4,7 +4,8 @@ use std::collections::HashMap;
 use std::fs::File;
 use std::io::Write;
 use std::path::PathBuf;
-use std::sync::{Arc, Mutex, MutexGuard};
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::{Arc, Mutex, MutexGuard, OnceLock};
 use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use axum::Router;
@@ -14,12 +15,13 @@ use axum::extract::{Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::{get, post};
+use serde::Deserialize;
 use serde_json::{Value, json};
 use tokio::sync::broadcast;
 
 use crate::late;
 use crate::reconcile::Reconciler;
-use crate::state::{Core, HookEvent, Ms, Output, Room, Tab};
+use crate::state::{Core, HookEvent, Ms, Output, Room, Spot, Tab};
 
 // [의도] 시간만 흘러 바뀌는 상태(권한 지연, 소음 감쇠)와 보정 루프를 한 주기로 돌린다.
 // [이유] 실험 항목 8의 합격 기준이 "5초 안에 대기 또는 수면으로 복귀"(03 문서 7.2, 제안값)이므로 그보다 충분히 짧게 둔다.
@@ -60,6 +62,19 @@ pub struct App {
     raw_log: Option<Mutex<File>>,
     /// 늦은 handshake에 쓸 경로. 없으면 걸지 않는다.
     pub(crate) late: Option<late::Config>,
+    /// WT 창마다 웹뷰가 마지막으로 알린 spots와, 그것을 보낸 ws 연결의 번호. 빈 목록은 두지 않는다.
+    spots: Mutex<HashMap<u64, (u64, Vec<Spot>)>>,
+    /// spots가 바뀌면 부를 곳. 오버레이의 추적 스레드가 나중에 끼운다(`on_spots`).
+    spotted: OnceLock<Box<dyn Fn() + Send + Sync>>,
+    /// 다음 ws 연결에 줄 번호.
+    clients: AtomicU64,
+}
+
+/// ws 클라이언트가 보내는 메시지. 지금은 엔진 웹뷰 호스트의 `spots`뿐이다.
+#[derive(Deserialize)]
+#[serde(tag = "type", rename_all = "snake_case")]
+enum Incoming {
+    Spots { window: u64, rooms: Vec<Spot> },
 }
 
 impl App {
@@ -69,7 +84,72 @@ impl App {
     }
 
     pub fn with_late(token: String, log: Option<File>, raw_log: Option<File>, late: Option<late::Config>) -> Arc<App> {
-        Arc::new(App { token, core: Mutex::default(), tx: broadcast::channel(256).0, log: log.map(Mutex::new), raw_log: raw_log.map(Mutex::new), late })
+        Arc::new(App {
+            token,
+            core: Mutex::default(),
+            tx: broadcast::channel(256).0,
+            log: log.map(Mutex::new),
+            raw_log: raw_log.map(Mutex::new),
+            late,
+            spots: Mutex::default(),
+            spotted: OnceLock::new(),
+            clients: AtomicU64::new(0),
+        })
+    }
+
+    // [의도] 웹뷰가 ws로 보낸 `spots`를 창마다 목록 통째로 저장해 오버레이가 읽게 한다. 다른 ws 클라이언트에는 내보내지 않고,
+    //        형식이 틀리거나 모르는 메시지는 조용히 버린다(연결은 그대로)
+    // [이유] 잡히는 칸이 그려진 몸을 따라가려면 엔진이 그린 자리를 오버레이가 알아야 한다. Tauri IPC를 열지 않고(연결 뼈대 스펙 D5)
+    //        브라우저 Canvas만 쓰는 엔진 목표를 지키려고 이미 붙어 있는 ws를 거꾸로 쓴다(specs/2026-12-06-cursor-follow.md D4).
+    //        웹뷰는 자기 창의 것만 그리므로 다른 클라이언트에 줄 까닭이 없다
+    /// ws 클라이언트 client가 보낸 글 하나를 받는다.
+    /// 테스트: tests/server_ws_keeps_spots_per_window_for_the_overlay_only.rs
+    pub fn hear(&self, client: u64, text: &str) {
+        let Ok(Incoming::Spots { window, rooms }) = serde_json::from_str(text) else { return };
+        let changed = {
+            let mut spots = self.spots.lock().unwrap();
+            let before = spots.get(&window).map(|(_, rooms)| rooms.clone()).unwrap_or_default();
+            if rooms.is_empty() {
+                spots.remove(&window);
+            } else {
+                spots.insert(window, (client, rooms.clone()));
+            }
+            before != rooms
+        };
+        if changed {
+            self.tell_spots();
+        }
+    }
+
+    // [이유] 엔진은 다시 붙으면 spots를 다시 보낸다. 끊긴 웹뷰의 자리를 남기면 고양이가 제자리로 돌아간 뒤에도 잡히는 칸이 옮겨진
+    //        채로 남는다. 다시 붙은 웹뷰가 앞 연결이 끊기기 전에 같은 창을 보냈으면 그 창은 새 연결의 것이라 지우지 않는다
+    /// ws 클라이언트 client가 끊겼다. 그 연결이 마지막으로 보낸 창의 spots를 지운다.
+    pub fn hang_up(&self, client: u64) {
+        let changed = {
+            let mut spots = self.spots.lock().unwrap();
+            let before = spots.len();
+            spots.retain(|_, (sender, _)| *sender != client);
+            spots.len() != before
+        };
+        if changed {
+            self.tell_spots();
+        }
+    }
+
+    /// 그 WT 창의 spots. 제자리를 떠난 고양이가 없으면 비어 있다.
+    pub fn spots(&self, window: u64) -> Vec<Spot> {
+        self.spots.lock().unwrap().get(&window).map(|(_, rooms)| rooms.clone()).unwrap_or_default()
+    }
+
+    /// spots가 바뀔 때마다 부를 곳을 끼운다. 한 번만 끼울 수 있고, ws 연결을 처리하는 스레드에서 불리므로 곧바로 끝나야 한다.
+    pub fn on_spots(&self, changed: impl Fn() + Send + Sync + 'static) {
+        let _ = self.spotted.set(Box::new(changed));
+    }
+
+    fn tell_spots(&self) {
+        if let Some(changed) = self.spotted.get() {
+            changed();
+        }
     }
 
     /// core를 잠그고 `f`를 돌린 뒤 그 출력을 내보낸다. `f`의 둘째 인자는 지금 시각이다.
@@ -267,7 +347,14 @@ async fn ws(State(app): State<Arc<App>>, Query(query): Query<HashMap<String, Str
     upgrade.on_upgrade(move |socket| serve_ws(app, socket))
 }
 
-async fn serve_ws(app: Arc<App>, mut socket: WebSocket) {
+async fn serve_ws(app: Arc<App>, socket: WebSocket) {
+    let client = app.clients.fetch_add(1, Ordering::Relaxed);
+    talk(&app, client, socket).await;
+    // 어느 쪽이 먼저 끊었든 이 연결이 보낸 창의 spots를 지운다
+    app.hang_up(client);
+}
+
+async fn talk(app: &App, client: u64, mut socket: WebSocket) {
     let (hello, mut rx) = app.subscribe();
     if socket.send(Message::Text(hello.into())).await.is_err() {
         return;
@@ -283,10 +370,10 @@ async fn serve_ws(app: Arc<App>, mut socket: WebSocket) {
                 // 밀린 구독자는 끊는다. 다시 붙으면 스냅숏부터 받는다.
                 Err(_) => return,
             },
-            incoming = socket.recv() => {
-                if !matches!(incoming, Some(Ok(_))) {
-                    return;
-                }
+            incoming = socket.recv() => match incoming {
+                Some(Ok(Message::Text(text))) => app.hear(client, text.as_str()),
+                Some(Ok(_)) => {}
+                _ => return,
             }
         }
     }

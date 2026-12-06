@@ -1,0 +1,125 @@
+﻿{
+    "Date":  "2026-12-06 18:51",
+    "Environment":  {
+                        "WtVersion":  "1.25.261109001",
+                        "Dpi":  96,
+                        "Frame":  "3867,10,1866x1003",
+                        "Rooms":  4,
+                        "LogicalCores":  16,
+                        "OverlayExe":  "nyang-overlay.exe",
+                        "OverlayExeWritten":  "2026-12-06 18:18",
+                        "WarmupSeconds":  75,
+                        "SecondsPerPhase":  30,
+                        "CircleRadiusPx":  192,
+                        "OutsideCircle":  "4333,171 r110",
+                        "CellPx":  48,
+                        "PairedSessions":  "4/4"
+                    },
+    "Phases":  {
+                   "still":  {
+                                 "Seconds":  30.2,
+                                 "OverlayCpuPercent":  0.466,
+                                 "OverlayExeCpuPercent":  0.259,
+                                 "ByProcessKind":  {
+                                                       "browser":  0.207,
+                                                       "crashpad-handler":  0,
+                                                       "exe":  0.259,
+                                                       "gpu-process":  0,
+                                                       "renderer":  0,
+                                                       "utility":  0
+                                                   },
+                                 "WtCpuPercent":  0.259,
+                                 "InjectedMoves":  0,
+                                 "InjectedMovesPerSecond":  0,
+                                 "RoomsMessages":  0,
+                                 "RoomsMessagesPerSecond":  0,
+                                 "HeldMessages":  0,
+                                 "TestWindowForeground":  false,
+                                 "NoInputDuringPhase":  true
+                             },
+                   "move":  {
+                                "Seconds":  30.1,
+                                "OverlayCpuPercent":  2.643,
+                                "OverlayExeCpuPercent":  1.244,
+                                "ByProcessKind":  {
+                                                      "browser":  0.155,
+                                                      "crashpad-handler":  0,
+                                                      "exe":  1.244,
+                                                      "gpu-process":  0.155,
+                                                      "renderer":  0.622,
+                                                      "utility":  0.466
+                                                  },
+                                "WtCpuPercent":  3.524,
+                                "InjectedMoves":  3750,
+                                "InjectedMovesPerSecond":  125,
+                                "RoomsMessages":  537,
+                                "RoomsMessagesPerSecond":  17.8,
+                                "HeldMessages":  0,
+                                "TestWindowForeground":  false
+                            },
+                   "move-outside":  {
+                                        "Seconds":  30.1,
+                                        "OverlayCpuPercent":  2.956,
+                                        "OverlayExeCpuPercent":  1.607,
+                                        "ByProcessKind":  {
+                                                              "browser":  0.207,
+                                                              "crashpad-handler":  0,
+                                                              "exe":  1.607,
+                                                              "gpu-process":  0.259,
+                                                              "renderer":  0.622,
+                                                              "utility":  0.259
+                                                          },
+                                        "WtCpuPercent":  4.304,
+                                        "InjectedMoves":  3750,
+                                        "InjectedMovesPerSecond":  125,
+                                        "RoomsMessages":  536,
+                                        "RoomsMessagesPerSecond":  17.8,
+                                        "HeldMessages":  0,
+                                        "TestWindowForeground":  false
+                                    },
+                   "move-fast":  {
+                                     "Seconds":  30.1,
+                                     "OverlayCpuPercent":  3.788,
+                                     "OverlayExeCpuPercent":  2.231,
+                                     "ByProcessKind":  {
+                                                           "browser":  0.83,
+                                                           "crashpad-handler":  0,
+                                                           "exe":  2.231,
+                                                           "gpu-process":  0.208,
+                                                           "renderer":  0.259,
+                                                           "utility":  0.259
+                                                       },
+                                     "WtCpuPercent":  13.283,
+                                     "InjectedMoves":  30000,
+                                     "InjectedMovesPerSecond":  1000,
+                                     "RoomsMessages":  594,
+                                     "RoomsMessagesPerSecond":  19.7,
+                                     "HeldMessages":  0,
+                                     "TestWindowForeground":  false
+                                 },
+                   "drag":  {
+                                "Seconds":  30.2,
+                                "OverlayCpuPercent":  15.357,
+                                "OverlayExeCpuPercent":  2.43,
+                                "ByProcessKind":  {
+                                                      "browser":  0.052,
+                                                      "crashpad-handler":  0,
+                                                      "exe":  2.43,
+                                                      "gpu-process":  7.756,
+                                                      "renderer":  4.292,
+                                                      "utility":  0.827
+                                                  },
+                                "WtCpuPercent":  5.016,
+                                "InjectedMoves":  3750,
+                                "InjectedMovesPerSecond":  125,
+                                "RoomsMessages":  1474,
+                                "RoomsMessagesPerSecond":  48.8,
+                                "HeldMessages":  1474,
+                                "TestWindowForeground":  false
+                            }
+               },
+    "DroppedCat":  {
+                       "Held":  false,
+                       "At":  "0.7171201814058957,0.49303944315545245"
+                   }
+}
