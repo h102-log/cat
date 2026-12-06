@@ -19,16 +19,27 @@
 - 유휴 CPU 30분 다시 재기(이 묶음의 마지막 조각 뒤에 한 번 잰다)
 
 ## 완료 조건
-- [ ] A1 `atlas.json`에 `perk_up`·`sit_tail_up`·`loaf_doze`·`yawn` 2프레임씩과 소품 `toy_mouse`가 있고, 9품종의 모든 프레임이 스프라이트 점검을 통과하며, D7의 말풍선 자리가 있고, 커밋한 산출물이 생성기 출력과 같다
-- [ ] A2 브로커: `session` 메시지에 `prompts`(`UserPromptSubmit`마다 1), `turns`(`Stop`마다 1, `Interrupt`는 세지 않음), `turn_ms`를 싣고, `rooms` 메시지의 방 `typing`과 창 단위 `away`·`nudges`를 오버레이가 준 대로 내보낸다. 녹화한 세션 재생 테스트가 그대로 통과한다
-- [ ] A3 오버레이: 키 입력이 마우스 사건보다 늦고 WT 창이 전경일 때만 포커스를 읽고(전경이 바뀌거나 단추를 누를 때까지 다시 읽지 않음), 마지막 키 입력 뒤 1.5초 동안 그 방에 `typing`을 싣는다. 입력이 5분 없으면 `away`, 틈이 5분 미만인 입력이 50분 이어질 때마다 `nudges`를 1 올린다. 시각 계산은 순수 함수로 테스트한다
-- [ ] A4 엔진: `prompts`가 늘어난 메시지에만 E2(`perk_up` 0.5초)를 그리고, 처음 보는 세션·스냅숏·값이 없는 메시지에는 그리지 않는다
-- [ ] A5 엔진: E1은 `sit_tail_up` 1.5초다. `turns`가 늘고 `turn_ms`가 2분 이상인 메시지 뒤에는 `toy_mouse`가 제자리 옆에 놓이고 `prompts`가 늘면 사라진다
-- [ ] A6 엔진: 그 방에 `typing`이 있는 동안 쉬는 고양이는 입력줄 쪽을 보고 앉고, 끝나면 하던 그림으로 돌아가며 1분 멈춤 시계를 다시 세지 않는다
-- [ ] A7 엔진: `away`인 동안 쉬는 고양이는 졸고 유휴 동작을 하지 않는다. `away`가 풀리면 졸던 고양이가 기지개를 켠 뒤 커서 쪽(없으면 정면)을 1초 본다
-- [ ] A8 엔진: `nudges`가 늘면 쉬는 고양이가 하품한 뒤 기지개를 켠다
-- [ ] A9 엔진: 생각 중이 10초를 넘으면 `...`를 띄운 채 ±16도트를 서성이고, 40초를 넘으면 제자리에서 졸며 5초마다 1초 `...`를 띄운다. `!`는 어느 단계에서나 `...` 대신 뜬다. 조는 단계의 다시 그리기는 처음 10초 단계보다 적다
-- [ ] A10 비용: 쉬는 고양이 4마리 30분 테스트(평균 초당 0.5회 이하)가 그대로 통과하고, `away`인 30분은 그보다 적게 그린다
-- [ ] A11 플레이그라운드에서 타자·자리 비움·조르기를 흉내 내는 단추와 긴 생각을 보는 각본으로 위 연출을 본다
-- [ ] A12 실제 오버레이 창에서 프롬프트 받기·타자 지켜보기·"다 했어"·장난감 쥐·길어지는 생각을 본다(세션 상태는 짝지은 세션에 hook을 직접 보내 만들어도 됨)
-- [ ] A13 broker·engine·overlay의 테스트와 스프라이트 점검 스크립트가 모두 통과한다
+- [x] A1 `atlas.json`에 `perk_up`·`sit_tail_up`·`loaf_doze`·`yawn` 2프레임씩과 소품 `toy_mouse`가 있고, 9품종의 모든 프레임이 스프라이트 점검을 통과하며, D7의 말풍선 자리가 있고, 커밋한 산출물이 생성기 출력과 같다
+- [x] A2 브로커: `session` 메시지에 `prompts`(`UserPromptSubmit`마다 1), `turns`(`Stop`마다 1, `Interrupt`는 세지 않음), `turn_ms`를 싣고, `rooms` 메시지의 방 `typing`과 창 단위 `away`·`nudges`를 오버레이가 준 대로 내보낸다. 녹화한 세션 재생 테스트가 그대로 통과한다
+- [x] A3 오버레이: 키 입력이 마우스 사건보다 늦고 WT 창이 전경일 때만 포커스를 읽고(전경이 바뀌거나 단추를 누를 때까지 다시 읽지 않음), 마지막 키 입력 뒤 1.5초 동안 그 방에 `typing`을 싣는다. 입력이 5분 없으면 `away`, 틈이 5분 미만인 입력이 50분 이어질 때마다 `nudges`를 1 올린다. 시각 계산은 순수 함수로 테스트한다
+- [x] A4 엔진: `prompts`가 늘어난 메시지에만 E2(`perk_up` 0.5초)를 그리고, 처음 보는 세션·스냅숏·값이 없는 메시지에는 그리지 않는다
+- [x] A5 엔진: E1은 `sit_tail_up` 1.5초다. `turns`가 늘고 `turn_ms`가 2분 이상인 메시지 뒤에는 `toy_mouse`가 제자리 옆에 놓이고 `prompts`가 늘면 사라진다
+- [x] A6 엔진: 그 방에 `typing`이 있는 동안 쉬는 고양이는 입력줄 쪽을 보고 앉고, 끝나면 하던 그림으로 돌아가며 1분 멈춤 시계를 다시 세지 않는다
+- [x] A7 엔진: `away`인 동안 쉬는 고양이는 졸고 유휴 동작을 하지 않는다. `away`가 풀리면 졸던 고양이가 기지개를 켠 뒤 커서 쪽(없으면 정면)을 1초 본다
+- [x] A8 엔진: `nudges`가 늘면 쉬는 고양이가 하품한 뒤 기지개를 켠다
+- [x] A9 엔진: 생각 중이 10초를 넘으면 `...`를 띄운 채 ±16도트를 서성이고, 40초를 넘으면 제자리에서 졸며 5초마다 1초 `...`를 띄운다. `!`는 어느 단계에서나 `...` 대신 뜬다. 조는 단계의 다시 그리기는 처음 10초 단계보다 적다
+- [x] A10 비용: 쉬는 고양이 4마리 30분 테스트(평균 초당 0.5회 이하)가 그대로 통과하고, `away`인 30분은 그보다 적게 그린다
+- [x] A11 플레이그라운드에서 타자·자리 비움·조르기를 흉내 내는 단추와 긴 생각을 보는 각본으로 위 연출을 본다
+- [x] A12 실제 오버레이 창에서 프롬프트 받기·타자 지켜보기·"다 했어"·장난감 쥐·길어지는 생각을 본다(세션 상태는 짝지은 세션에 hook을 직접 보내 만들어도 됨)
+- [x] A13 broker·engine·overlay의 테스트와 스프라이트 점검 스크립트가 모두 통과한다
+
+## 남은 것
+- [ ] R1 (미검증) 사용자가 새 그림(`perk_up`·`sit_tail_up`·`loaf_doze`·`yawn`·`toy_mouse`)과 리듬의 수치를 보지 않았다 — engine/src/tuning.ts:140 벌떡 0.5초(프레임 순서 0·0·1·1), 꼬리 세우기 1.5초, 장난감 쥐는 2분 넘은 턴, 타자 표시는 마지막 키 뒤 1.5초, 자리 비움 5분, 조르기 50분, 하품 1.5초, 깬 뒤 커서 쪽 1초, 긴 생각 10초·40초·±16도트·끝에서 3초 서기·5초마다 1초 `...`, 프레임 시간 125·125·500·250ms는 모두 시작값이다. 06의 Q26
+- [ ] R2 (미결) 서브에이전트 결과를 받는 `UserPromptSubmit`도 프롬프트로 센다 — broker/src/state.rs:474 백그라운드 서브에이전트가 끝나 Claude Code가 스스로 보내는 프롬프트에도 고양이가 벌떡 일어나고 장난감 쥐가 사라진다. `Interrupt`·`StopFailure`는 턴으로 세지 않는다. 06의 Q26
+- [ ] R3 (미결) 묻지 않고 놓은 엔진 규칙이 있다 — engine/src/world.ts:390 처음 받은 조르기 횟수는 기준으로만 둔다. 벌떡(E2)은 `!`를 띄우는 상황(MAY_BANG)에 넣지 않았다. 타자 표시와 졸기는 `!`가 있어도 그린다. 졸기·하품의 감은 눈은 기지개처럼 가로줄이다(대안 `loaf_blink`의 ^^). 타자를 치는 방의 쉬는 고양이에게는 새 유휴 동작을 시키지 않는다(실제 창에서 지켜보던 고양이에게 3초 만에 눈길이 끼어들어 고침). 06의 Q26
+- [ ] R4 (미결) 타자를 치는 동안은 가만있는 WT도 250ms로 읽는다 — overlay/src/tracker.rs:151 실제 창(보조 모니터 100%, 분할 창 4개)에서 타자 20초(150ms마다 글자·지우기) 동안 오버레이는 웹뷰 포함 0.077%였고 앞뒤 가만있는 20초는 0.853%·0%였다(한 번씩, 가만있는 구간의 차이는 유휴 동작이 든 것으로 봄 (추론)). 타자 자세는 멈춘 그림이라 다시 그리지 않는다
+- [ ] R5 (수용) WT 안에서 키보드로 보이는 다른 분할 창에 포커스를 옮기면 단추를 누르거나 창을 바꿀 때까지 앞 방에 타자가 실린다 — overlay/src/rhythm.rs:103 포커스를 키마다 읽지 않으려고 고른 규칙의 결과다(분할 창마다 WT로 건너가는 UIA 호출)
+- [ ] R6 (미검증) 실제 창에서 보지 않은 것이 있다 — overlay/src/rhythm.rs:14 자리 비움(5분)과 돌아올 때의 기지개, 조르기(50분), 분할 창을 닫거나 탭을 바꿨을 때 포커스를 잊는 것, WT 창이 여럿일 때는 오버레이·엔진 테스트와 플레이그라운드로만 봤다
+- [ ] R7 (수용) 어두운 털에서는 졸기·하품의 감은 눈이 털색에 묻힌다 — sprites/actions/gen_actions.py:1188 감은 눈 가로줄이 외곽선 색이라 검정·어두운 품종에서 잘 보이지 않는다. 실물 에셋 스펙 R3(미결)과 같은 문제다
+
+닿는 곳: broker/src/server.rs, broker/src/state.rs, broker/tests/registry_rooms_carry_typing_away_and_nudges.rs, broker/tests/registry_rooms_neighbors.rs, broker/tests/state_counts_prompts_and_turns_with_the_last_turn_length.rs, engine/index.html, engine/overlay/route.ts, engine/playground/main.ts, engine/playground/timeline.ts, engine/src/situation.ts, engine/src/timing.ts, engine/src/tuning.ts, engine/src/world.ts, engine/tests/atlas_manifest_frame_rects.test.ts, engine/tests/away_users_make_resting_cats_doze_and_wake_with_a_stretch.test.ts, engine/tests/displaced_cats_run_home_before_the_new_situation.test.ts, engine/tests/falling_cats_ask_for_every_screen_frame_until_landed.test.ts, engine/tests/finished_turns_sit_tail_up_and_long_turns_leave_a_toy_mouse.test.ts, engine/tests/fixtures.ts, engine/tests/frame_budget_shared_timer.test.ts, engine/tests/long_thinking_paces_then_dozes_with_dots_now_and_then.test.ts, engine/tests/nudges_make_resting_cats_yawn_then_stretch.test.ts, engine/tests/overlay_host_passes_typing_away_and_nudges_to_the_world.test.ts, engine/tests/pacing_cats_keep_their_path_when_the_room_width_wobbles.test.ts, engine/tests/pacing_cats_perk_up_where_they_stand_on_a_new_prompt.test.ts, engine/tests/paint_grid_palette_alpha.test.ts, engine/tests/playground_rhythm_scripts_show_the_new_stages.test.ts, engine/tests/prompted_cats_perk_up_once_when_prompts_grow.test.ts, engine/tests/resting_cats_hold_still_after_a_minute.test.ts, engine/tests/situation_actions_props_match_table.test.ts, engine/tests/snapshots_keep_the_toy_mouse_until_prompts_grow.test.ts, engine/tests/typing_in_the_room_turns_resting_cats_to_the_input_line.test.ts, engine/tests/work_rhythm_draws_less_while_away_and_while_dozing_over_a_long_think.test.ts, engine/tests/zoom_hides_siblings_and_unzoom_drops_no_box.test.ts, overlay/shots/work-rhythm-2026-12-06.png, overlay/src/lib.rs, overlay/src/mouse.rs, overlay/src/rhythm.rs, overlay/src/tracker.rs, overlay/src/uia.rs, overlay/src/win.rs, overlay/tests/focus_forgets_a_closed_or_hidden_room_and_reads_on_the_next_key.rs, overlay/tests/focus_is_read_on_a_key_until_the_foreground_or_a_press_changes.rs, overlay/tests/input_clock_marks_typing_away_and_nudges.rs, sprites/actions/README.md, sprites/actions/atlas.json, sprites/actions/atlas.png, sprites/actions/breed_actions.png, sprites/actions/breed_actions@4x.png, sprites/actions/check_atlas_cells_manifest_and_regen.py, sprites/actions/check_atlas_grids_palettes_anchors.py, sprites/actions/check_grids_outline_parity_size.py, sprites/actions/check_situations_cover_table_and_fit_scene.py, sprites/actions/check_work_rhythm_keyposes_and_toy.py, sprites/actions/gen_actions.py, sprites/actions/loaf_doze.png, sprites/actions/loaf_doze@10x.png, sprites/actions/perk_up.png, sprites/actions/perk_up@10x.png, sprites/actions/props.png, sprites/actions/props@10x.png, sprites/actions/sit_tail_up.png, sprites/actions/sit_tail_up@10x.png, sprites/actions/situations.png, sprites/actions/situations@10x.png, sprites/actions/yawn.png, sprites/actions/yawn@10x.png
