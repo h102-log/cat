@@ -1,11 +1,11 @@
 // 방 목록과 브로커 메시지를 받아, 어느 순간에 무엇을 어디에 그릴지 낸다. 타이머와 캔버스는 호스트가 맡는다.
 import type { SceneAtlas } from "./atlas";
-import { HOME_AT, homeOf, touching, type At, type Rect } from "./rooms";
+import { HOME_AT, homeOf, touching, wallSide, type At, type Rect } from "./rooms";
 import { advance, here, nearNext, nearPose, notice, playing, type Dot, type Mood, type Near, type NearPhase, type NearPose, type Pointer } from "./near";
 import { frameAt } from "./player";
 import {
   actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, muse, oneShotMs, ownSituation, paceEnds, pose, type Act, type IdleAct,
-  type Muse, type PaceEnds, type SessionView, type Situation,
+  type Muse, type PaceEnds, type SessionView, type Situation, type Wall,
 } from "./situation";
 import { TUNING } from "./tuning";
 
@@ -54,7 +54,10 @@ export interface Tab {
   panes: string[];
 }
 
-/** 브로커의 `session` 메시지. 엔진은 SessionView의 값만 읽고 나머지(tag, subagents, noise, heard, pid …)는 보지 않는다. */
+/**
+ * 브로커의 `session` 메시지. 엔진은 SessionView의 값(서브에이전트 수 `subagents`는 새끼 고양이에)만 읽고 나머지(tag, noise, heard,
+ * pid …)는 보지 않는다.
+ */
 export interface SessionMessage extends SessionView {
   type: "session";
   [extra: string]: unknown;
@@ -107,6 +110,13 @@ export interface RoomState {
   ponder?: Muse["stage"];
   /** 그 방의 세션이 2분 넘게 걸린 턴을 마쳐 장난감 쥐가 놓여 있는지. 아니면 없다 (같은 스펙 D3) */
   toy?: true;
+  /**
+   * 옆방 소음 짜증(B1) 고양이가 시끄러운 옆방 쪽 벽까지 달려가는 중(run)인지, 벽을 두들기는 중(bang)인지. 그동안에도 situation은
+   * B1이다. 아니면 없다 (specs/2026-12-06-work-variety.md D4)
+   */
+  wall?: "run" | "bang";
+  /** 그 방에 그린 새끼 고양이 수(세션의 서브에이전트 수, 많아야 TUNING.kittenMax). 그리지 않으면 없다 (같은 스펙 D3) */
+  kittens?: number;
 }
 
 /** 제자리를 떠나 그려진 방 고양이의 지금 가로 자리. x는 제자리에서 잰 도트이고 왼쪽이 음수다 (specs/2026-12-06-cursor-follow.md D4) */
@@ -127,7 +137,8 @@ export interface Frame {
    */
   next: number;
   /**
-   * 낙하(D4)·착지(D5)하거나 가로로 움직이는(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기, 생각하며 걷기) 방 고양이가 있는지.
+   * 낙하(D4)·착지(D5)하거나 가로로 움직이는(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기, 생각하며 걷기,
+   * 짜증 나 벽까지 달려가기) 방 고양이가 있는지.
    * 참인 동안 호스트는 공유 타이머의 격자를 기다리지 않고 화면이 갱신될 때 frame()을 부른다
    */
   smooth: boolean;
@@ -201,6 +212,82 @@ interface Cat {
   perkX: number;
   /** 길어지는 생각에서 서성이기 시작한 A3의 시작 시각과, 그때 정한 두 끝(`paceEnds`). 서성인 적이 없으면 null이다 */
   pace: { since: number; ends: PaceEnds } | null;
+  /** 짜증(B1) 고양이가 시끄러운 옆방 쪽 벽까지 달려가는 길. 달려가기 시작할 때 정하고, 달려가거나 두들기는 동안에만 있다 */
+  wall: Wall | null;
+  /** 그 방 세션의 서브에이전트만큼 나타난 새끼 고양이들. 서브에이전트가 없거나 세션이 없으면 null이다 */
+  brood: Brood | null;
+}
+
+/** 엄마 방에 나타난 새끼 고양이 하나 (specs/2026-12-06-work-variety.md D3). */
+interface Kitten {
+  /** 지금 자리와 걸어가는 곳. 엄마의 제자리 칸에서 잰 가로 도트이고 왼쪽이 음수다. 둘이 같으면 앉아 있다 */
+  x: number;
+  to: number;
+  /** 가는 곳에 닿은 뒤 앉아 있을 걸음 수 */
+  sit: number;
+  /** 지금까지 내디딘 걸음 수. 걸음 그림의 프레임과 무작위 값을 여기서 고른다 */
+  steps: number;
+  /** 나타난 격자 칸의 번호. 무작위 값의 씨앗에 더한다 */
+  born: number;
+  /** 마지막 걸음에 움직였는지와, 마지막으로 걸은 쪽(-1 왼쪽, 1 오른쪽. 앉은 그림도 이쪽을 보고, 걷기 전에는 -1이다) */
+  walked: boolean;
+  dir: number;
+}
+
+/** 엄마 한 마리의 새끼들. */
+interface Brood {
+  /** 엄마의 세션. 세션이 바뀌면(/clear) 새끼를 새로 들인다 */
+  session: string;
+  kittens: Kitten[];
+  /** 지난 표본에 그린 엄마 그림(그릴 목록의 JSON). 이것과 다른 표본에서만 새끼가 움직인다 */
+  seen: string;
+  /** 새끼가 마지막으로 걸음을 내디딘 격자 칸의 번호 */
+  slot: number;
+  /** 엄마 그림이 마지막으로 바뀐 표본에서 엄마가 멈춘 상황이었는지. 그동안 새끼는 앉아 있다 */
+  calm: boolean;
+}
+
+// [의도] 엄마가 쥠·낙하·착지·입주 상자·`?` 중이면 새끼를 그리지 않는다. 엄마 그림이 멈추거나 느린 상황(대기, 권한 대기·지연,
+//        옆방 구경)에서는 새끼가 앉아 있는다. 셸 상자와 조는 생각은 상황이 아니라 그림으로 가려 frame()에서 더한다
+// [이유] specs/2026-12-06-work-variety.md D3. 엄마 그림이 멈춘 동안 새끼가 걸으면 새끼 때문에 다시 그리게 된다
+const NO_KITTENS: Situation[] = ["C1", "C2", "D3", "D4", "D5"];
+const KITTENS_SIT: Situation[] = ["A2", "A6", "A7", "B2", "B3"];
+
+/** 문자열에서 고른 0 이상 1 미만의 수. FNV-1a 32비트에 murmur3의 마지막 섞기를 더했다. */
+function hash(text: string): number {
+  let h = 0x811c9dc5;
+  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
+  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
+  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
+  return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
+}
+
+/** lo 이상 hi 이하의 정수 하나. roll은 0 이상 1 미만이다. */
+const between = (lo: number, hi: number, roll: number) => lo + Math.floor(roll * (hi - lo + 1));
+
+// [의도] 새끼는 범위 안 아무 데나 골라 걸어가(한 걸음에 TUNING.kittenStepDots) 닿으면 TUNING.kittenSitSteps만큼 앉아 있고, 다시
+//        고른다. 지금 자리가 뽑히면 한 번 더 앉는다. 범위가 좁아졌으면 자리와 가는 곳을 그 안으로 자른다
+// [이유] 사용자가 "그 수만큼 작은 고양이가 나타나 돌아다니다가"(아이디어 3-3)를 골랐다. 엄마 제자리 둘레 ±40도트(벽 안)를
+//        걷다 앉다 하는 것은 가정이다 (specs/2026-12-06-work-variety.md D3)
+/** 새끼 하나가 한 걸음을 내디딘다. lo·hi는 다닐 수 있는 범위, roll은 이 걸음의 무작위 값(0 이상 1 미만)이다. */
+function stride(kitten: Kitten, lo: number, hi: number, roll: (salt: string) => number): void {
+  kitten.steps += 1;
+  kitten.walked = false;
+  kitten.x = Math.max(lo, Math.min(hi, kitten.x));
+  kitten.to = Math.max(lo, Math.min(hi, kitten.to));
+  if (kitten.x === kitten.to) {
+    if (kitten.sit > 0) {
+      kitten.sit -= 1;
+      return;
+    }
+    const [fewest, most] = TUNING.kittenSitSteps;
+    kitten.to = between(lo, hi, roll("to"));
+    kitten.sit = between(fewest, most, roll("sit"));
+    if (kitten.to === kitten.x) return;
+  }
+  kitten.dir = Math.sign(kitten.to - kitten.x);
+  kitten.x += kitten.dir * Math.min(TUNING.kittenStepDots, Math.abs(kitten.to - kitten.x));
+  kitten.walked = true;
 }
 
 /** 쉬는 고양이들이 함께 하는 연출. 자리 비움에서 돌아오면 기지개 뒤 커서 쪽 보기(wake), 조르기에는 하품 뒤 기지개(yawn)다. */
@@ -365,7 +452,7 @@ export class World {
       palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity,
       shown: "A1", since: t, still: fresh(t), act: null, cursor: null, movedAt: -Infinity, goneAt: -Infinity, speed: 0, near: null, nearSeen: -Infinity,
       restUntil: -Infinity, away: 0, dash: null, runFrom: 0, stay: null, homing: null, playedAt: t, pets, heartAt: -Infinity,
-      typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null,
+      typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null, wall: null, brood: null,
     };
   }
 
@@ -402,6 +489,7 @@ export class World {
         cat.away = 0;
         cat.stay = null;
         cat.homing = null;
+        cat.wall = null;
         cat.typing = false;
         cat.dozing = false;
         cat.rouse = null;
@@ -667,7 +755,10 @@ export class World {
   // [이유] 사용자가 "갑자기 원 위치로 순간이동 해버린다"고 했고, 그만두게 된 고양이를 "달려 돌아온 뒤 새 상태"로 그리기를
   //        골랐다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1). 돌아오는 데는 길어야 TUNING.dashMaxMs라
   //        상태 표시가 그만큼만 늦는다. 방의 상황(`rooms[].situation`)은 곧바로 새 상황이다(같은 스펙 D6)
-  /** 제자리를 떠나 있고 스스로 움직이지 않는 고양이의 달려 돌아오기를 시작하거나 끝낸다. pondering은 생각하며 서성이거나 조는 중인지다. */
+  /**
+   * 제자리를 떠나 있고 스스로 움직이지 않는 고양이의 달려 돌아오기를 시작하거나 끝낸다. pondering은 생각하며 서성이거나 조는 중인지다.
+   * 짜증 나 벽까지 달려가거나 벽을 두들기는 고양이(cat.wall)도 스스로 움직이는 중이다 (specs/2026-12-06-work-variety.md D4)
+   */
   private settle(cat: Cat, shown: Situation, bang: boolean, pondering: boolean, t: number): void {
     // [의도] 눌러앉은 고양이도 세션 상태가 바뀌거나 `!`·옆방 구경·쥠이 되면 그 자리에서 달려 돌아온다
     // [이유] specs/2026-12-06-cursor-follow.md D3. 상태 표시가 눌러앉기 때문에 늦어지면 안 된다
@@ -675,7 +766,7 @@ export class World {
     if (IN_HAND.includes(shown)) {
       cat.dash = null;
       cat.away = 0;
-    } else if (shown === "A5" || shown === "E2" || cat.act?.kind === "amble" || cat.near || cat.homing || cat.stay !== null || pondering) {
+    } else if (shown === "A5" || shown === "E2" || cat.act?.kind === "amble" || cat.near || cat.homing || cat.stay !== null || pondering || cat.wall) {
       // 프롬프트 받기(E2)는 서 있던 자리에서 하고, 떠나 있었으면 끝난 뒤에 새 상황의 규칙대로 돌아온다
       cat.dash = null;
     } else if (!cat.dash && cat.away !== 0) {
@@ -794,6 +885,32 @@ export class World {
       }
       // 벌떡 일어나는 자리도 방이 좁아지면 벽 안으로 자른다
       cat.perkX = Math.max(lo, Math.min(hi, cat.perkX));
+      // [의도] 짜증(B1)이 TUNING.wallBangAfterMs 이어지면, 좌우로 맞닿은 옆방 가운데 세션이 우다다(`zoomies`)인 방 쪽 벽까지
+      //        달려가 두들긴다. 그런 벽이 둘이면 지금 자리에서 가까운 쪽(같으면 왼쪽)이다. 쪽과 달려갈 곳은 달려가기 시작할 때 한 번
+      //        정하고, 벽에 닿은 뒤에는 지금 방의 그쪽 벽에 붙어 두들긴다(situation.ts). 그쪽 벽에 맞닿은 시끄러운 방이 없어지거나 짜증이
+      //        풀리면 버린다. 그러면 있던 자리를 벽 안으로 자른 데서 달려 돌아온다(settle). 버린 표본과 달려 돌아오는 동안에는 새로
+      //        달려가지 않아, 다른 쪽 벽도 시끄러우면 제자리에 닿은 다음에 그쪽으로 간다. 위아래 이웃만 시끄러우면 제자리에서 하악질을 잇는다
+      // [이유] specs/2026-12-06-work-variety.md D4. 두 방이 서로 시끄러우면 둘 다 B1이라 그림에는 A5가 없으므로 브로커의 `zoomies`로
+      //        본다. 표본마다 다시 고르면 양쪽 벽이 다 시끄러운 방에서 너비가 1px 바뀔 때마다 쪽이 뒤집힌다(길어지는 생각의 paceEnds와
+      //        같은 까닭). 한쪽 벽에 시끄러운 방이 둘 맞닿아 있으면(키 큰 방 옆에 쌓인 두 방) 하나가 조용해져도 그 벽은 아직 시끄럽다.
+      //        분할로 시끄러운 방과의 사이에 새 방이 생기면 벽을 버리는 표본에 방도 좁아져, 자르지 않으면 넓던 방의 벽 자리(새 방 안)에서
+      //        달려 돌아왔다. 버린 표본에 반대쪽 벽을 고르면 "달려 돌아와 하악질을 잇는다"(D4) 없이 방을 가로질러 건너갔다
+      const loud = near.flatMap((other) => {
+        const side = wallSide(rect, other.rect, TUNING.neighborGapPx);
+        return side !== 0 && inRoom.get(other.id)?.view.zoomies ? [side] : [];
+      });
+      const dropped = cat.wall !== null && (shown !== "B1" || !loud.includes(cat.wall.side));
+      if (dropped) {
+        cat.wall = null;
+        cat.away = Math.max(lo, Math.min(hi, cat.away));
+      }
+      if (!cat.wall && !dropped && shown === "B1" && t - since >= TUNING.wallBangAfterMs && !cat.dash && loud.length > 0) {
+        const to = (side: -1 | 1) => (side < 0 ? lo : hi);
+        const gap = (side: -1 | 1) => Math.abs(to(side) - cat.away);
+        const side = loud.reduce((best, other) => (gap(other) < gap(best) || (gap(other) === gap(best) && other < best) ? other : best));
+        const ms = Math.min((gap(side) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs);
+        cat.wall = { side, since: t, from: cat.away, to: to(side), ms };
+      }
       return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought };
     });
     // 방이 보이지 않는 세션의 프롬프트는 흘려보낸다. 그러지 않으면 방이 돌아온 뒤에 뒤늦게 벌떡 일어난다
@@ -815,8 +932,8 @@ export class World {
       ? Math.min(eyeCat.movedAt + TUNING.glanceStillMs, eyeCat.cursor ? Infinity : eyeCat.goneAt + TUNING.glanceGoneMs)
       : -Infinity;
     if (this.idleDue !== null) next = Math.min(next, this.idleDue);
-    // [의도] 낙하·착지와 가로로 움직이는 동안(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기, 생각하며 걷기)에는 호스트가 8fps 격자보다
-    //        촘촘히(화면이 갱신될 때마다) 표본을 뜨게 알린다
+    // [의도] 낙하·착지와 가로로 움직이는 동안(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기, 생각하며 걷기,
+    //        짜증 나 벽까지 달려가기)에는 호스트가 8fps 격자보다 촘촘히(화면이 갱신될 때마다) 표본을 뜨게 알린다
     // [이유] 격자에서만 그리면 165도트 낙하가 네 걸음으로 보이고 착지가 최대 125ms 늦어, 사용자가 "뚝뚝 끊어지는 듯"하다고
     //        했다(specs/2026-12-05-smooth-fall.md D1·D2). 걷기·달리기도 격자에서는 한 번에 4–12도트씩 옮겨 "프레임드랍같이
     //        뚝뚝 끊어진다"고 했다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D2). 자리는 시각의 함수라 자주 부르기만
@@ -831,7 +948,8 @@ export class World {
         cat.near?.phase === "walk" ||
         cat.near?.phase === "paw" ||
         cat.near?.phase === "pounce" ||
-        thought?.walking === true,
+        thought?.walking === true ||
+        (cat.wall !== null && t < cat.wall.since + cat.wall.ms),
     );
     const smooth = falling || moving;
     // [의도] 가로로 움직이는 동안의 표본은 초당 TUNING.moveFps번까지로 묶는다. 낙하·착지는 화면이 갱신될 때마다 그대로다
@@ -904,10 +1022,18 @@ export class World {
         heart,
         muse: thought,
         perkX: cat.perkX,
+        tool: session?.view.tool,
+        wall: cat.wall ?? undefined,
       });
       // 손에 있는 동안의 가로 자리는 손이 정한다. 그 밖에는 방금 그린 몸의 자리가 지금 있는 자리다
       if (!IN_HAND.includes(shown)) cat.away = parts.find((part) => part.kind === "cat")?.x ?? 0;
       if (!IN_HAND.includes(shown) && cat.away !== 0) spots.push({ runtime_id: id, x: cat.away });
+      const mother = parts.map((part) => ({ ...part, palette: part.kind === "cat" ? cat.palette : "", x: homeX + part.x * scale, y: homeY + part.y * scale }));
+      // 새끼는 parts가 아니라 여기서 따로 낸다. 위의 몸 찾기(cat.away)와 잡히는 칸(spots)은 엄마만 본다
+      const calm = KITTENS_SIT.includes(shown) || (shown === "A4" && session?.view.tool === "shell") || thought?.stage === "doze";
+      const kittens = this.litter(cat, session?.view, shown, calm, JSON.stringify(mother), left, right, t).map(
+        (kitten): Sprite => ({ kind: "cat", ...kitten, palette: cat.palette, x: homeX + kitten.x * scale, y: homeY }),
+      );
       // [의도] 장난감 쥐는 놓을 때의 제자리 칸 옆 바닥, 방의 여유가 큰 쪽(같으면 오른쪽)에 둔다. 코(왼쪽을 봄)가 고양이 쪽을 보고,
       //        고양이를 끌거나 고양이가 움직여도 그 자리에 남는다. 고양이보다 먼저 그려 고양이가 지나가면 가린다
       // [이유] "장난감 쥐를 물어다 입력줄 옆에 두고"(아이디어 2-2). 입력줄 자리는 읽지 않으므로 제자리 옆 바닥이다
@@ -917,9 +1043,11 @@ export class World {
         session.toyAt ??= cat.held ? null : cat.at;
         if (session.toyAt) sprites.push(this.toyMouse(rect, session.toyAt, size, scale));
       }
-      for (const part of parts) {
-        sprites.push({ ...part, palette: part.kind === "cat" ? cat.palette : "", x: homeX + part.x * scale, y: homeY + part.y * scale });
-      }
+      // [의도] 그리는 순서는 장난감 쥐 → 엄마(소품·말풍선 포함) → 새끼다. 엄마 곁을 지나는 새끼가 엄마 몸을 덮는다
+      // [이유] 엄마 뒤에 그리면 엄마 제자리 가까이(가로 ±30도트 안팎)의 새끼가 엄마 몸에 거의 가려 보이지 않고, 엄마가 멈춘
+      //        상황(셸 상자 등)이면 그대로 굳었다(specs/2026-12-06-work-variety.md D3 "그 수만큼 작은 고양이가 나타나"). 새끼는 칸의
+      //        21–42줄이라 엄마 얼굴과 머리 위 말풍선(! 💢 ... ♥)은 가리지 않는다
+      sprites.push(...mother, ...kittens);
       rooms.push({
         runtime_id: id,
         situation: shown,
@@ -935,6 +1063,8 @@ export class World {
         ...(cat.rouse && { rouse: cat.rouse.kind }),
         ...(thought && { ponder: thought.stage }),
         ...(toy && session.toyAt && { toy: true as const }),
+        ...(cat.wall && { wall: t < cat.wall.since + cat.wall.ms ? ("run" as const) : ("bang" as const) }),
+        ...(kittens.length > 0 && { kittens: kittens.length }),
       });
     }
 
@@ -992,6 +1122,63 @@ export class World {
     const changed = key !== this.last;
     this.last = key;
     return { sprites, rooms, changed, next, smooth, pace, spots };
+  }
+
+  // [의도] 세션의 서브에이전트 수만큼(많아야 TUNING.kittenMax) 엄마 품종의 새끼가 엄마 제자리 둘레 ±TUNING.kittenRangeDots(벽 안)를
+  //        제자리 높이에서 걷다 앉다 한다. 새끼는 엄마 그림이 앞 표본과 달라진 표본에서만, 8fps 격자 한 칸(FRAME_MS.kitten_walk)에
+  //        많아야 한 걸음 움직인다. 그 표본에서 엄마가 멈춘 상황(calm)이면 걸음을 내딛지 않고 그 자리에 앉아, 다음에 엄마가 움직일 때
+  //        앉았던 자리에서 잇는다. 수가 줄면 번호가 큰 새끼부터 사라지고, 엄마가 쥠·낙하·착지·입주 상자·`?` 중이면 그리지 않는다
+  // [이유] 사용자가 "서브에이전트가 도는 동안 그 수만큼 작은 고양이"(아이디어 3-3)를 골라, 상황 스펙 D5(가정)의 "서브에이전트 구간은
+  //        전용 연출 없이 phase대로"를 바꿨다 (specs/2026-12-06-work-variety.md D3). 웹뷰는 그림을 한 번 바꿀 때마다 비용이 들어
+  //        엄마 그림이 그대로인 표본에서 새끼만 바뀌면 다시 그리기가 는다. 걸음을 표본마다가 아니라 격자 칸마다 세어, 다른 고양이가
+  //        걸어 호스트가 초당 30번 뜨는 동안에도 새끼의 빠르기가 같다. 무작위는 dice가 아니라 세션 id·새끼 번호·새끼의 격자 칸(나타난
+  //        칸 + 걸음 수)의 해시라 유휴 동작·기분의 난수 순서가 밀리지 않고, 같은 입력이면 같은 그림이다
+  /**
+   * 엄마 고양이 cat의 새끼들을 이 표본에 그릴 모습. x는 엄마의 제자리 칸에서 잰 도트다. mother는 이 표본의 엄마 그림(JSON)이고,
+   * left·right는 엄마의 제자리 칸에서 방의 왼쪽·오른쪽 벽까지 남은 도트 수다.
+   */
+  private litter(
+    cat: Cat, view: SessionView | undefined, shown: Situation, calm: boolean, mother: string, left: number, right: number, t: number,
+  ): { name: string; frame: number; x: number; flip: boolean }[] {
+    const count = view ? Math.max(0, Math.min(TUNING.kittenMax, view.subagents ?? 0)) : 0;
+    if (!view || count === 0) {
+      cat.brood = null;
+      return [];
+    }
+    const lo = Math.max(-TUNING.kittenRangeDots, Math.min(0, -left));
+    const hi = Math.min(TUNING.kittenRangeDots, Math.max(0, right));
+    const slot = Math.floor(t / this.frameMs.kitten_walk);
+    if (cat.brood?.session !== view.session_id) cat.brood = { session: view.session_id, kittens: [], seen: mother, slot, calm };
+    const brood = cat.brood;
+    const roll = (index: number, kitten: Kitten) => (salt: string) => hash(`${view.session_id} ${index} ${kitten.born + kitten.steps} ${salt}`);
+    const hidden = NO_KITTENS.includes(shown);
+    brood.kittens.splice(count);
+    if (mother !== brood.seen && !hidden) {
+      brood.calm = calm;
+      if (!calm && slot > brood.slot) {
+        brood.kittens.forEach((kitten, index) => stride(kitten, lo, hi, roll(index, kitten)));
+        brood.slot = slot;
+      }
+    }
+    brood.seen = mother;
+    for (let index = brood.kittens.length; index < count; index++) {
+      // 새 새끼는 범위 안 아무 데나 앉은 채 나타난다
+      // 걷기 전의 새끼는 그림을 뒤집지 않는다(왼쪽을 봄)
+      const kitten: Kitten = { x: 0, to: 0, sit: 0, steps: 0, born: slot, walked: false, dir: -1 };
+      kitten.x = kitten.to = between(lo, hi, roll(index, kitten)("x"));
+      kitten.sit = between(TUNING.kittenSitSteps[0], TUNING.kittenSitSteps[1], roll(index, kitten)("sit"));
+      brood.kittens.push(kitten);
+    }
+    if (hidden) return [];
+    return brood.kittens.map((kitten) => {
+      const x = Math.max(lo, Math.min(hi, kitten.x));
+      // [의도] kitten_walk는 머리가 왼쪽이라 오른쪽으로 걸을 때 뒤집는다. kitten_sit도 머리 자리가 걷기와 같아(9–29열), 마지막에
+      //        오른쪽으로 걸었으면 함께 뒤집는다
+      // [이유] 뒤집은 걷기의 머리는 18–38열이라, 앉기만 뒤집지 않으면 앉는 순간과 다시 오른쪽으로 걷는 순간 머리가 9–10도트 튀었다
+      //        (sprites/actions/README.md 항목 46)
+      if (brood.calm || !kitten.walked) return { name: "kitten_sit", frame: 0, x, flip: kitten.dir > 0 };
+      return { name: "kitten_walk", frame: kitten.steps % this.atlas.actions.kitten_walk.frames, x, flip: kitten.dir > 0 };
+    });
   }
 
   /** 방 rect에서 고양이 자리 at의 제자리 칸 옆 바닥에 놓은 장난감 쥐. */

@@ -35,7 +35,7 @@ def check_a9_heart_spots_are_prop_at_in_cell_coordinates():
     m = manifest()
     for action, frames in ga.ACTIONS.items():
         for f, rows in enumerate(frames):
-            x, bottom = ga.prop_at(rows, HEART)
+            x, bottom = ga.prop_at(rows, HEART, action)
             want = [(ga.CELL - len(rows[0])) // 2 + x, ga.FLOOR + bottom - len(ga.PROPS[HEART])]
             assert m["anchors"][action][HEART][f] == want, (action, f, m["anchors"][action][HEART][f], want)
 

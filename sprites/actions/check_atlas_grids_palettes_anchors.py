@@ -21,13 +21,16 @@ BREEDS = ["ginger_white", "russian_blue", "white", "black", "calico", "siamese",
 PAIRS = {
     "chatter_alert": ["bubble_dots", "bubble_bang"], "zoomies_run": ["dust_1", "dust_2", "bubble_bang"], "paw_push": ["cup"],
     "sit_look": ["cup_lying", "bubble_question", "bubble_bang"], "startle_jump": ["bubble_bang"],
-    "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open"],
+    "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open", "bubble_bang"],
     # 단발 오류(A8)의 `!`를 얹는 동작 (specs/2026-12-04-stage1-3-leftovers.md A4)
     "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang", "bubble_heart"], "knead_sit": ["bubble_bang"],
     # 같이 일하는 리듬: 프롬프트 받기·"다 했어"·졸기에도 `!`를, 긴 생각의 서성임과 졸기에는 `...`를 얹는다
     # (specs/2026-12-06-work-rhythm.md D7)
     "perk_up": ["bubble_bang"], "sit_tail_up": ["bubble_bang"], "loaf_doze": ["bubble_dots", "bubble_bang"],
     "walk_amble": ["bubble_dots", "bubble_bang"],
+    # 작업 변주: 조용한 작업(A4)의 도구 그림(셸은 box_peek)에도 `!`를, 벽 두들기기에는 💢를 얹는다
+    # (specs/2026-12-06-work-variety.md D2, D5)
+    "sniff_floor": ["bubble_bang"], "look_up": ["bubble_bang"], "wall_bang": ["bubble_anger"],
 }
 # 클릭 ♥는 어느 동작 위에든 얹으므로 모든 동작에 `bubble_heart`의 자리가 있다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3)
 for _action in ga.ACTIONS:
@@ -79,7 +82,7 @@ def check_a1_anchors_are_prop_at_in_cell_coordinates():
             spots = m["anchors"][action][prop]
             assert len(spots) == len(ga.ACTIONS[action]), (action, prop)
             for f, (rows, spot) in enumerate(zip(ga.ACTIONS[action], spots)):
-                x, bottom = ga.prop_at(rows, prop)
+                x, bottom = ga.prop_at(rows, prop, action)
                 want = [(ga.CELL - len(rows[0])) // 2 + x, ga.FLOOR + bottom - len(ga.PROPS[prop])]
                 if prop == "cup":
                     want[0] -= pushed[f]

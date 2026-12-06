@@ -4,6 +4,8 @@
 //    쉬는 고양이는 `loaf_blink` 1번 프레임이다. 처음 보는 방과 값이 그대로인 방 목록에는 띄우지 않는다
 // D3 클릭 ♥는 모든 방 고양이가 답한다. 하던 동작 위에 `bubble_heart`를 1.5초 얹고 상황은 바꾸지 않는다
 // D5 클릭 횟수는 `rooms` 메시지의 선택 필드 `pets`로 오고, 엔진은 그 값이 늘어난 방 목록을 받았을 때만 ♥를 띄운다
+// (2026-12-06) specs/2026-12-06-work-variety.md D2·D4로 작업(A4)의 도구 그림과 짜증(B1)의 벽 두들기기가 생겨 장면에 더했다.
+//    벽 두들기기 장면은 클릭을 받는 때(T0 + 0.5초)에 벽으로 달려가기 시작해 ♥가 달리는 동안과 두들기는 동안에 걸친다
 import { expect, it } from "vitest";
 import { oneShotMs, type IdleAct } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
@@ -43,6 +45,8 @@ interface Scene {
   situation: string;
   /** 쉬는 고양이에게 T0에 시키는 유휴 동작 */
   act?: IdleAct;
+  /** ♥가 떠 있는 동안 벽까지 달려가다 두들기는지(`RoomState.wall`) */
+  wall?: true;
 }
 
 const SCENES: Scene[] = [
@@ -57,6 +61,13 @@ const SCENES: Scene[] = [
   { label: "옆방이 시끄러움(B1)", messages: [session("a", "r1", "idle", { annoyed: true })], situation: "B1" },
   { label: "옆방 구경(B2)", messages: [session("a", "r1", "idle"), session("b", "r2", "permission_late")], situation: "B2" },
   { label: "옆방 구경(B3)", messages: [session("a", "r1", "idle"), session("b", "r2", "working", { error_loop: true })], situation: "B3" },
+  ...(["read", "web", "shell"] as const).map((tool) => ({ label: `작업 ${tool}(A4)`, messages: [session("a", "r1", "working", { tool })], situation: "A4" })),
+  {
+    label: "옆방 쪽 벽 두들기기(B1)",
+    messages: [session("a", "r1", "idle", { annoyed: true }), session("b", "r2", "working", { zoomies: true })],
+    situation: "B1",
+    wall: true,
+  },
   ...(["amble", "groom", "stretch", "blink", "gaze", "look"] as const).map((act) => ({
     label: `유휴 동작 ${act}`,
     messages: [session("a", "r1", "idle")],
@@ -83,6 +94,7 @@ for (const scene of SCENES) {
       const petted = staged(scene, scale);
       let shown = 0;
       let last = 0;
+      const walls = new Set<string | undefined>();
       for (let t = T0; t < PET_AT + 4000; t += STEP) {
         if (t === PET_AT) petted.setRooms(stage(1), t);
         const want = plain.frame(t, scale);
@@ -101,6 +113,7 @@ for (const scene of SCENES) {
         }
         shown++;
         last = t;
+        walls.add(r1(got).wall);
         // 쉬는 고양이(`idle_loaf`)는 눈을 감고, 그 밖에는 하던 그림 그대로다
         const body = catOf(want);
         const expected = body.name === "idle_loaf" ? { ...body, name: "loaf_blink", frame: 1 } : body;
@@ -114,6 +127,7 @@ for (const scene of SCENES) {
       expect(last - PET_AT).toBe((shown - 1) * STEP);
       expect(shown * STEP).toBeGreaterThanOrEqual(TUNING.heartShowMs - STEP);
       expect(shown * STEP).toBeLessThanOrEqual(TUNING.heartShowMs + STEP);
+      expect(walls).toEqual(new Set(scene.wall ? ["run", "bang"] : [undefined]));
     });
   }
 }

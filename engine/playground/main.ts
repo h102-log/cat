@@ -183,8 +183,11 @@ function drawRooms(frame: Frame): void {
       const ponder = room.ponder === "pace" ? " + 서성임" : room.ponder === "doze" ? " + 조는 생각" : "";
       const toy = room.toy ? " + 장난감 쥐" : "";
       const rhythm = `${typing}${doze}${rouse}${ponder}${toy}`;
+      // 작업 변주 (specs/2026-12-06-work-variety.md)
+      const wall = room.wall === "run" ? " + 벽까지 달려감" : room.wall === "bang" ? " + 벽 두들김" : "";
+      const kittens = room.kittens ? ` + 새끼 ${room.kittens}` : "";
       roomsCtx.fillText(
-        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance}${rhythm} · ${room.palette}`,
+        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance}${rhythm}${wall}${kittens} · ${room.palette}`,
         rect.x + pad, rect.y + pad, rect.w - 2 * pad,
       );
     }

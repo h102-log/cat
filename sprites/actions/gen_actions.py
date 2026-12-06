@@ -1226,6 +1226,188 @@ TOY_MOUSE = """
 ..#########...
 """.strip("\n").split("\n")
 
+# 아래 다섯 동작은 작업 변주에 쓴다 (specs/2026-12-06-work-variety.md D2, D4, D5, README 7장 43~46).
+# 킁킁·위 보기는 정면 앉기의 머리·얼굴만 고치고, 벽 두들기기는 선 자세 머리 아래에 세운 몸을 새로 그렸으며, 새끼는 줄이지 않고 새로 그렸다
+
+# sniff_floor: 눈을 1칸 내리고 코를 얼굴 아래로 내려 입을 가린다. 품종을 입힌 뒤 머리를 SNIFF_DROP칸 숙인다
+SNIFF_FACE = """
+........#fhhhhhhhhhhhhhhhhhhhhh#.
+........#hhhhhhhhhhhhhhhhhhhhhh#.
+.......#Shhhhhhhhhhhhhhhhhhhhhhh#
+.......#hhhhhhhhhhhhhhhhhhhhhhhh#
+.......#SSShhhhhKKhhhhhhhhhKKhhh#
+.......#ShhhhhhIWKKhhhhhhhjWKJhh#
+.###...#hhhhhhhIKKKhhhhhhhjKKJhh#
+#ttt#..#ShhhShhIKKKhhmmmmhhKKJhS#
+#tttt#..#SSShShhhhhhmmNNNmhhhhhh#
+.#tttU#.#SShhhhmmmmmmmmNmmmmmmmh#
+""".strip("\n").split("\n")
+SNIFF = ALERT[:11] + SNIFF_FACE + ALERT[21:]
+# 코 씰룩: 코를 1칸 올린다
+SNIFF_TWITCH = (21, 18, "mNNNm mmNmm mmmmm")
+# 1~2칸은 생각 중(chatter_alert)과 잘 구별되지 않아 3칸으로 했다
+SNIFF_DROP = 3
+# 정면 앉기 격자의 줄마다 머리가 시작하는 열(머리 왼쪽 외곽선). 0~24번 줄(턱 끝)이 머리이고, 23·24번 줄은 어깨를 빼고 턱만 친다
+SIT_HEAD = [7] * 19 + [8, 8, 9, 10, 15, 17]
+
+
+def head_down(rows, n):
+    """정면 앉기 격자의 머리(SIT_HEAD의 오른쪽)를 n칸 내려 고개를 숙인다. 꼬리·어깨·몸은 그대로 두고, 내려온 턱이 가슴을 덮는다.
+
+    doze_low와 같이 품종을 입힌 뒤에 적용해 귀 블록·무늬가 머리와 함께 내려온다. 귀가 높은 품종은 위로 늘어난 줄도 머리다.
+    """
+    top = len(rows) - len(ALERT)
+    g = [list(r) for r in rows]
+    for y in range(top + len(SIT_HEAD) - 1 + n, -1, -1):
+        src = y - n
+        x0 = SIT_HEAD[min(max(src - top, 0), len(SIT_HEAD) - 1)]
+        g[y][x0:] = rows[src][x0:] if src >= 0 else "." * (len(rows[0]) - x0)
+    return ["".join(r) for r in g]
+
+
+# look_up: 눈·코·입을 2칸 올리고, 비는 아래쪽은 주둥이를 넓혀 턱을 든 얼굴로 채운다
+LOOK_FACE = """
+........#fhhhhhhhhhhhhhhhhhhhhh#.
+........#hhhhhhhKKhhhhhhhhhKKhh#.
+.......#ShhhhhhIWKKhhhhhhhjWKJhh#
+.......#SSShhhhIKKKhhhhhhhjKKJhh#
+.......#ShhhhhhIKKKhhmmmmhhKKJhh#
+.......#ShhhShhhhhhhmmNNNmhhhhhS#
+.###...#hSSShShhhhmmmmmNmmmmhhhh#
+#ttt#..#hSShhhhmmmmmmMMmMMmmmmmh#
+#tttt#..#SShhmmmmmmmmmmmmmmmmhhh#
+.#tttU#.#Shhmmmmmmmmmmmmmmmmmmmh#
+""".strip("\n").split("\n")
+LOOK = ALERT[:11] + LOOK_FACE + ALERT[21:]
+# 귀 움찔: 오른쪽 귀만 옆으로 젖힌다. 모양은 perk_up 0번(EARS_BACK)의 오른쪽 귀다
+EAR_TWITCH = (17, 0, "\n".join(r[17:] for r in EARS_BACK[2].split()))
+# 코 씰룩: 코를 1칸 올린다 (킁킁의 SNIFF_TWITCH와 같은 움직임)
+LOOK_SNIFF = (22, 15, "NNN mNm mmm")
+
+
+def look_twitch(sit):
+    """look_up 1번. 귀 블록(coats.EARS)이 귀를 덮어 귀 움찔이 보이지 않는 품종(스코티시 폴드, 아비시니안)은 코를 씰룩인다.
+
+    [이유] 두 프레임이 같으면 그 품종만 위를 보는 동안 멈춰 있다. 눈 깜빡은 250ms마다 두 프레임을 오가 반은 눈을 감은 채가 되고,
+    기준 품종과 눈 상태가 달라진다(specs/2026-12-04-real-breed-assets.md D9) (README 7장 44)
+    """
+    twitch = sit(LOOK, EAR_TWITCH)
+    return twitch if twitch != sit(LOOK) else sit(LOOK, LOOK_SNIFF)
+
+
+# 벽 두들기기 (48x41): 선 자세의 머리(0~12번 줄의 0~24번 열이 zoomies_run과 같음)를 그대로 두고, 그 아래에 뒷다리로 서서 등을 세운 몸을 새로 그렸다.
+# 벽은 머리가 보는 왼쪽(0번 열)에 두고 그려, 가까운 앞발 끝이 0번 열에 닿는다. 앞발은 귀 블록(coats.EARS)이 덮는 0~11번 줄을 피해 턱 밑에 둔다.
+# 꼬리는 엉덩이에서 바닥을 따라 오른쪽으로 나와 끝을 세운다. 품종을 입힌 뒤 좌우를 뒤집어, 동작은 오른쪽 벽을 본다 (mirror)
+REAR = """
+.................###............................
+................#fee#...........................
+................#efe#...........................
+.##............#efiie#..........................
+#fe##..........#efiie#..........................
+#ifee##.......#efiiiie#.........................
+#iifeee########efiiiie#.........................
+#iiifhhhSSSShSSeffiiie#.........................
+.#iiifhSShSShSShhhfffee#........................
+.#iiifhSShShhShhhhhhhSh#........................
+.#iifhhShSShShhhhhhhhhh#........................
+..#fhhhShShhShhhhhhhhhhh#.......................
+..#ShhhShShhShhhhhhhhhhhS#......................
+..#ShhhhhShhhhhhhhhhhhhhh##.....................
+..#hhhhhhhhhhhhhhhhhhhhhS#k#....................
+..#hhhhhhhhhhhhhhhhhSSSSS#kk#...................
+..#hhhhhhhhhhhjKKjhhhhhSh#kTk#..................
+..#hjKKjhhhhhhKKWWjhhhhhS#TkT#..................
+..#hKKWKhhhhhhKKKWKhhhhh#vkkk#..................
+..#hKKKKhhhhhhKKKKKhhSSS#TTTk#..................
+..#hhKKKmmmmmhjKKjhhhhh#kkkkk#..................
+..#ShhKKmNNNmmmhhhhhhh##kkTTT#..................
+...#hhmmmmNmmMmmhhhhhvkkkkkkk#..................
+...#SmmmmmMMMmmmhhhh#vkkkkkkk#..................
+....##SmmmMYMmmmhvvvvkkkkTTTT#..................
+......###mmmmmmhvvvkkkkkkkkkk#..................
+.###########vvvvccckkkkkkkkkk#....###...........
+#ppppkkkkkkkkvvvcccckkkkkTTTT#...#tUt#..........
+#ppppkkkkkkkkkvccccckkkkkkkkk#...#Ut#...........
+.############vccccckkkkkkkkkk#...#tU#...........
+......#ppvvvvvccccckkkkkkTTTT#...#Ut#...........
+......#ppvvvvvvcccckkkkkkkkkk#...#tU#...........
+.......#######vvccckkkkkkkkkk#...#Ut#...........
+............#vvcckkkkkk###kkk#...#tU#...........
+............#vvckkkk###kkkTTT#...#Ut#...........
+............#vvkkk##kkkkkkkkk#..#tUt#...........
+...........#vvvkk#kkkkkkkkkk#####Ut#............
+..........#vvvvk#kkkkkkkkkkkkttt#tU#............
+.......####vvvv#ppppkkkkkkkkkUUtUt#.............
+......#ppvvvv#ppppkkkkkkkk########..............
+.......######.############......................
+""".strip("\n").split("\n")
+# 가까운 앞발을 당겨 든 모양(벽에서 6칸 떨어짐), 먼 앞발을 벽까지 뻗은 모양
+REAR_NEAR_IN = (0, 26, """
+    ......######
+    .....#ppppkkk
+    .....#ppppkkkk
+    ......#######
+""")
+REAR_FAR_OUT = (0, 29, """
+    .############
+    #pppvvvvvvvvvv
+    #pppvvvvvvvvvvv
+    .#############
+""")
+
+
+def mirror(rows):
+    """좌우를 뒤집는다. 품종을 입힌 뒤에 적용해 귀 블록·무늬도 함께 뒤집힌다."""
+    return [r[::-1] for r in rows]
+
+
+# 새끼: 줄이지 않고 새로 그렸다. 머리(21x15)는 정면 앉기의 얼굴(13~31번 열, 14~20번 줄)을 도트 그대로 옮겨 구슬 눈·코·입이 어른과 같고,
+# 귀·이마·턱만 작게 둘렀다. 앉기와 걷기는 머리가 격자의 같은 자리(0~20번 열)에 있어 귀 블록·무늬를 함께 쓴다 (coats.py의 머리 kitten)
+# 걷기 (29x22): 머리 뒤 오른쪽으로 몸이 이어지고 꼬리를 세웠다. 0번은 가까운 다리를 들고 먼 다리를 딛는다
+KITTEN_WALK = """
+..##.............##..........
+.#ee#...........#ee#.........
+#eife#.........#efie#....###.
+#eiife#########efiie#...#ttt#
+#eiifhhShhShhShhfiie#...#tUt#
+#eifhhhShhShhShhhfie#....#Ut#
+#efhhhhShhShhShhhhfe#....#tU#
+#fhhhhhhhhShhhhhhhhf#....#Ut#
+#hhhKKhhhhhhhhhKKhhh######tU#
+#ShIWKKhhhhhhhjWKJhh#kTkkTUt#
+#ShIKKKhhhhhhhjKKJhh#kTkkTkk#
+#hhIKKKhhmmmmhhKKJhh#kkTkkTk#
+#hhhhhhhmmNNNmhhhhhS#kkTkkTk#
+#ShhhhmmmmmNmmmmhhhh#kkkkkkk#
+.#hmmmmmmMMmMMmmmmm#kkkkkkkk#
+..#hmmmmmmmmmmmmmh#kkkkkkkkk#
+...#vvnnnnnnnnnvvkkkkkkkkkk#.
+...#kkkk#vvvvvv#kkkkk#vvkkk#.
+...#kkkk#vvvv###kkkk#.#vvv#..
+...#pppp#vvv#..#pppk#.#vvv#..
+....####.#pp#..#####..#ppp#..
+.........###...........###...
+""".strip("\n").split("\n")
+# 걷기 1번: 가까운 다리를 딛고 먼 다리를 든다. 앞다리는 1칸 앞으로, 먼 뒷다리는 2칸 앞으로 내디딘다
+KITTEN_STEP = (0, 18, """
+    ..#kkkk#vvvv####kkkk#vvvv##..
+    ..#kkkk#vpp#...#kkkk#vpp#....
+    ..#pppp#####...#pppk#####....
+    ...####.........####.........
+""")
+# 새끼 머리 (21x15): 걷기 격자의 0~20번 열. 턱 끝 줄(14번)의 20번 열은 걷기의 몸이라 뺀다
+KITTEN_HEAD = [r[:21] for r in KITTEN_WALK[:14]] + [KITTEN_WALK[14][:20] + "."]
+# 앉기 (29x22): 머리 아래 작은 몸, 오른쪽 옆구리에 감은 꼬리. 걷기와 너비를 맞춰 칸 가운데에 놓아도 머리가 같은 자리에 온다
+KITTEN_SIT = [r + "." * 8 for r in KITTEN_HEAD] + """
+..#Thmmmmmmmmmmmmh#..........
+..#kkvvnnnnnnnvvk#.##........
+.#Tkkkkcccccckkk#.#tt#.......
+.#kkkkkcccccckkk##tU#........
+.#kTkk#ccc#cc#kkTtt#.........
+.#kkk#pppp#ppp#kkk#..........
+..#################..........
+""".strip("\n").split("\n")
+
 
 def build(coat=lambda layout, rows: rows):
     """동작 -> 프레임 격자들. coat(배치, 격자)는 조각을 덮은 키포즈 격자에 품종을 입힌다 (coats.py).
@@ -1272,6 +1454,14 @@ def build(coat=lambda layout, rows: rows):
         "sit_tail_up": [sit(SIT, TAIL_DOWN), sit(SIT, TAIL_UP)],
         "loaf_doze": [doze_low(loaf(*LOAF_SHUT), DOZE_DROP), doze_low(loaf(LOAF_IN, *LOAF_SHUT), DOZE_DROP)],
         "yawn": [sit(SIT, YAWN_HALF), sit(SIT, YAWN_WIDE, *SIT_SHUT)],
+        # 작업 변주: 읽기 도구의 킁킁, 웹 도구의 위 보기, 옆방 소음의 벽 두들기기(든 앞발 → 가까운 앞발로 침 → 먼 앞발로 침),
+        # 서브에이전트의 새끼 걷기·앉기 (README 7장 43~46)
+        "sniff_floor": [head_down(sit(SNIFF), SNIFF_DROP), head_down(sit(SNIFF, SNIFF_TWITCH), SNIFF_DROP)],
+        "look_up": [sit(LOOK), look_twitch(sit)],
+        "wall_bang": [mirror(coat("rear", patch(REAR, REAR_NEAR_IN))), mirror(coat("rear", REAR)),
+                      mirror(coat("rear", patch(REAR, REAR_NEAR_IN, REAR_FAR_OUT)))],
+        "kitten_walk": [coat("kitten", KITTEN_WALK), coat("kitten", patch(KITTEN_WALK, KITTEN_STEP))],
+        "kitten_sit": [coat("kitten_sit", KITTEN_SIT)],
     }
 
 
@@ -1322,8 +1512,13 @@ SCENE = 64
 SCENE_COLS = 5
 
 
-def prop_at(cat, name):
-    """고양이 격자 cat 옆에 소품을 놓을 (x, 아랫변)을 돌려준다.
+# 머리가 칸의 오른쪽 변(벽)에 붙는 동작. 말풍선을 머리의 왼쪽 위(방 안쪽)에 둬 벽 너머 옆방으로 나가지 않게 한다
+# (specs/2026-12-06-work-variety.md D4 "💢는 방 안쪽", README 7장 45)
+BUBBLE_INSIDE = {"wall_bang"}
+
+
+def prop_at(cat, name, action=None):
+    """고양이 격자 cat 옆에 소품을 놓을 (x, 아랫변)을 돌려준다. action은 그 격자의 동작 이름이다(BUBBLE_INSIDE).
 
     x는 고양이 격자의 왼쪽 끝을 0으로, 아랫변은 바닥선을 0으로 둔 도트 자리다(아래쪽이 +).
     """
@@ -1339,6 +1534,8 @@ def prop_at(cat, name):
         return (CELL - len(prop[0])) // 2 - (CELL - len(cat[0])) // 2, 0
     # 말풍선: 머리(귀·머리 털 글자)의 오른쪽 위. 풍선은 고양이보다 위에 뜨고 꼬리 끝만 귀 높이까지 내려온다
     head = [(x, y) for y, row in enumerate(cat) for x, ch in enumerate(row) if ch in "eifhS"]
+    if action in BUBBLE_INSIDE:
+        return min(x for x, _ in head) + 1 - len(prop[0]), min(y for _, y in head) + 1 - len(cat)
     return max(x for x, _ in head) - 1, min(y for _, y in head) + 1 - len(cat)
 
 
@@ -1409,13 +1606,16 @@ def cell_grid(rows):
 ANCHORED = {
     "chatter_alert": ["bubble_dots", "bubble_bang"], "zoomies_run": ["dust_1", "dust_2", "bubble_bang"], "paw_push": ["cup"],
     "sit_look": ["cup_lying", "bubble_question", "bubble_bang"], "startle_jump": ["bubble_bang"],
-    "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open"],
+    "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open", "bubble_bang"],
     # A8 단발 오류는 하던 동작 위에 `!`만 얹는다 (README 3장). 엔진이 얹는 상황(A2·A3·A4·A5·B2·B3·E1)의 동작이다
     "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang", "bubble_heart"], "knead_sit": ["bubble_bang"],
     # 같이 일하는 리듬: 프롬프트 받기·"다 했어"·졸기에도 `!`를 얹고, 긴 생각의 서성임(walk_amble)과 졸기에는 `...`를 띄운다
     # (specs/2026-12-06-work-rhythm.md D1, D3, D6, D7)
     "perk_up": ["bubble_bang"], "sit_tail_up": ["bubble_bang"], "loaf_doze": ["bubble_dots", "bubble_bang"],
     "walk_amble": ["bubble_dots", "bubble_bang"],
+    # 작업 변주: 조용한 작업(A4)의 도구 그림에도 `!`를 얹고(상자를 그리는 셸은 box_peek), 벽 두들기기는 하악질처럼 💢를 띄운다
+    # (specs/2026-12-06-work-variety.md D2, D5). 새끼는 ♥ 자리만 둔다
+    "sniff_floor": ["bubble_bang"], "look_up": ["bubble_bang"], "wall_bang": ["bubble_anger"],
 }
 # 클릭 ♥는 하던 동작 위에 얹으므로 모든 동작에 `bubble_heart`의 자리를 둔다. 자리는 다른 말풍선과 같은 규칙(머리의 오른쪽 위)이다
 # (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3)
@@ -1438,7 +1638,7 @@ def anchors():
         for name in props:
             spots = []
             for f, rows in enumerate(ACTIONS[action]):
-                x, bottom = prop_at(rows, name)
+                x, bottom = prop_at(rows, name, action)
                 pushed = CUP_PUSHED[f] if name == "cup" else 0
                 spots.append([(CELL - len(rows[0])) // 2 + x - pushed, FLOOR + bottom - len(PROPS[name])])
             out[action][name] = spots
@@ -1483,7 +1683,7 @@ def render_scene(action, frame, prop):
     cat = ACTIONS[action][frame]
     layers = [(cat, 0, 0)]
     if prop:
-        layers.append((PROPS[prop], *prop_at(cat, prop)))
+        layers.append((PROPS[prop], *prop_at(cat, prop, action)))
     left = min(x for _, x, _ in layers)
     right = max(x + len(rows[0]) for rows, x, _ in layers)
     ox = (SCENE - (right - left)) // 2 - left

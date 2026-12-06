@@ -155,4 +155,22 @@ export const TUNING = {
   /** 생각하며 조는 동안 `...`를 thinkDotsEveryMs마다 thinkDotsMs씩 띄운다 (D6의 5초마다 1초) */
   thinkDotsEveryMs: 5000,
   thinkDotsMs: 1000,
+  // 작업 변주. 아래 값은 시작값이며 사용자가 보고 정하지 않았다 (specs/2026-12-06-work-variety.md D4)
+  /**
+   * 옆방 소음 짜증(B1)이 이만큼(ms) 이어지면 좌우로 맞닿은 시끄러운 옆방 쪽 벽까지 달려가 두들긴다. 빠르기와 걸리는 시간의
+   * 상한은 달려 돌아오기와 같다(zoomiesDotsPerSec, dashMaxMs)
+   */
+  wallBangAfterMs: 1500,
+  // 서브에이전트 새끼 고양이. 아래 값은 시작값이며 사용자가 보고 정하지 않았다 (specs/2026-12-06-work-variety.md D3)
+  /** 엄마 방에 그리는 새끼의 상한. 서브에이전트가 이보다 많아도 이만큼만 그린다 */
+  kittenMax: 3,
+  /** 새끼가 다니는 범위: 엄마의 제자리 칸에서 좌우로 이 도트 안(방 벽 안으로 자름) */
+  kittenRangeDots: 40,
+  /**
+   * 새끼가 한 걸음(8fps 격자 한 칸, FRAME_MS.kitten_walk)에 나아가는 도트 수. 어슬렁(walk_amble 250ms에 4도트)과 같은 빠르기다.
+   * 스펙에 없는 값이다
+   */
+  kittenStepDots: 2,
+  /** 새끼가 가는 곳에 닿은 뒤 앉아 있는 걸음 수의 범위(격자 칸. 엄마 그림이 125ms마다 바뀌면 1–3초). 스펙에 없는 값이다 */
+  kittenSitSteps: [8, 24],
 };
