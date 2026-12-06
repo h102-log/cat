@@ -46,7 +46,7 @@
 - [x] R7 (미검증) WT 바로 위가 topmost 창뿐일 때의 z-order(`Place::Top`)는 실제 창에서 확인하지 못했다 — overlay/src/geometry.rs:29 단위 테스트만 있다 → 기각: 분할 창이 있는 WT 창 바로 위에는 항상 WT가 소유한 창(`PseudoConsoleWindow`, IME 창)이 있어 이 경로에 닿지 않았다. WT가 전경이고 topmost 창이 겹친 경우는 specs/2026-12-04-wt-overlay-robustness.md의 A7로 확인했다
 - [x] R8 (미검증) 창 끝을 끌어 크기를 바꾸는 동안에는 주기마다 분할 창을 다시 찾는다. 그동안의 WT 메모리는 재지 않았다 — overlay/src/track.rs:22 → specs/2026-12-04-wt-overlay-robustness.md
 - [ ] R9 (미검증) 사용자가 실제 화면을 보지 않았다 — overlay/README.md:11 어두운 배경의 검은 고양이, 배율 3의 크기, 입력줄 가림, 대화 전까지 탭 제목에 남는 `nyang:<8자>`를 직접 실행해 본다
-- [ ] R10 (미검증) MSVC 툴체인으로는 빌드해 보지 않았다 — overlay/Cargo.toml:1 GNU 링커가 `.rsrc merge failure: multiple non-default manifests` 경고를 낸다(실행은 정상)
+- [x] R10 → specs/2026-12-06-portable-zip-autostart.md
 - [ ] R11 (수용) hook을 겸하는 실행 파일(24MB)의 hook 시간은 수정 전 58–65ms로 `cat-broker.exe`(41–77ms, 실험 항목 7)와 같은 범위였다 — overlay/src/main.rs:12 D4를 그대로 둔다
 - [x] R12 (보류) `experiments/01-uia-tree-dump/README.md`의 2×2 재현 명령이 2회 중 2회 왼쪽 3개·오른쪽 1개 배치를 만들었다 — experiments/01-uia-tree-dump/README.md:29 `move-focus`를 따로 호출하면 2×2가 된다. 그 README는 고치지 않았다 → 2026-12-06 WT 회귀 검사(05의 5.5.1)에서 미리보기판 1.26.3133.0도 같은 배치를 만들어(1회), 재현 명령을 `wt` 호출을 나누고 `move-focus`를 넣은 모양으로 고침
 

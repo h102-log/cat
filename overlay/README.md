@@ -19,6 +19,8 @@ cargo +stable-x86_64-pc-windows-gnu build --release
 cargo +stable-x86_64-pc-windows-gnu test
 ```
 
+배포용 ZIP은 아래 "포터블 ZIP"의 `package/package.ps1`이 만듭니다.
+
 ```
 nyang-overlay [--port N] [--log-dir DIR] [--settings FILE] [--raw]
 nyang-overlay hook <port> <token>        # SessionStart command hook. Claude Code가 실행합니다
@@ -125,10 +127,25 @@ claude --settings "$env:LOCALAPPDATA\nyang-terminal\v2-late\config\settings.json
 - **첫 실행 질문:** 저장한 주소로 뜨는 실행에서 아직 답한 적이 없으면 hook을 설치할지 메시지 상자로 한 번 묻습니다. '예'면 병합하고, 이미 떠 있는 Claude Code 세션은 다시 시작해야 고양이가 깨어난다는 안내 상자를 띄웁니다(03 문서 4.16). '아니오'면 답했다는 것만 저장해 다시 묻지 않습니다. 설치가 실패하면 까닭을 메시지 상자로 알립니다. 한 번 답한 뒤에는 다시 묻지 않으므로, 고친 뒤 트레이 메뉴에서 설치합니다.
 - **병합:** Claude Code 사용자 설정(`%USERPROFILE%\.claude\settings.json`, `CLAUDE_CONFIG_DIR`이 있으면 그 폴더)의 `hooks`에 이벤트 13개마다 냥터미널 묶음을 하나씩, 사용자의 묶음 뒤에 더합니다. 사용자의 다른 키·hook·순서는 그대로 두고, 파일의 줄바꿈(CRLF)·끝 줄바꿈·BOM을 지킵니다. 들여쓰기는 2칸으로 다시 씁니다. 다시 설치하면 예전 냥터미널 hook을 지우고 지금 주소와 실행 파일 경로로 새로 넣습니다. 고치기 직전의 파일은 `%LOCALAPPDATA%\nyang-terminal\settings.before-install.json`에 한 벌 남깁니다(설치할 때마다 덮어씁니다). 파일이 JSON이 아니거나 `hooks`의 모양이 다르면 고치지 않고 알립니다.
 - **제거:** 냥터미널 hook만 지웁니다. `X-Nyang-Token` 헤더를 가진 http hook과, 인자가 `hook <포트> <16진수 32자>`인 command hook을 냥터미널 것으로 봅니다. 그 때문에 비게 된 묶음·이벤트·`hooks`만 함께 지우므로, 설치한 뒤 손대지 않은 파일은 제거하면 설치 전과 글자까지 같습니다(들여쓰기가 2칸이던 파일).
-- **트레이:** 아이콘의 메뉴는 "Claude Code hook 설치", "Claude Code hook 제거", "종료"입니다. 설치는 지금 떠 있는 브로커의 주소로 합니다. "종료"는 hook을 지우지 않습니다. 오버레이가 꺼져 있는 동안 hook은 곧바로 실패하고 세션은 그대로 진행됩니다([broker README](../broker/README.md)).
+- **트레이:** 아이콘의 메뉴는 "Claude Code hook 설치", "Claude Code hook 제거", "로그인할 때 시작", "종료"입니다. 설치는 지금 떠 있는 브로커의 주소로 합니다. "종료"는 hook을 지우지 않습니다. 오버레이가 꺼져 있는 동안 hook은 곧바로 실패하고 세션은 그대로 진행됩니다([broker README](../broker/README.md)).
+- **로그인할 때 시작:** 2026-12-06에 더한 체크 항목입니다([포터블 ZIP 스펙](../specs/2026-12-06-portable-zip-autostart.md) D2·D6). 처음에는 꺼져 있습니다. 켜면 `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`에 값 `nyang-terminal`을 따옴표로 감싼 지금 실행 파일 경로로 쓰고, 끄면 그 값만 지웁니다. 인자 없이 뜨므로 저장한 주소로 뜨는 평소 실행입니다. 체크 표시는 그 값이 지금 실행 파일을 가리킬 때만 켜지므로, 실행 파일을 옮긴 뒤에는 꺼진 것으로 보이고 다시 고르면 새 경로로 켜집니다. "Claude Code hook 제거"와 `uninstall`은 이 값을 건드리지 않습니다.
 - **같은 포트를 못 잡으면:** 저장한 포트는 hook에 적혀 있어 다른 포트로 옮기지 않습니다. 메시지 상자로 알리고 끝납니다. 그래서 저장한 주소로 뜨는 오버레이는 한 번에 하나만 뜹니다.
 - **명령줄:** `nyang-overlay install`과 `uninstall`은 대화상자 없이 같은 일을 하고 종료 코드(성공 0, 실패 1)와 표준 오류로 결과를 알립니다. 저장한 주소가 없으면 `install`이 정해 저장합니다.
 - **개발용 환경 변수:** `NYANG_DATA_DIR`은 `%LOCALAPPDATA%\nyang-terminal` 대신 쓸 데이터 폴더입니다. 검증은 이 값과 `CLAUDE_CONFIG_DIR`을 임시 폴더로 돌려, 진짜 전역 설정이 아니라 복사본으로 합니다(05 문서 5.1.2).
+
+## 포터블 ZIP
+
+[05 문서 5.1](../docs/05-nyang-terminal-work-plan.md)의 5.1.6입니다. 결정과 남은 것은 [포터블 ZIP 스펙](../specs/2026-12-06-portable-zip-autostart.md)에 있습니다. 저장소 루트에서 아래처럼 만듭니다.
+
+```powershell
+powershell -NoProfile -ExecutionPolicy Bypass -File overlay\package\package.ps1   # 이미 빌드했으면 -SkipBuild
+```
+
+- 엔진 웹뷰 페이지와 GNU 툴체인 release 빌드를 만든 뒤 `overlay\target\package\nyang-terminal-<버전>-windows-x64.zip`을 쓰고 그 경로를 출력합니다. 버전은 `Cargo.toml`의 `version`입니다.
+- ZIP 안에는 폴더 `nyang-terminal` 하나에 `nyang-overlay.exe`, `WebView2Loader.dll`, 사용법 `README.txt`(`package/README.txt`, 설치·폴더를 옮겼을 때·제거)가 있습니다. GNU 빌드의 실행 파일은 Windows 시스템 DLL 말고는 `WebView2Loader.dll`만 가져다 씁니다(2026-12-06 `objdump -p`).
+- 받은 사람은 폴더를 계속 둘 곳에 풀고 `nyang-overlay.exe`를 실행합니다. 첫 실행 질문으로 hook이 설치되고, 그 hook에는 푼 폴더의 실행 파일 경로가 적힙니다. 폴더를 옮기면 트레이에서 hook을 다시 설치합니다.
+- WebView2 런타임은 Windows 11에 들어 있습니다. 다른 PC나 Windows 10에서는 돌려 보지 않았습니다. 서명하지 않은 실행 파일이라 인터넷에서 받은 ZIP은 SmartScreen 경고가 뜰 수 있습니다(`README.txt`에 적음).
+- GitHub Release에 올리는 것은 이 스크립트가 하지 않습니다. 올릴 때 따로 승인받습니다(스펙 D9).
 
 ## 고양이 끌어 옮기기
 
