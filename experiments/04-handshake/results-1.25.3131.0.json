@@ -1,0 +1,650 @@
+﻿[
+    {
+        "Run":  1,
+        "HookMs":  1879,
+        "HookTag":  "nyang:d27986f0",
+        "WtSession":  "0dcce04b-4180-4d21-90b8-4c48b3069443",
+        "SeenTag":  "nyang:d27986f0",
+        "LatencyMs":  279,
+        "VisibleMs":  10053,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "11580",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  1155,
+                             "HelpText":  "exp4-t1"
+                         },
+                         {
+                             "Ms":  1475,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1971,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  2158,
+                             "HelpText":  "nyang:d27986f0"
+                         }
+                     ]
+    },
+    {
+        "Run":  2,
+        "HookMs":  1577,
+        "HookTag":  "nyang:f7d11268",
+        "WtSession":  "0150a165-78d2-4171-81e7-8dbd81851d52",
+        "SeenTag":  "nyang:f7d11268",
+        "LatencyMs":  280,
+        "VisibleMs":  10035,
+        "PollMs":  62,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "15404",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  837,
+                             "HelpText":  "exp4-t2"
+                         },
+                         {
+                             "Ms":  1165,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1665,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1857,
+                             "HelpText":  "nyang:f7d11268"
+                         }
+                     ]
+    },
+    {
+        "Run":  3,
+        "HookMs":  1514,
+        "HookTag":  "nyang:14cbf4e8",
+        "WtSession":  "6496832e-2431-4b9b-90d5-672186b0f497",
+        "SeenTag":  "nyang:14cbf4e8",
+        "LatencyMs":  269,
+        "VisibleMs":  10038,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "18368",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  772,
+                             "HelpText":  "exp4-t3"
+                         },
+                         {
+                             "Ms":  1086,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1596,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1783,
+                             "HelpText":  "nyang:14cbf4e8"
+                         }
+                     ]
+    },
+    {
+        "Run":  4,
+        "HookMs":  1706,
+        "HookTag":  "nyang:2c81dc44",
+        "WtSession":  "4784e6d4-418b-452f-9235-0b2dbb700037",
+        "SeenTag":  "nyang:2c81dc44",
+        "LatencyMs":  294,
+        "VisibleMs":  10036,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "20832",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  930,
+                             "HelpText":  "exp4-t4"
+                         },
+                         {
+                             "Ms":  1310,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1810,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  2000,
+                             "HelpText":  "nyang:2c81dc44"
+                         }
+                     ]
+    },
+    {
+        "Run":  5,
+        "HookMs":  1496,
+        "HookTag":  "nyang:b35c8cf7",
+        "WtSession":  "12c697b8-92dc-41b2-a35a-da70ac22bfc0",
+        "SeenTag":  "nyang:b35c8cf7",
+        "LatencyMs":  271,
+        "VisibleMs":  10023,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "18260",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  765,
+                             "HelpText":  "exp4-t5"
+                         },
+                         {
+                             "Ms":  1076,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1578,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1767,
+                             "HelpText":  "nyang:b35c8cf7"
+                         }
+                     ]
+    },
+    {
+        "Run":  6,
+        "HookMs":  1590,
+        "HookTag":  "nyang:d1a8e784",
+        "WtSession":  "3b83391d-471a-45e4-8199-ab788af36003",
+        "SeenTag":  "nyang:d1a8e784",
+        "LatencyMs":  321,
+        "VisibleMs":  10039,
+        "PollMs":  62,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "21000",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  796,
+                             "HelpText":  "exp4-t6"
+                         },
+                         {
+                             "Ms":  1163,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1661,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1911,
+                             "HelpText":  "nyang:d1a8e784"
+                         }
+                     ]
+    },
+    {
+        "Run":  7,
+        "HookMs":  1549,
+        "HookTag":  "nyang:1eb4ca87",
+        "WtSession":  "9640dcf3-355d-4d09-b4a9-82b1365d4a9f",
+        "SeenTag":  "nyang:1eb4ca87",
+        "LatencyMs":  263,
+        "VisibleMs":  10003,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "2664",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  809,
+                             "HelpText":  "exp4-t7"
+                         },
+                         {
+                             "Ms":  1120,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1621,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1812,
+                             "HelpText":  "nyang:1eb4ca87"
+                         }
+                     ]
+    },
+    {
+        "Run":  8,
+        "HookMs":  1623,
+        "HookTag":  "nyang:b584ab40",
+        "WtSession":  "6ddc5ff9-5e7e-4cec-b942-f28d15055a9a",
+        "SeenTag":  "nyang:b584ab40",
+        "LatencyMs":  306,
+        "VisibleMs":  10000,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "9272",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  910,
+                             "HelpText":  "exp4-t8"
+                         },
+                         {
+                             "Ms":  1214,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1726,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1867,
+                             "HelpText":  "✳ Claude Code"
+                         },
+                         {
+                             "Ms":  1929,
+                             "HelpText":  "nyang:b584ab40"
+                         }
+                     ]
+    },
+    {
+        "Run":  9,
+        "HookMs":  1615,
+        "HookTag":  "nyang:f6676e51",
+        "WtSession":  "c09d6103-8a8c-4aaf-8bce-f2554ba522e2",
+        "SeenTag":  "nyang:f6676e51",
+        "LatencyMs":  254,
+        "VisibleMs":  10057,
+        "PollMs":  62,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "12180",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  930,
+                             "HelpText":  "exp4-t9"
+                         },
+                         {
+                             "Ms":  1248,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1683,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1869,
+                             "HelpText":  "nyang:f6676e51"
+                         }
+                     ]
+    },
+    {
+        "Run":  10,
+        "HookMs":  1505,
+        "HookTag":  "nyang:f0f3d11b",
+        "WtSession":  "e2c2245f-31c6-485f-a5a2-7a07f395ff64",
+        "SeenTag":  "nyang:f0f3d11b",
+        "LatencyMs":  277,
+        "VisibleMs":  10001,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "7876",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  781,
+                             "HelpText":  "exp4-t10"
+                         },
+                         {
+                             "Ms":  1098,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1595,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1782,
+                             "HelpText":  "nyang:f0f3d11b"
+                         }
+                     ]
+    },
+    {
+        "Run":  11,
+        "HookMs":  1532,
+        "HookTag":  "nyang:c95b7b91",
+        "WtSession":  "fbfdb812-c776-40dd-85f1-6a3b19b00bdd",
+        "SeenTag":  "nyang:c95b7b91",
+        "LatencyMs":  289,
+        "VisibleMs":  10015,
+        "PollMs":  62,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "3012",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  776,
+                             "HelpText":  "exp4-t11"
+                         },
+                         {
+                             "Ms":  1102,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1635,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1821,
+                             "HelpText":  "nyang:c95b7b91"
+                         }
+                     ]
+    },
+    {
+        "Run":  12,
+        "HookMs":  1569,
+        "HookTag":  "nyang:684abba6",
+        "WtSession":  "b3cb5c76-5595-4989-baf9-35db2bef9c0e",
+        "SeenTag":  "nyang:684abba6",
+        "LatencyMs":  325,
+        "VisibleMs":  10006,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "7436",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  826,
+                             "HelpText":  "exp4-t12"
+                         },
+                         {
+                             "Ms":  1141,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1643,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1894,
+                             "HelpText":  "nyang:684abba6"
+                         }
+                     ]
+    },
+    {
+        "Run":  13,
+        "HookMs":  1574,
+        "HookTag":  "nyang:fd89a6bc",
+        "WtSession":  "feefefd8-a12d-4b7f-8fa3-242de48d1b8a",
+        "SeenTag":  "nyang:fd89a6bc",
+        "LatencyMs":  266,
+        "VisibleMs":  10002,
+        "PollMs":  62,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "5480",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  908,
+                             "HelpText":  "exp4-t13"
+                         },
+                         {
+                             "Ms":  1151,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1651,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1840,
+                             "HelpText":  "nyang:fd89a6bc"
+                         }
+                     ]
+    },
+    {
+        "Run":  14,
+        "HookMs":  1586,
+        "HookTag":  "nyang:41591132",
+        "WtSession":  "a287e90a-0dfa-4fec-9168-8a99bbfb4c4f",
+        "SeenTag":  "nyang:41591132",
+        "LatencyMs":  329,
+        "VisibleMs":  10057,
+        "PollMs":  64,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "17300",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  782,
+                             "HelpText":  "exp4-t14"
+                         },
+                         {
+                             "Ms":  1162,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1661,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1915,
+                             "HelpText":  "nyang:41591132"
+                         }
+                     ]
+    },
+    {
+        "Run":  15,
+        "HookMs":  2086,
+        "HookTag":  "nyang:24b52869",
+        "WtSession":  "0130a0cd-5f3f-4d31-90d4-03b7ce8ce0e0",
+        "SeenTag":  "nyang:24b52869",
+        "LatencyMs":  289,
+        "VisibleMs":  10039,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "17220",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  1413,
+                             "HelpText":  "exp4-t15"
+                         },
+                         {
+                             "Ms":  1671,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  2125,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  2375,
+                             "HelpText":  "nyang:24b52869"
+                         }
+                     ]
+    },
+    {
+        "Run":  16,
+        "HookMs":  1594,
+        "HookTag":  "nyang:32fc083a",
+        "WtSession":  "60277830-243c-4fb5-b5b1-95e067558cb5",
+        "SeenTag":  "nyang:32fc083a",
+        "LatencyMs":  276,
+        "VisibleMs":  10014,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "19876",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  862,
+                             "HelpText":  "exp4-t16"
+                         },
+                         {
+                             "Ms":  1174,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1679,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1870,
+                             "HelpText":  "nyang:32fc083a"
+                         }
+                     ]
+    },
+    {
+        "Run":  17,
+        "HookMs":  1572,
+        "HookTag":  "nyang:d86b57d2",
+        "WtSession":  "ec2f8993-514c-4430-bf3b-f3ad58196481",
+        "SeenTag":  "nyang:d86b57d2",
+        "LatencyMs":  255,
+        "VisibleMs":  10063,
+        "PollMs":  64,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "20536",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  830,
+                             "HelpText":  "exp4-t17"
+                         },
+                         {
+                             "Ms":  1139,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1639,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1827,
+                             "HelpText":  "nyang:d86b57d2"
+                         }
+                     ]
+    },
+    {
+        "Run":  18,
+        "HookMs":  1557,
+        "HookTag":  "nyang:d489f704",
+        "WtSession":  "1735dcda-b678-4bad-bd2c-ac85b2901356",
+        "SeenTag":  "nyang:d489f704",
+        "LatencyMs":  279,
+        "VisibleMs":  10047,
+        "PollMs":  62,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "14228",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  837,
+                             "HelpText":  "exp4-t18"
+                         },
+                         {
+                             "Ms":  1144,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1648,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1836,
+                             "HelpText":  "nyang:d489f704"
+                         }
+                     ]
+    },
+    {
+        "Run":  19,
+        "HookMs":  1549,
+        "HookTag":  "nyang:80be6fe2",
+        "WtSession":  "55a8317f-c701-4a81-98f7-37b293d89f23",
+        "SeenTag":  "nyang:80be6fe2",
+        "LatencyMs":  329,
+        "VisibleMs":  10049,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "13124",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  816,
+                             "HelpText":  "exp4-t19"
+                         },
+                         {
+                             "Ms":  1141,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1626,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1815,
+                             "HelpText":  "✳ Claude Code"
+                         },
+                         {
+                             "Ms":  1878,
+                             "HelpText":  "nyang:80be6fe2"
+                         }
+                     ]
+    },
+    {
+        "Run":  20,
+        "HookMs":  1710,
+        "HookTag":  "nyang:27de8f91",
+        "WtSession":  "a73c1300-c3c5-456a-a171-dfbd336fc491",
+        "SeenTag":  "nyang:27de8f91",
+        "LatencyMs":  302,
+        "VisibleMs":  10052,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "12316",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  951,
+                             "HelpText":  "exp4-t20"
+                         },
+                         {
+                             "Ms":  1261,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1761,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  2012,
+                             "HelpText":  "nyang:27de8f91"
+                         }
+                     ]
+    }
+]

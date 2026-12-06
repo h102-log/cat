@@ -1,0 +1,42 @@
+﻿[
+    {
+        "Hwnd":  "0x360328",
+        "Title":  "p4",
+        "Dpi":  144,
+        "FrameBounds":  "318,300,1716,918",
+        "Panes":  [
+                      {
+                          "Rect":  "320,361,853,425",
+                          "Focus":  false,
+                          "Offscreen":  false,
+                          "Name":  "p1",
+                          "HelpText":  "p1",
+                          "RuntimeId":  "42.2164428.4.30"
+                      },
+                      {
+                          "Rect":  "320,792,853,424",
+                          "Focus":  true,
+                          "Offscreen":  false,
+                          "Name":  "p4",
+                          "HelpText":  "p4",
+                          "RuntimeId":  "42.2164428.4.39"
+                      },
+                      {
+                          "Rect":  "1179,361,853,425",
+                          "Focus":  false,
+                          "Offscreen":  false,
+                          "Name":  "p2",
+                          "HelpText":  "p2",
+                          "RuntimeId":  "42.2164428.4.48"
+                      },
+                      {
+                          "Rect":  "1179,792,853,424",
+                          "Focus":  false,
+                          "Offscreen":  false,
+                          "Name":  "p3",
+                          "HelpText":  "p3",
+                          "RuntimeId":  "42.2164428.4.57"
+                      }
+                  ]
+    }
+]

@@ -97,7 +97,6 @@ paths:
   - 'engine/tests/zoomies_stays_in_room_and_turns.test.ts'
   - 'engine/tsconfig.json'
   - 'engine/vite.config.ts'
-  - 'experiments/01-uia-tree-dump/README.md'
   - 'experiments/04-handshake/README.md'
   - 'experiments/05-geometry/README.md'
   - 'experiments/05-geometry/results-zoom-overlay.json'

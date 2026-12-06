@@ -1,0 +1,38 @@
+﻿[
+    {
+        "Run":  1,
+        "HookMs":  1713,
+        "HookTag":  "nyang:42ba4b29",
+        "WtSession":  "980cb777-bb7b-42c0-910d-d825f0f482e4",
+        "SeenTag":  "nyang:42ba4b29",
+        "LatencyMs":  339,
+        "VisibleMs":  10023,
+        "PollMs":  63,
+        "TagPersisted":  true,
+        "Pass":  true,
+        "Killed":  "16284",
+        "PaneClosed":  true,
+        "Timeline":  [
+                         {
+                             "Ms":  987,
+                             "HelpText":  "exp4-t1"
+                         },
+                         {
+                             "Ms":  1301,
+                             "HelpText":  "claude"
+                         },
+                         {
+                             "Ms":  1803,
+                             "HelpText":  "Claude Code"
+                         },
+                         {
+                             "Ms":  1990,
+                             "HelpText":  "✳ Claude Code"
+                         },
+                         {
+                             "Ms":  2052,
+                             "HelpText":  "nyang:42ba4b29"
+                         }
+                     ]
+    }
+]
