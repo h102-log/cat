@@ -6,7 +6,7 @@ import type { SheetImages } from "../src/draw";
 import { paintProps, paintSheet, type Bitmap } from "../src/paint";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World } from "../src/world";
-import { gridTick, holdWatcher, params, redraw, route, scaleFor, type HostMessage } from "./route";
+import { gridTick, holdWatcher, paced, params, redraw, route, sampleClock, scaleFor, type HostMessage } from "./route";
 
 // 브로커와 끊겼을 때 다시 붙어 보는 간격. 문서에 근거가 없는 시작값이다
 const RECONNECT_MS = 1000;
@@ -45,7 +45,10 @@ const STEP = 1000 / SHARED_FPS;
 const origin = performance.now();
 let due = Infinity;
 let timer: ReturnType<typeof setTimeout> | undefined;
-let painting = 0; // 낙하·착지 동안 걸어 둔 화면 갱신 요청
+let painting = 0; // 낙하·착지와 걷기·달리기 동안 걸어 둔 화면 갱신 요청
+let latest = -Infinity; // World에 마지막으로 넘긴 시각
+let sampledAt = -Infinity; // 마지막으로 표본을 뜬 실제 시각
+let pace = 0; // 그 표본이 다음 표본까지 두라고 한 간격(ms). Frame.pace
 
 /** at 이후의 첫 틱에 깨어난다. 이미 더 이른 틱에 깨어나기로 했으면 그대로 둔다. */
 function wake(at: number): void {
@@ -53,27 +56,49 @@ function wake(at: number): void {
   if (tick >= due) return;
   clearTimeout(timer);
   due = tick;
-  timer = setTimeout(sample, Math.max(0, tick - performance.now()));
+  timer = setTimeout(() => sample(tick), Math.max(0, tick - performance.now()));
 }
 
-function sample(): void {
+/** 표본을 뜬다. 격자 타이머가 깨웠으면 tick이 그 틱의 시각이다. force면 간격을 보지 않는다(끄는 동안의 방 목록). */
+function sample(tick?: number, force = false): void {
+  const real = performance.now();
+  // [의도] 가로로 움직이는 동안에는 앞 표본에서 Frame.pace만큼 지나야 표본을 뜬다. 덜 지났으면 화면 갱신이 깨운 쪽은 다음
+  //        갱신을, 격자 타이머가 깨운 쪽은 다음 틱을 기다린다
+  // [이유] 우다다를 화면이 갱신될 때마다 그리면 웹뷰가 코어 1개의 31–37%를 써서 사용자가 "초당 30번까지"를 골랐다
+  //        (specs/2026-12-06-smooth-walk-leftovers.md D1). 틱도 같이 걸러야 화면 갱신 표본 사이에 끼어 초당 8번이 더해지지
+  //        않고, 알림이 끊기면(가려진 창) 틱이 간격을 채워 전처럼 8fps로 그린다
+  if (!force && !paced(real - sampledAt, pace)) {
+    if (tick === undefined) {
+      painting = requestAnimationFrame(() => sample());
+    } else {
+      due = Infinity;
+      wake(Math.max(real, tick) + 1);
+    }
+    return;
+  }
   // 격자 틱, 화면 갱신, 끄는 동안의 방 목록 가운데 먼저 온 것이 표본을 뜨고 나머지 예약은 지운다
   clearTimeout(timer);
   cancelAnimationFrame(painting);
   due = Infinity;
-  const now = performance.now();
+  // 격자 틱에서는 타이머가 온 시각이 아니라 틱의 시각을 넘긴다 (route.ts의 sampleClock)
+  latest = sampleClock(tick, real, latest);
+  const now = Math.max(real, latest);
   const scale = scaleFor(devicePixelRatio);
-  const frame = world.frame(now, scale);
+  const frame = world.frame(latest, scale);
+  sampledAt = real;
+  pace = frame.pace;
   if (frame.changed || stale) {
     redraw(ctx, images, atlas, frame.sprites, scale, canvas.width, canvas.height);
     stale = false;
   }
   // 매 틱 바뀔 수 있으면(next가 지금 이하) 다음 틱에, 아니면 그림이 처음 바뀔 수 있는 틱에 깨어난다
   if (frame.next !== Infinity) wake(Math.max(frame.next, now + 1));
-  // [의도] 낙하·착지 동안에는 화면이 갱신될 때마다 표본을 뜬다. 위에서 건 격자 틱은 예비로 남는다
-  // [이유] 8fps 격자에서는 떨어지는 고양이가 뚝뚝 끊겨 보였다(specs/2026-12-05-smooth-fall.md D1). 화면 갱신 알림은
-  //        창이 가려지면 오지 않을 수 있어, 그때는 전처럼 격자에서 그린다(같은 스펙 D3)
-  if (frame.smooth) painting = requestAnimationFrame(sample);
+  // [의도] 낙하·착지 동안에는 화면이 갱신될 때마다, 가로로 움직이는 동안(우다다, 어슬렁, 커서에 다가가기, 달려 돌아오기)에는
+  //        화면 갱신에 맞춰 초당 30번까지 표본을 뜬다(위의 paced). 위에서 건 격자 틱은 예비로 남는다
+  // [이유] 8fps 격자에서는 떨어지는 고양이도(specs/2026-12-05-smooth-fall.md D1) 걷고 달리는 고양이도
+  //        (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D2) 뚝뚝 끊겨 보였다. 화면 갱신 알림은
+  //        창이 가려지면 오지 않을 수 있어, 그때는 전처럼 격자에서 그린다(낙하 스펙 D3)
+  if (frame.smooth) painting = requestAnimationFrame(() => sample());
 }
 
 const atOnce = holdWatcher(wtWindow);
@@ -82,10 +107,11 @@ function connect(): void {
   const socket = new WebSocket(`ws://127.0.0.1:${port}/ws?token=${token}`);
   socket.onmessage = (event) => {
     const msg = JSON.parse(event.data) as HostMessage;
-    route(world, msg, wtWindow, performance.now());
+    latest = Math.max(latest, performance.now());
+    route(world, msg, wtWindow, latest);
     if (atOnce(msg)) {
       // 고양이를 끄는 동안과 놓는 순간에는 격자를 기다리지 않는다 (specs/2026-12-05-cat-drag.md D6)
-      sample();
+      sample(undefined, true);
     } else {
       wake(performance.now());
     }

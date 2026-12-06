@@ -1129,6 +1129,11 @@ ANCHORED = {
     # A8 단발 오류는 하던 동작 위에 `!`만 얹는다 (README 3장). 엔진이 얹는 상황(A2·A3·A4·A5·B2·B3·E1)의 동작이다
     "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang", "bubble_heart"], "knead_sit": ["bubble_bang"],
 }
+# 클릭 ♥는 하던 동작 위에 얹으므로 모든 동작에 `bubble_heart`의 자리를 둔다. 자리는 다른 말풍선과 같은 규칙(머리의 오른쪽 위)이다
+# (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3)
+for _action in ACTIONS:
+    if "bubble_heart" not in ANCHORED.setdefault(_action, []):
+        ANCHORED[_action].append("bubble_heart")
 # paw_push 프레임별로 컵이 밀린 도트 수. 든 앞발 끝이 2번 프레임보다 나아간 폭이다 (README 7장 20)
 CUP_PUSHED = [0, 0, 3, 5]
 

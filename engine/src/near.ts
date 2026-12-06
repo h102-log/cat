@@ -53,11 +53,15 @@ export function notice(t: number): Near {
   return { phase: "notice", since: t, from: 0, to: 0, then: "end", face: -1, swats: 0, swatAt: -Infinity, swatCursor: null, hearted: false };
 }
 
-/** 시각 t의 가로 자리(제자리에서 잰 도트). 걷는 동안에는 걸음마다 TUNING.nearStepDots씩 간다. */
+// [의도] 걷는 자리는 걸음마다 건너뛰지 않고 시각을 따라 1도트씩 옮긴다. 빠르기(걸음 하나의 도트 수와 시간)와 도착 시각은 그대로다
+// [이유] 한 걸음(4도트)을 한 번에 옮기면 "뚝뚝 끊어진다"고 사용자가 했다
+//        (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D2). 호스트는 걷는 동안 화면이 갱신될 때마다 표본을 뜬다.
+//        내림이라 도트가 넘어가는 때가 걸음 그림이 바뀌는 때(걸음마다)와 겹쳐 다시 그리는 횟수가 늘지 않는다
+/** 시각 t의 가로 자리(제자리에서 잰 도트). 걷는 동안에는 TUNING.nearStepMs마다 TUNING.nearStepDots의 빠르기로 간다. */
 export function here(near: Near, t: number): number {
   if (near.phase !== "walk") return near.to;
   const span = near.to - near.from;
-  const walked = Math.floor(Math.max(0, t - near.since) / TUNING.nearStepMs) * TUNING.nearStepDots;
+  const walked = Math.floor((Math.max(0, t - near.since) / TUNING.nearStepMs) * TUNING.nearStepDots);
   return near.from + Math.sign(span) * Math.min(Math.abs(span), walked);
 }
 
@@ -194,7 +198,8 @@ export function nearNext(near: Near, p: Pointer, t: number, frameMs: Record<stri
       return Math.min(heart, approach, bored);
     }
     case "walk":
-      return Math.min(boundary(TUNING.nearStepMs, arrival(near)), near.then !== "end" ? leaving : Infinity);
+      // 걷는 동안에는 자리가 표본마다 바뀔 수 있다
+      return t;
     case "paw":
       return boundary(frameMs.paw_swat, near.since + swatMs(frameMs));
     case "watch": {

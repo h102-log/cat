@@ -69,16 +69,19 @@ it("`!`가 뜬 고양이는 반응하지 않는다", () => {
   }
 });
 
-it("걸어가다 세션이 생각을 시작하면 그 틱에 제자리에서 Thinking을 그리고, Idle로 돌아와도 놓아 둔 커서에 다시 반응하지 않는다", () => {
+// specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1이 이 스펙 D6의 "그 자리에서 그만두고 제자리에서 새 상황을 그린다"를
+// "있던 자리에서 제자리까지 달려 돌아온 뒤(길어야 0.5초) 새 상황을 그린다"로 바꿨다. 상황은 전처럼 그 틱부터 새 상황이다
+it("걸어가다 세션이 생각을 시작하면 그 틱부터 Thinking이고 0.5초 안에 제자리에서 그리며, Idle로 돌아와도 놓아 둔 커서에 다시 반응하지 않는다", () => {
   const w = world();
   const t = walking(w, settle(w, "idle", "thinking"));
   w.apply(session("a", "r1", "thinking"));
   const frame = w.frame(t + STEP, 1);
   expect(room(frame, "r1")).toMatchObject({ situation: "A3" });
   expect(room(frame, "r1").near).toBeUndefined();
-  expect(r1Cat(frame)).toMatchObject({ name: "chatter_alert", x: HOME.x, y: HOME.y });
+  const home = w.frame(t + STEP + 500, 1);
+  expect(r1Cat(home)).toMatchObject({ name: "chatter_alert", x: HOME.x, y: HOME.y });
   w.apply(session("a", "r1", "idle"));
-  for (let later = t + 2 * STEP; later < t + 5000; later += STEP) {
+  for (let later = t + 2 * STEP + 500; later < t + 5000; later += STEP) {
     const after = w.frame(later, 1);
     expect(room(after, "r1").near).toBeUndefined();
     expect(r1Cat(after).x).toBe(HOME.x);

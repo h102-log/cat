@@ -187,6 +187,15 @@ export interface PoseInput {
   act?: Act;
   /** Idle(A2) 위에 얹는 커서 반응의 모습(`near.ts`). 있으면 act보다 먼저 그린다 */
   near?: NearPose;
+  /** 우다다(A5)를 시작한 자리. 제자리에서 잰 가로 도트이고 없으면 제자리다. 떠나 있던 고양이는 있던 자리에서 달리기 시작한다 */
+  runFrom?: number;
+  /**
+   * 제자리로 달려 돌아오는 중이면 지금 자리(제자리에서 잰 가로 도트). 있으면 situation의 그림 대신 달리는 고양이만 그린다.
+   * 그때 t는 멈춘 시계가 아니라 지금 시각이어야 한다
+   */
+  dash?: number;
+  /** 클릭 ♥를 얹을지. 얹는 동안 다른 말풍선은 그리지 않는다 */
+  heart?: boolean;
 }
 
 /** 고양이 옆에 놓는 소품. 자리는 그 동작·프레임의 `atlas.anchors` 값이고, x·y는 고양이 칸이 제자리에서 옮겨진 도트 수다. */
@@ -197,12 +206,36 @@ function beside(atlas: SceneAtlas, name: string, action: string, frame: number, 
   return { kind: "prop", name, frame: 0, x: x + (flip ? atlas.cell - ax - width : ax), y: y + ay, flip };
 }
 
-/** 상황 하나의 한 순간에 그릴 것들. 단발 오류의 `!`는 고양이를 따라가고, 그동안 다른 말풍선은 그리지 않는다. */
+// [의도] 제자리를 떠나 있던 고양이가 새 상황을 그리기 전에 제자리로 달려 돌아오는 동안에는, 그 상황의 그림·소품·말풍선 대신
+//        먼지 없는 달리기 그림만 그린다
+// [이유] 사용자가 "갑자기 원 위치로 순간이동"한다고 했다. 세션 상태가 바뀌거나 우다다가 끝나면 곧바로 제자리에 그리던 것을
+//        "달려 돌아온 뒤 새 상태"로 골랐다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1·D6)
+/** 제자리에서 x도트 떨어진 데서 제자리 쪽으로 달리는 고양이. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다. */
+function dashParts(atlas: SceneAtlas, frameMs: Record<string, number>, t: number, x: number): Part[] {
+  return [{ kind: "cat", name: "zoomies_run", frame: frameAt(atlas.actions.zoomies_run.frames, frameMs.zoomies_run, t), x, y: 0, flip: x < 0 }];
+}
+
+/**
+ * 상황 하나의 한 순간에 그릴 것들. 단발 오류의 `!`와 클릭 ♥는 고양이를 따라가고, 그동안 다른 말풍선은 그리지 않는다.
+ * 둘이 겹치면 ♥만 그린다.
+ */
 export function pose(atlas: SceneAtlas, frameMs: Record<string, number>, input: PoseInput): Part[] {
-  const parts = situationParts(atlas, frameMs, input);
-  if (!input.bang || !MAY_BANG.includes(input.situation)) return parts;
-  const body = parts.find((part) => part.kind === "cat")!;
-  return [...parts.filter((part) => !part.name.startsWith("bubble_")), beside(atlas, "bubble_bang", body.name, body.frame, body.x, body.y, body.flip)];
+  const parts = input.dash !== undefined ? dashParts(atlas, frameMs, input.t, input.dash) : situationParts(atlas, frameMs, input);
+  const body = parts.find((part) => part.kind === "cat");
+  // 입주 상자가 떨어지는 동안에는 고양이가 보이지 않아 얹을 데가 없다
+  if (!body) return parts;
+  const plain = () => parts.filter((part) => !part.name.startsWith("bubble_"));
+  if (input.heart) {
+    // [의도] 클릭 ♥는 하던 동작 위에 얹는다. 쉬는 고양이(식빵 자세)만 눈을 감는다
+    // [이유] 사용자가 "모든 방 고양이"를 골랐다. 상황을 바꾸지 않아야 상태 표시가 가려지지 않는다
+    //        (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3). loaf_blink 1번은 ^^로 감은 눈이고
+    //        올려 두기 ♥(near.ts)와 같은 그림이다
+    const petted = body.name === "idle_loaf" ? { ...body, name: "loaf_blink", frame: 1 } : body;
+    const heart = beside(atlas, "bubble_heart", petted.name, petted.frame, petted.x, petted.y, petted.flip);
+    return [...plain().map((part) => (part === body ? petted : part)), heart];
+  }
+  if (!input.bang || input.dash !== undefined || !MAY_BANG.includes(input.situation)) return parts;
+  return [...plain(), beside(atlas, "bubble_bang", body.name, body.frame, body.x, body.y, body.flip)];
 }
 
 /** 상황 하나의 한 순간에 그릴 것들. 앞에 있는 것부터 그린다(소품이 고양이를 덮는다). */
@@ -225,14 +258,24 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
         return near.heart ? [body, prop("bubble_heart", near.name, near.frame, near.x)] : [body];
       }
       if (!act) return [cat("idle_loaf", loop("idle_loaf"))];
-      const step = Math.min(Math.max(0, Math.floor((t - act.since) / actStepMs(act.kind, frameMs))), actSteps(act) - 1);
+      // 단계로 센 시각. 그림은 단계가 넘어갈 때 바뀐다
+      const beat = Math.max(0, (t - act.since) / actStepMs(act.kind, frameMs));
+      const step = Math.min(Math.floor(beat), actSteps(act) - 1);
       if (act.kind === "amble") {
         // 갈 때 strides걸음, 돌아서서 strides걸음. walk_amble은 머리가 왼쪽이라 오른쪽으로 걸을 때 뒤집는다
         const back = step > act.strides;
-        const away = back ? 2 * act.strides + 1 - step : step;
+        // [의도] 자리는 걸음마다 건너뛰지 않고 시각을 따라 1도트씩 옮긴다. 걸음 그림과 보는 쪽은 전처럼 단계마다 바뀐다
+        // [이유] 한 걸음(4도트)을 한 번에 옮기면 "뚝뚝 끊어진다"고 사용자가 했다
+        //        (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D2). 단계가 넘어가는 시각의 자리는 전과 같다:
+        //        strides단계에 가장 먼 데 닿아 한 단계 머물고, 돌아와서 마지막 한 단계는 제자리에 서 있는다.
+        //        갈 때는 내리고 올 때는 올려서, 도트가 넘어가는 때가 단계의 1/ambleStepDots마다 오고 걸음 그림이 바뀌는 때와
+        //        겹친다. 반올림하면 그 둘이 어긋나 다시 그리는 횟수가 걸음 수만큼 는다(웹뷰는 다시 그릴 때마다 비용이 든다)
+        const dots = back
+          ? Math.ceil(Math.max(0, 2 * act.strides + 1 - beat) * TUNING.ambleStepDots)
+          : Math.floor(Math.min(beat, act.strides) * TUNING.ambleStepDots);
         const room = Math.max(0, act.dir < 0 ? input.left : input.right);
         const frame = (back ? step - act.strides - 1 : step) % atlas.actions.walk_amble.frames;
-        return [cat("walk_amble", frame, act.dir * Math.min(away * TUNING.ambleStepDots, room), 0, (back ? -act.dir : act.dir) > 0)];
+        return [cat("walk_amble", frame, act.dir * Math.min(dots, room), 0, (back ? -act.dir : act.dir) > 0)];
       }
       if (act.kind === "groom") return [cat("groom_paw", step % atlas.actions.groom_paw.frames)];
       // stretch_bow도 머리가 왼쪽이다
@@ -248,14 +291,15 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
     case "A4":
       return [cat("knead_sit", loop("knead_sit"))];
     case "A5": {
-      // 제자리에서 왼쪽으로 달리기 시작해 벽에서 돌아선다. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다
+      // 있던 자리(보통은 제자리)에서 왼쪽으로 달리기 시작해 벽에서 돌아선다. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다
       const span = input.left + input.right;
       const frame = loop("zoomies_run");
       let x = 0;
       let flip = false;
       if (span > 0) {
         // 오른쪽 벽에서 왼쪽으로 간 거리. span을 넘은 만큼은 왼쪽 벽에서 되돌아온 거리다
-        const run = (input.right + (elapsed / 1000) * TUNING.zoomiesDotsPerSec) % (2 * span);
+        const start = Math.min(Math.max(0, input.right - (input.runFrom ?? 0)), span);
+        const run = (start + (elapsed / 1000) * TUNING.zoomiesDotsPerSec) % (2 * span);
         flip = run >= span;
         x = Math.round(flip ? run - span : span - run) - input.left;
       }

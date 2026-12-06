@@ -157,6 +157,14 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 }
                 // 그 메뉴를 띄운 뒤에 다른 고양이의 메뉴를 띄웠으면 번호가 다르다
                 Wake::Picked { id } => picked = asked.take_if(|(asked, ..)| *asked == id).map(|(_, wt, runtime_id)| (wt, runtime_id)),
+                // 끌지 않고 뗀 클릭: 누른 자리의 고양이를 쓰다듬었다. 횟수를 올린 방 목록을 곧바로 내보낸다
+                // (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
+                Wake::Pet { wt, x, y } => {
+                    if let Some(cat) = grab(&windows, &mut places, wt, x, y) {
+                        places.petted(&cat.runtime_id);
+                        publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
+                    }
+                }
                 Wake::Near { live } => {
                     near_live = live;
                     relocate = true;
@@ -350,7 +358,7 @@ fn rooms_of(tracked: &Tracked, places: &mut Places, held: Option<&Held>, near: O
         let id = &element.runtime_id;
         let held = held.is_some_and(|held| held.runtime_id == *id);
         let cursor = near.filter(|near| near.runtime_id == *id).map(|near| near.dot);
-        Some(Room { runtime_id: id.clone(), rect: (*rect)?, at: places.of(id), held, gravity: places.gravity(id), cursor })
+        Some(Room { runtime_id: id.clone(), rect: (*rect)?, at: places.of(id), held, gravity: places.gravity(id), cursor, pets: places.pets(id) })
     };
     tracked.panes.iter().filter_map(room).collect()
 }
@@ -378,7 +386,7 @@ fn locate(windows: &BTreeMap<isize, Tracked>, places: &mut Places, point: (i32, 
 }
 
 /// 화면의 (x, y)에서 누른 고양이를 찾는다. 마우스 훅에 넘긴 칸과 같은 값(마지막으로 읽은 사각형과 창 경계)으로 찾는다.
-/// 끌기와 우클릭 메뉴가 함께 쓴다.
+/// 끌기, 우클릭 메뉴, 클릭 ♥가 함께 쓴다.
 fn grab(windows: &BTreeMap<isize, Tracked>, places: &mut Places, wt: isize, x: i32, y: i32) -> Option<Held> {
     let tracked = windows.get(&wt)?;
     let bounds = tracked.bounds?;

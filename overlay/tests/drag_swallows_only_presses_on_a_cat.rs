@@ -3,6 +3,9 @@
 //    삼킨 Up은 삼킨 Down이 있을 때뿐이다
 // D1 전역 저수준 마우스 훅이 방 고양이의 칸 위에서 누른 왼쪽 단추만 가로채 끈다
 // D3 끌기 문턱 안에서 뗀 클릭은 뗄 때 터미널로 다시 보낸다
+// 스펙: specs/2026-12-06-no-teleport-smooth-walk-click-heart.md
+// D5 클릭은 지금처럼 뗄 때 터미널에도 다시 보내고, 그때 누른 자리의 고양이를 쓰다듬었다고(`Signal::Pet`) 함께 알린다.
+//    그래서 다시 보내는 클릭의 `signal`이 None에서 `Pet`으로 바뀌었다
 use nyang_overlay::drag::{Drag, Event, Signal, Step};
 
 // 이 고양이가 사는 WT 창
@@ -38,7 +41,7 @@ fn nothing_outside_a_cat_is_swallowed() {
 fn a_press_on_a_cat_is_swallowed_and_the_click_is_sent_again_on_release() {
     let mut d = drag();
     assert_eq!(d.step(down_on_cat(100, 100)), SWALLOW);
-    assert_eq!(d.step(Event::Up { x: 100, y: 100 }), Step { swallow: true, signal: None, replay: true });
+    assert_eq!(d.step(Event::Up { x: 100, y: 100 }), Step { swallow: true, signal: Some(Signal::Pet { wt: WT, x: 100, y: 100 }), replay: true });
     // 다음 사건부터는 다시 아무것도 삼키지 않는다
     assert_eq!(d.step(Event::Up { x: 100, y: 100 }), PASS);
 }
@@ -50,7 +53,7 @@ fn moving_inside_the_threshold_is_still_a_click() {
     for (x, y) in [(104, 100), (96, 100), (100, 104), (100, 96), (104, 104)] {
         assert_eq!(d.step(Event::Move { x, y }), PASS, "({x}, {y})");
     }
-    assert_eq!(d.step(Event::Up { x: 104, y: 104 }), Step { swallow: true, signal: None, replay: true });
+    assert_eq!(d.step(Event::Up { x: 104, y: 104 }), Step { swallow: true, signal: Some(Signal::Pet { wt: WT, x: 100, y: 100 }), replay: true });
 }
 
 #[test]
@@ -142,7 +145,7 @@ fn a_new_press_after_a_missed_release_ends_the_drag_where_the_cursor_last_was() 
     let drop = Some(Signal::Drop { x: 200, y: 150 });
     // 새로 누른 곳이 고양이 위면 그 누름은 새 끌기의 시작이다
     assert_eq!(d.step(down_on_cat(210, 160)), Step { swallow: true, signal: drop, replay: false });
-    assert_eq!(d.step(Event::Up { x: 210, y: 160 }), Step { swallow: true, signal: None, replay: true });
+    assert_eq!(d.step(Event::Up { x: 210, y: 160 }), Step { swallow: true, signal: Some(Signal::Pet { wt: WT, x: 210, y: 160 }), replay: true });
 }
 
 #[test]

@@ -232,6 +232,8 @@ pub enum Wake {
     Picked { id: u32 },
     /// 커서가 고양이 구역 안에서 움직였다(live) 또는 커서를 지울 때다(구역을 나감, 단추·휠). 자리는 추적 스레드가 읽는다.
     Near { live: bool },
+    /// 사용자가 이 WT 창의 고양이를 (x, y)에서 끌지 않고 클릭했다. 그 클릭은 터미널에도 다시 보낸다.
+    Pet { wt: isize, x: i32, y: i32 },
 }
 
 thread_local! {
