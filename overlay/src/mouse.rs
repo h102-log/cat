@@ -39,10 +39,18 @@ static LAST_MOUSE: AtomicU32 = AtomicU32::new(0);
 // [이유] 저수준 훅은 커서 자리가 바뀌기 전에 불린다. 훅이 깨운 추적 스레드가 `GetCursorPos`를 읽으면 옮기기 전 자리가 나왔다
 //        (실제 창에서 구역을 나가는 첫 이동 때 옛 자리가 45ms쯤 실림, 2026-12-06)
 static LAST_POINT: AtomicU64 = AtomicU64::new(0);
+// 훅이 본 마우스 단추 누름(왼쪽·오른쪽·가운데·옆 단추)의 수. 한 바퀴 돌아도 된다. 추적 스레드가 바뀐 것을 보고 포커스가 든 방을
+// 다시 읽는다 (specs/2026-12-06-work-rhythm.md D2)
+static PRESSES: AtomicU32 = AtomicU32::new(0);
 
 /// 훅이 마지막으로 본 마우스 사건의 시각(ms).
 pub fn last_mouse() -> u32 {
     LAST_MOUSE.load(Ordering::Relaxed)
+}
+
+/// 훅이 본 마우스 단추 누름의 수. 값이 바뀌었는지만 본다.
+pub fn presses() -> u32 {
+    PRESSES.load(Ordering::Relaxed)
 }
 
 /// 훅이 마지막으로 본 마우스 사건의 자리(화면 기준 물리 px).
@@ -94,6 +102,7 @@ fn swallows(message: u32, info: &MSLLHOOKSTRUCT) -> bool {
         // 메뉴는 전경 창이 아니라서 밖을 눌러도 저절로 닫히지 않는다(`menu.rs`). 그 누름은 여느 때처럼 흘러간다
         if matches!(message, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN) {
             hook.menu.pressed(info.pt);
+            PRESSES.fetch_add(1, Ordering::Relaxed);
         }
         LAST_POINT.store(((info.pt.x as u32 as u64) << 32) | info.pt.y as u32 as u64, Ordering::Relaxed);
         LAST_MOUSE.store(info.time, Ordering::Relaxed);

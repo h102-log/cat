@@ -134,10 +134,28 @@ pub struct Room {
     /// (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5).
     #[serde(default, skip_serializing_if = "is_zero")]
     pub pets: u32,
+    /// 사용자가 이 방(분할 창)에 타자를 치는 중인지. 마지막 키 입력 뒤 1.5초 동안이고 오버레이가 정한다. 거짓이면 내보내지 않는다.
+    /// 키 내용은 읽지 않는다. 자리처럼 방에 실어 세션 메시지에 섞이지 않게 한다 (specs/2026-12-06-work-rhythm.md D2).
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub typing: bool,
 }
 
 fn is_zero(count: &u32) -> bool {
     *count == 0
+}
+
+/// PC 전체의 입력 리듬. 오버레이의 추적 스레드가 재고, 모든 창의 `rooms` 메시지에 창 단위 선택 필드로 싣는다.
+// [의도] 방이 아니라 창 단위(`window`·`rooms`·`tabs`와 같은 층)에 싣고, 브로커는 하나만 들고 모든 창에 같은 값을 낸다
+// [이유] 자리 비움과 쉬지 않은 입력은 어느 분할 창의 것도 아닌 PC 전체의 값이다. 세션 메시지에 실으면 엔진이 멈춘 고양이를
+//        깨워 1분을 새로 센다 (specs/2026-12-06-work-rhythm.md D4·D5)
+/// 테스트: tests/registry_rooms_carry_typing_away_and_nudges.rs
+#[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
+pub struct Presence {
+    /// 마지막 입력(마우스·키보드) 뒤 5분이 지났는지(자리 비움). 거짓이면 내보내지 않는다.
+    pub away: bool,
+    /// 입력 틈이 5분 미만인 채 이어진 입력이 50분을 넘길 때마다 1씩 는 횟수. 오버레이를 띄운 뒤부터 세고 늘기만 하며,
+    /// 0이면 내보내지 않는다. 엔진은 이 값이 늘어난 방 목록을 받았을 때만 하품과 기지개를 그린다.
+    pub nudges: u32,
 }
 
 /// 도트 단위의 자리. 엔진의 `Dot`과 같다.
@@ -156,9 +174,9 @@ pub struct Spot {
 }
 
 impl Room {
-    /// 처음 기본 자리에 놓인, 쥐지 않은, 떨어지지 않는, 커서가 없는, 클릭한 적 없는 방.
+    /// 처음 기본 자리에 놓인, 쥐지 않은, 떨어지지 않는, 커서가 없는, 클릭한 적 없는, 타자를 치지 않는 방.
     pub fn new(runtime_id: impl Into<String>, rect: Rect) -> Room {
-        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, gravity: false, cursor: None, pets: 0 }
+        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, gravity: false, cursor: None, pets: 0, typing: false }
     }
 }
 
@@ -195,6 +213,14 @@ pub struct View {
     pub error_loop: bool,
     /// 세션이 생긴 뒤 센 실패 횟수. 늘기만 한다. 엔진이 늘어난 것을 보고 단발 오류(`!` 약 1초)를 그린다.
     pub failures: u64,
+    /// 세션이 생긴 뒤 받은 `UserPromptSubmit` 횟수. 늘기만 한다. 엔진이 늘어난 것을 보고 벌떡 일어나는 연출(E2)을 그린다
+    /// (specs/2026-12-06-work-rhythm.md D1).
+    pub prompts: u64,
+    /// 세션이 생긴 뒤 `Stop`으로 끝난 턴 수. 늘기만 하고 Esc 중단(`Interrupt`)은 세지 않는다 (같은 스펙 D3).
+    pub turns: u64,
+    /// 마지막으로 끝난 턴의 길이(ms): 그 턴의 첫 `UserPromptSubmit`부터 `Stop`까지. 끝난 턴이 없으면 내보내지 않는다 (같은 스펙 D3).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub turn_ms: Option<Ms>,
     /// 실행 중인 서브에이전트 수.
     pub subagents: usize,
     #[serde(flatten)]
@@ -219,11 +245,16 @@ pub enum Output {
     },
     /// WT 창 하나에서 지금 보이는 분할 창 전체. 세션이 없는 방도 들어 있다.
     /// `tabs`는 가려진 탭 가운데 분할 창을 본 적이 있는 것이고, 비면 내보내지 않는다.
+    /// `away`·`nudges`는 PC 전체의 입력 리듬(`Presence`)이고 모든 창에 같은 값이 실린다. 거짓·0이면 내보내지 않는다.
     Rooms {
         window: u64,
         rooms: Vec<Room>,
         #[serde(skip_serializing_if = "Vec::is_empty")]
         tabs: Vec<Tab>,
+        #[serde(skip_serializing_if = "std::ops::Not::not")]
+        away: bool,
+        #[serde(skip_serializing_if = "is_zero")]
+        nudges: u32,
     },
 }
 
@@ -296,6 +327,13 @@ struct Session {
     failures: VecDeque<Ms>,
     /// 창과 상관없이 센 실패 횟수.
     failed: u64,
+    /// 받은 `UserPromptSubmit` 수.
+    prompts: u64,
+    /// `Stop`으로 끝난 턴 수와 마지막으로 끝난 턴의 길이.
+    turns: u64,
+    turn_ms: Option<Ms>,
+    /// 열린 턴의 첫 `UserPromptSubmit` 수신 시각. 턴이 없으면 None이다.
+    turn_since: Option<Ms>,
     ended: bool,
     reg: Registration,
     pane: Option<Pane>,
@@ -385,6 +423,9 @@ impl Session {
             annoyed: self.annoyed,
             error_loop: self.failures.len() >= ERROR_LOOP_COUNT,
             failures: self.failed,
+            prompts: self.prompts,
+            turns: self.turns,
+            turn_ms: self.turn_ms,
             subagents: self.actors.keys().filter(|k| !k.is_empty()).count(),
             reg: self.reg.clone(),
             pane: self.pane.clone(),
@@ -400,6 +441,8 @@ pub struct Core {
     rooms: BTreeMap<u64, Vec<Room>>,
     /// WT 창별로 가려진 탭. 없는 창은 넣지 않는다.
     tabs: BTreeMap<u64, Vec<Tab>>,
+    /// 오버레이가 마지막으로 알린 PC 전체의 입력 리듬. 모든 창의 `rooms` 메시지에 싣는다.
+    presence: Presence,
 }
 
 impl Core {
@@ -427,7 +470,16 @@ impl Core {
                     s.marked_at = Some(now);
                 }
             }
-            "UserPromptSubmit" => s.wake(now, "", Actor::Thinking),
+            "UserPromptSubmit" => {
+                s.prompts += 1;
+                // [의도] 열린 턴이 없거나 주 에이전트가 쉬고 있을 때 온 프롬프트가 턴을 연다. 일하는 중에 더 보낸 프롬프트는 열린 턴에 든다
+                // [이유] 턴 길이는 그 턴의 첫 `UserPromptSubmit`부터 `Stop`까지다(specs/2026-12-06-work-rhythm.md D3). `Stop` 없이 쉬게 된
+                //        턴(상태 파일의 idle, `SessionStart`의 startup·resume·clear)의 시작을 그대로 두면 다음 턴 길이에 그 사이 쉰 시간이 든다
+                if s.turn_since.is_none() || !s.actors.contains_key("") {
+                    s.turn_since = Some(now);
+                }
+                s.wake(now, "", Actor::Thinking)
+            }
             "SubagentStart" => s.wake(now, agent, Actor::Thinking),
             "PreToolUse" => {
                 s.wake(now, agent, Actor::Working);
@@ -458,15 +510,26 @@ impl Core {
             }
             "Stop" => {
                 s.actors.remove("");
+                // 주 세션의 턴 끝. 서브에이전트가 남아 phase가 그대로여도 횟수가 늘어 메시지가 나간다(specs/2026-12-06-work-rhythm.md D3)
+                if let Some(since) = s.turn_since.take() {
+                    s.turns += 1;
+                    s.turn_ms = Some(now.saturating_sub(since));
+                }
             }
             "StopFailure" => {
                 s.fail(now);
                 s.actors.remove("");
+                // API 오류로 끝난 턴은 `Stop`이 아니라 세지 않고 버린다
+                s.turn_since = None;
             }
             "SubagentStop" => {
                 s.actors.remove(agent);
             }
-            "Interrupt" => s.rest_all(),
+            "Interrupt" => {
+                s.rest_all();
+                // Esc 중단은 턴으로 세지 않고 열린 턴을 버린다(specs/2026-12-06-work-rhythm.md D3)
+                s.turn_since = None;
+            }
             "SessionEnd" => {
                 s.rest_all();
                 s.ended = true;
@@ -662,7 +725,7 @@ impl Core {
         if self.rooms.get(&window).map_or(&[][..], Vec::as_slice) == rooms && self.tabs.get(&window).map_or(&[][..], Vec::as_slice) == tabs {
             return out;
         }
-        out.push(Output::Rooms { window, rooms: rooms.clone(), tabs: tabs.clone() });
+        out.push(Output::Rooms { window, rooms: rooms.clone(), tabs: tabs.clone(), away: self.presence.away, nudges: self.presence.nudges });
         if rooms.is_empty() {
             self.rooms.remove(&window);
         } else {
@@ -708,8 +771,21 @@ impl Core {
             window,
             rooms: self.rooms.get(&window).cloned().unwrap_or_default(),
             tabs: self.tabs.get(&window).cloned().unwrap_or_default(),
+            away: self.presence.away,
+            nudges: self.presence.nudges,
         };
         windows.into_iter().map(of).collect()
+    }
+
+    /// 오버레이가 잰 PC 전체의 입력 리듬(자리 비움, 조르기 횟수)을 알린다. 바뀌었을 때만 스냅숏에 든 창(`rooms()`)마다 `rooms`를
+    /// 한 번씩 내보낸다. 세션은 건드리지 않는다.
+    /// 테스트: tests/registry_rooms_carry_typing_away_and_nudges.rs
+    pub fn set_presence(&mut self, presence: Presence) -> Vec<Output> {
+        if self.presence == presence {
+            return Vec::new();
+        }
+        self.presence = presence;
+        self.rooms()
     }
 
     // [의도] 이 창에서 지금 보이는 방의 세션끼리만 사각형과 이웃을 다시 맞춘다. 목록에 없는 방의 세션은 건드리지 않는다.

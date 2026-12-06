@@ -24,9 +24,15 @@ export interface SessionView {
   hwnd?: number | null;
   /** 방과 짝짓지 못한 채 브로커의 유예가 지났는지. 거짓이면 브로커가 보내지 않는다 */
   stray?: boolean;
+  /** 세션이 생긴 뒤 받은 프롬프트(`UserPromptSubmit`) 횟수. 늘기만 한다. 이 값을 보내지 않던 때의 녹화에는 없다 */
+  prompts?: number;
+  /** 끝난 턴(`Stop`) 횟수. 늘기만 하고 Esc 중단은 세지 않는다. 이 값을 보내지 않던 때의 녹화에는 없다 */
+  turns?: number;
+  /** 마지막 턴의 길이(ms). 그 턴의 첫 프롬프트부터 `Stop`까지이고, 끝난 턴이 없으면 브로커가 보내지 않는다 */
+  turn_ms?: number;
 }
 
-export type Situation = "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "A7" | "A9" | "B1" | "B2" | "B3" | "C1" | "C2" | "D3" | "D4" | "D5" | "E1";
+export type Situation = "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "A7" | "A9" | "B1" | "B2" | "B3" | "C1" | "C2" | "D3" | "D4" | "D5" | "E1" | "E2";
 
 // [의도] 한 세션에 여러 신호가 겹치면 아래 순서에서 앞선 것을 그린다
 // [이유] 권한 지연 > 권한 대기 > Error 루프 > 옆방 소음 짜증 > 우다다 > 옆방 구경 > Thinking > 조용한 작업 > Idle.
@@ -70,11 +76,12 @@ export function baseSituation(own: Situation, neighbors: Situation[]): Situation
 export const MAY_BANG: Situation[] = ["A2", "A3", "A4", "A5", "B2", "B3", "E1"];
 
 /** 한 번만 재생하는 연출의 길이(ms). */
-export function oneShotMs(situation: "C1" | "C2" | "D5" | "E1", frameMs: Record<string, number>): number {
+export function oneShotMs(situation: "C1" | "C2" | "D5" | "E1" | "E2", frameMs: Record<string, number>): number {
   if (situation === "C1") return TUNING.boxFallMs + TUNING.boxPeekLowMs + TUNING.boxPeekMs;
   if (situation === "C2") return TUNING.lookAroundCycles * 4 * frameMs.sit_look;
   if (situation === "D5") return TUNING.landFrames.length * frameMs.land_squash;
-  return TUNING.blinkFrames.length * frameMs.loaf_blink;
+  if (situation === "E2") return TUNING.perkFrames.length * frameMs.perk_up;
+  return TUNING.tailUpFrames.length * frameMs.sit_tail_up;
 }
 
 /** 제자리에서 drop 도트 위에 놓인 고양이가 바닥에 닿기까지의 시간(ms). 등가속이라 높을수록 오래 걸린다. */
@@ -156,6 +163,96 @@ export function actMs(act: Act, frameMs: Record<string, number>): number {
   return actSteps(act) * actStepMs(act.kind, frameMs);
 }
 
+/** 길어지는 생각(A3)의 한 순간. 처음 10초에는 없고(chatter_alert와 `...`), 그 뒤로는 서성이거나 존다. */
+export interface Muse {
+  /** 서성임(10–40초) 또는 조는 생각(40초 넘음, 제자리로 걸어 돌아가는 동안 포함) */
+  stage: "pace" | "doze";
+  name: string;
+  frame: number;
+  /** 제자리에서 잰 가로 도트. 왼쪽이 음수다 */
+  x: number;
+  flip: boolean;
+  /** `...`를 띄울지 */
+  dots: boolean;
+  /** 가로로 걷는 중인지 */
+  walking: boolean;
+  /** 입력이 없을 때 그림이 처음 바뀔 수 있는 시각. 걷거나 서 있는(chatter_alert) 동안은 t다 */
+  next: number;
+}
+
+/** 서성이는 두 끝(제자리에서 잰 가로 도트). 먼저 가는 끝이 앞이다. */
+export type PaceEnds = readonly [number, number];
+
+// [의도] 서성이는 두 끝과 먼저 갈 쪽은 서성이기 시작할 때 한 번 정한다. 끝은 ±TUNING.thinkPaceDots를 그때의 벽 안으로 자른
+//        것이고, 먼저 갈 쪽은 그 끝까지가 먼 쪽(같으면 왼쪽)이다. 그 뒤로 방이 바뀌면 그려지는 자리만 벽 안으로 자른다
+// [이유] 표본마다 그때의 방으로 다시 정하면, 제자리가 가운데일 때 방 너비가 1px만 바뀌어도 양쪽 여유가 같아졌다 1 달라졌다 해
+//        길이 거울상으로 뒤집히고, 벽 가까이에서는 끝이 바뀌어 일정 전체가 밀려 한 표본에 수십 도트를 건너뛰었다. 고양이는
+//        순간이동하지 않는다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1). 걷다가 방이 좁아진 어슬렁도 벽에서
+//        자르기만 한다
+/** 제자리의 고양이 칸에서 방의 왼쪽·오른쪽 벽까지 left·right 도트가 남았을 때 서성일 두 끝. */
+export function paceEnds(left: number, right: number): PaceEnds {
+  const lo = -Math.max(0, Math.min(TUNING.thinkPaceDots, left));
+  const hi = Math.max(0, Math.min(TUNING.thinkPaceDots, right));
+  return hi > -lo ? [hi, lo] : [lo, hi];
+}
+
+// [의도] 생각 중(A3)이 이어지면 처음 10초는 그대로, 10–40초는 `...`를 띄운 채 제자리 둘레를 서성이고, 40초가 넘으면 제자리로
+//        걸어 돌아가 졸며 5초마다 1초 `...`를 띄운다. 시각의 함수라 since·t와 서성이기 시작할 때 정한 두 끝만으로 정해진다
+// [이유] 사용자가 "대부분이 대기거나 ... 모션만 나오는게" 단조롭다고 해 생각이 길어지면 단계를 바꾸기로 골랐다
+//        (specs/2026-12-06-work-rhythm.md D6). 걷는 빠르기는 어슬렁(walk_amble 한 프레임에 TUNING.ambleStepDots)이고 1도트씩
+//        옮긴다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D2). 조는 단계는 프레임 경계와 `...`가 바뀔 때만 바뀐다
+/**
+ * 생각 중인 고양이가 since부터 생각해 온 시각 t의 모습. 처음 TUNING.thinkPaceMs 동안은 undefined다.
+ * ends는 서성이기 시작할 때 정한 두 끝(`paceEnds`)이다. left·right는 지금 제자리의 고양이 칸에서 방의 왼쪽·오른쪽 벽까지 남은
+ * 도트 수이고, 그려지는 자리는 그 안으로 자른다.
+ */
+export function muse(atlas: SceneAtlas, frameMs: Record<string, number>, since: number, t: number, ends: PaceEnds, left: number, right: number): Muse | undefined {
+  const u = t - since;
+  if (u < TUNING.thinkPaceMs) return undefined;
+  const dotMs = frameMs.walk_amble / TUNING.ambleStepDots;
+  const steps = (walked: number) => Math.floor(walked / frameMs.walk_amble) % atlas.actions.walk_amble.frames;
+  // 방이 좁아졌으면 그려지는 자리만 벽 안으로 자른다. 칸보다 좁은 방에서도 제자리(0)는 벽 안으로 친다
+  const inside = (x: number) => Math.max(Math.min(0, -left), Math.min(Math.max(0, right), x));
+  /** 서성이기 시작한 지 ms 뒤의 자리와, 걷는 중이면 가는 쪽(-1 왼쪽, 1 오른쪽)과 걸은 시간 */
+  const pace = (ms: number) => {
+    let x = 0;
+    let at = 0;
+    for (let leg = 0; ; leg++) {
+      const to = ends[leg % 2];
+      const walk = Math.abs(to - x) * dotMs;
+      if (ms < at + walk) return { x: x + Math.sign(to - x) * Math.floor((ms - at) / dotMs), dir: Math.sign(to - x), walked: ms - at };
+      at += walk;
+      if (ms < at + TUNING.thinkStandMs) return { x: to, dir: 0, walked: 0 };
+      at += TUNING.thinkStandMs;
+      x = to;
+    }
+  };
+  if (u < TUNING.thinkDozeMs) {
+    const { x, dir, walked } = pace(u - TUNING.thinkPaceMs);
+    // walk_amble은 머리가 왼쪽이라 오른쪽으로 걸을 때 뒤집는다. 끝에서는 chatter_alert로 서 있다
+    if (dir !== 0) return { stage: "pace", name: "walk_amble", frame: steps(walked), x: inside(x), flip: dir > 0, dots: true, walking: true, next: t };
+    return { stage: "pace", name: "chatter_alert", frame: frameAt(atlas.actions.chatter_alert.frames, frameMs.chatter_alert, t), x: inside(x), flip: false, dots: true, walking: false, next: t };
+  }
+  // 40초에 있던 자리에서 제자리로 걸어 돌아간다
+  const from = pace(TUNING.thinkDozeMs - TUNING.thinkPaceMs).x;
+  const back = u - TUNING.thinkDozeMs;
+  const walked = Math.floor(back / dotMs);
+  if (walked < Math.abs(from)) {
+    const x = inside(Math.sign(from) * (Math.abs(from) - walked));
+    return { stage: "doze", name: "walk_amble", frame: steps(back), x, flip: from < 0, dots: true, walking: true, next: t };
+  }
+  // 제자리에 닿은 뒤로는 졸다가 TUNING.thinkDotsEveryMs마다 마지막 TUNING.thinkDotsMs 동안 `...`를 띄운다
+  const dozing = back - Math.abs(from) * dotMs;
+  const every = TUNING.thinkDotsEveryMs;
+  const quiet = every - TUNING.thinkDotsMs;
+  const cycle = Math.floor(dozing / every) * every;
+  const dots = dozing - cycle >= quiet;
+  const toggle = t - dozing + cycle + (dots ? every : quiet);
+  const boundary = (Math.floor(t / frameMs.loaf_doze) + 1) * frameMs.loaf_doze;
+  const frame = frameAt(atlas.actions.loaf_doze.frames, frameMs.loaf_doze, t);
+  return { stage: "doze", name: "loaf_doze", frame, x: 0, flip: false, dots, walking: false, next: Math.min(boundary, toggle) };
+}
+
 /** 그릴 것 하나. 자리는 제자리에 놓인 고양이 칸의 왼쪽 위에서 잰 도트 수다. */
 export interface Part {
   kind: "cat" | "prop";
@@ -201,6 +298,10 @@ export interface PoseInput {
   dash?: number;
   /** 클릭 ♥를 얹을지. 얹는 동안 다른 말풍선은 그리지 않는다 */
   heart?: boolean;
+  /** 길어지는 생각(A3)의 모습(`muse`). 있으면 chatter_alert 대신 그린다 */
+  muse?: Muse;
+  /** 프롬프트 받기(E2)를 하는 가로 자리. 제자리에서 잰 도트이고 없으면 제자리다. 서성이던·우다다하던 고양이는 서 있던 데서 한다 */
+  perkX?: number;
 }
 
 /** 고양이 옆에 놓는 소품. 자리는 그 동작·프레임의 `atlas.anchors` 값이고, x·y는 고양이 칸이 제자리에서 옮겨진 도트 수다. */
@@ -291,8 +392,13 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
       // 두리번: C2와 같은 순서(오른쪽 → 정면 → 왼쪽 → 정면)이고 말풍선은 없다
       return [cat("sit_look", step % 2 === 0 ? 1 : 0, 0, 0, step === 2)];
     }
-    case "A3":
-      return withProp("chatter_alert", "bubble_dots");
+    case "A3": {
+      const { muse } = input;
+      if (!muse) return withProp("chatter_alert", "bubble_dots");
+      // `...`는 걷는 쪽을 따라 고양이와 함께 뒤집는다(`!`와 같다)
+      const body = cat(muse.name, muse.frame, muse.x, 0, muse.flip);
+      return muse.dots ? [body, prop("bubble_dots", muse.name, muse.frame, muse.x, 0, muse.flip)] : [body];
+    }
     case "A4":
       return [cat("knead_sit", loop("knead_sit"))];
     case "A5": {
@@ -362,8 +468,16 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
       return [cat("land_squash", TUNING.landFrames[step])];
     }
     case "E1": {
-      const step = Math.min(Math.floor(elapsed / frameMs.loaf_blink), TUNING.blinkFrames.length - 1);
-      return [cat("loaf_blink", TUNING.blinkFrames[step])];
+      // [의도] 턴이 끝나 Idle로 돌아오면 깜빡임 대신 정면을 보고 앉아 꼬리를 세운다
+      // [이유] 사용자가 "사용자 쪽으로 돌아앉아 꼬리를 세우는 동작"(아이디어 2-2)을 골랐다 (specs/2026-12-06-work-rhythm.md D3)
+      const step = Math.min(Math.floor(elapsed / frameMs.sit_tail_up), TUNING.tailUpFrames.length - 1);
+      return [cat("sit_tail_up", TUNING.tailUpFrames[step])];
+    }
+    case "E2": {
+      // [의도] 프롬프트를 받은 순간 웅크렸다 벌떡 일어나 곧게 앉는다. 말풍선은 없다
+      // [이유] 사용자가 "엔터를 치는 순간 벌떡 일어나"(아이디어 2-1)를 골랐다 (specs/2026-12-06-work-rhythm.md D1)
+      const step = Math.min(Math.floor(elapsed / frameMs.perk_up), TUNING.perkFrames.length - 1);
+      return [cat("perk_up", TUNING.perkFrames[step], input.perkX ?? 0)];
     }
   }
 }

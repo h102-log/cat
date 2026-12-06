@@ -1109,6 +1109,123 @@ FLOP_FLICK = (41, 14, """
     ####..
 """)
 
+# 아래 네 동작과 장난감 쥐는 같이 일하는 리듬에 쓴다 (specs/2026-12-06-work-rhythm.md D7).
+# 정면 앉기(SIT)와 식빵(IDLE)의 키포즈를 고쳐 만들어, 그 포즈의 품종 입히기(sit, loaf)를 그대로 쓴다 (README 7장 38~42)
+
+# perk_up 0번: 귀를 옆으로 젖혀 귀 끝이 2칸 내려오고 바깥으로 1~2칸 나간다. 귀 끝 줄(0~5번)만 바꿔,
+# 귀 아래와 이마(6~10번 줄)는 정면 앉기 그대로다. 귀 변형 품종은 귀 블록(coats.EARS)이 이 줄을 덮어 귀가 그대로다
+EARS_BACK = (0, 0, """
+    .................................
+    .................................
+    ......###.....................###
+    ......#ee###...............###ee#
+    ......#eiife####.......####efiie#
+    .......#eeiiifee########Sefiiie#.
+""")
+
+
+def crouch(rows):
+    """정면 앉기를 웅크린다. 몸통 한 줄(28번)과 앞다리 한 줄(34번)을 빼 머리가 2칸 낮아진다.
+
+    아래에서 센 줄이라 귀가 높은 품종에도 맞는다. 품종을 입힌 뒤에 적용해 무늬가 몸과 함께 내려온다.
+    """
+    return rows[:-11] + rows[-10:-5] + rows[-4:]
+
+
+def sit_tall(rows):
+    """정면 앉기의 앞다리 한 줄(34번)을 한 번 더 넣어 몸을 곧게 세운다. 머리가 1칸 높아진다.
+
+    perk_up 1번은 동공을 키운 앉기(ALERT, chatter_alert 0번)에 적용해 눈을 크게 뜬 채 곧게 앉는다.
+    프롬프트를 받은 뒤 넘어가는 생각 중(chatter_alert)과 얼굴이 같아, 넘어갈 때 몸만 1칸 내려앉는다.
+    """
+    return rows[:-4] + rows[-5:]
+
+
+# sit_tail_up 0번: 꼬리를 내린다. 세운 꼬리(17~28번 줄)를 지우고, 엉덩이 옆을 따라 바닥까지 늘어뜨려 끝을 바닥에서 왼쪽으로 눕힌다.
+# 꼬리 자리(0~7번 열) 밖은 정면 앉기 그대로다
+TAIL_DOWN = (0, 17, """
+    .......#
+    .......#
+    ........
+    ........
+    ........
+    ........
+    ........
+    ........
+    ........
+    .......#
+    ......#T
+    .....#TT
+    ..####kT
+    .#tU#Tkk
+    .#Ut#TTk
+    .#tU#kTT
+    .#Ut#kkk
+    .#tU#kkk
+    .#Ut##kk
+    #tUtt#Tk
+    #UttU##k
+    .#######
+""")
+# sit_tail_up 1번: 꼬리를 곧게 세운다. 정면 앉기의 꼬리(21번 줄부터 아래)를 위로 이어 11번 줄까지 올리고, 끝을 왼쪽으로 살짝 굽힌다.
+# 귀 블록(coats.EARS)이 0~10번 줄의 왼쪽을 비우므로 꼬리 끝은 11번 줄에서 멈춘다
+TAIL_UP = (0, 11, """
+    .##.....
+    #tt#....
+    #tUt#..#
+    .##tU#.#
+    ..#tU#.#
+    ..#Ut#.#
+    ..#tU#.#
+    ..#tU#.#
+    ..#Ut#..
+    ..#tU#..
+""")
+
+# yawn: 입을 반쯤 벌린 모양, 크게 벌린 모양. 코 아래(20번 줄)부터 주둥이 안에 입 선(M)·입 안(G)·혀(Y)·송곳니(w)를 그린다
+YAWN_HALF = (21, 20, "MMMMM MGGGM mMMMm")
+YAWN_WIDE = (20, 20, "mMMMMMm MwGGGwM MGGGGGM MGYYYGM mMMMMMS")
+# 감은 눈: 눈 자리를 털로 덮고 가운데 줄(16번)에 가로줄을 긋는다. 하이라이트가 없어 품종의 홍채도 들어가지 않는다
+SIT_SHUT = [(15, 14, "hhhh hhhh KKKK hhhh"), (26, 14, "hhhh hhhh KKKK hhhh")]
+
+# loaf_doze: 식빵의 두 눈을 감는다. 정면 앉기의 감은 눈과 같은 가로줄을 눈 아랫줄(17번)에 그어 눈꺼풀이 내려온 졸린 눈이다
+LOAF_SHUT = [(19, 14, "hhhh hhhh hhhh KKKK"), (30, 14, "hhhh hhhh hhhh KKKK")]
+# 식빵 격자의 줄마다 머리가 시작하는 열(머리 왼쪽 외곽선). 0~24번 줄(턱 끝)이 머리다
+LOAF_HEAD = [12] * 19 + [13, 13, 14, 15, 16, 18]
+
+
+def doze_low(rows, n):
+    """식빵 격자의 머리(LOAF_HEAD의 오른쪽)를 n칸 내려 고개를 숙인다. 등·몸·꼬리는 그대로 두고, 내려온 턱이 가슴을 덮는다.
+
+    품종을 입힌 뒤에 적용해 귀 블록·무늬가 머리와 함께 내려온다. 귀가 높은 품종은 위로 늘어난 줄도 머리다.
+    """
+    top = len(rows) - len(IDLE)
+    g = [list(r) for r in rows]
+    for y in range(top + len(LOAF_HEAD) - 1 + n, -1, -1):
+        src = y - n
+        x0 = LOAF_HEAD[min(max(src - top, 0), len(LOAF_HEAD) - 1)]
+        g[y][x0:] = rows[src][x0:] if src >= 0 else "." * (len(rows[0]) - x0)
+    return ["".join(r) for r in g]
+
+
+# loaf_doze 1번: 숨을 들이쉬어 등(머리 왼쪽, 0~11번 열)이 1칸 올라온다. 16~22번 줄에 그 아래 줄을 올려 놓는다
+LOAF_IN = (0, 16, "\n".join(r[:12] for r in IDLE[17:24]))
+# 고개를 숙이는 칸 수. 1칸은 식빵과 잘 구별되지 않아 2칸으로 했다
+DOZE_DROP = 2
+
+# 장난감 쥐 (14x8): 바닥에 놓인 옆모습. 코가 왼쪽이고 둥근 귀, 엉덩이에서 말려 올라간 꼬리 한 줄(외곽선 색).
+# 품종과 무관하게 종이컵의 회색(y 밝은 면, q 그늘)과 입 안(G 코)·혀(Y 귀 안쪽)의 색을 다시 쓴다
+TOY_MOUSE = """
+....###.......
+...#YYq#......
+...#YYq###....
+..#qyyyyyy#.#.
+.#yKyyyyyyq#.#
+#Gyyyyyyyyq#.#
+.#qqqqqqqqq##.
+..#########...
+""".strip("\n").split("\n")
+
 
 def build(coat=lambda layout, rows: rows):
     """동작 -> 프레임 격자들. coat(배치, 격자)는 조각을 덮은 키포즈 격자에 품종을 입힌다 (coats.py).
@@ -1150,6 +1267,11 @@ def build(coat=lambda layout, rows: rows):
         # 커서 따라오기: 웅크림 → 엉덩이 씰룩 → 뛰어듦, 그리고 오래 논 뒤 옆으로 드러누움 → 꼬리 툭 (README 7장 36, 37)
         "pounce": [coat("bow", POUNCE), coat("bow", patch(POUNCE, POUNCE_WIGGLE)), coat("zoom", POUNCE_LEAP)],
         "flop_side": [coat("bow", patch(FLOP, STRETCH_SHUT)), coat("bow", patch(FLOP, STRETCH_SHUT, FLOP_FLICK))],
+        # 같이 일하는 리듬: 프롬프트를 받아 웅크렸다 곧게 앉기, "다 했어"로 꼬리 세우기, 식빵 자세로 졸기, 하품 (README 7장 38~41)
+        "perk_up": [crouch(sit(SIT, EARS_BACK)), sit_tall(sit(ALERT))],
+        "sit_tail_up": [sit(SIT, TAIL_DOWN), sit(SIT, TAIL_UP)],
+        "loaf_doze": [doze_low(loaf(*LOAF_SHUT), DOZE_DROP), doze_low(loaf(LOAF_IN, *LOAF_SHUT), DOZE_DROP)],
+        "yawn": [sit(SIT, YAWN_HALF), sit(SIT, YAWN_WIDE, *SIT_SHUT)],
     }
 
 
@@ -1163,11 +1285,13 @@ PROPS = {
     "bubble_dots": patch(BUBBLE, BUBBLE_DOTS), "bubble_bang": patch(BUBBLE, BUBBLE_BANG),
     "bubble_anger": patch(BUBBLE, BUBBLE_ANGER), "bubble_question": patch(BUBBLE, BUBBLE_QUESTION),
     "bubble_heart": patch(BUBBLE, BUBBLE_HEART),
+    # 긴 턴이 끝난 뒤 제자리 옆 바닥에 두는 장난감 쥐 (specs/2026-12-06-work-rhythm.md D3, README 7장 42)
+    "toy_mouse": TOY_MOUSE,
 }
 
-# 상황 22개의 미리보기 한 컷: (상황, 동작, 프레임 번호, 소품). README 3장 표의 순서다 (5장 7단계, 7장 26~28).
+# 상황 23개의 미리보기 한 컷: (상황, 동작, 프레임 번호, 소품). README 3장 표의 순서다 (5장 7단계, 7장 26~28).
 # 표에 동작이 하나로 정해지지 않은 줄은 대역을 세웠다: A7은 끝난 뒤의 시선 회피, A8은 조용한 작업, C4는 Idle.
-# C3은 연출 없이 사라지므로 빈 칸이다
+# C3은 연출 없이 사라지므로 빈 칸이다. E1은 꼬리를 세운 컷, E2는 곧게 앉은 컷이다 (specs/2026-12-06-work-rhythm.md D1, D3)
 SITUATIONS = [
     ("A1", "sleep_curl", 0, None),
     ("A2", "idle_loaf", 0, None),
@@ -1190,7 +1314,8 @@ SITUATIONS = [
     ("D3", "held_dangle", 0, None),
     ("D4", "fall_flail", 0, None),
     ("D5", "land_squash", 0, None),
-    ("E1", "loaf_blink", 1, None),
+    ("E1", "sit_tail_up", 1, None),
+    ("E2", "perk_up", 1, None),
 ]
 # 장면 칸. 말풍선·먼지 구름·누운 컵이 고양이 칸(48) 밖에 놓이므로 고양이 칸보다 넓다
 SCENE = 64
@@ -1287,6 +1412,10 @@ ANCHORED = {
     "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open"],
     # A8 단발 오류는 하던 동작 위에 `!`만 얹는다 (README 3장). 엔진이 얹는 상황(A2·A3·A4·A5·B2·B3·E1)의 동작이다
     "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang", "bubble_heart"], "knead_sit": ["bubble_bang"],
+    # 같이 일하는 리듬: 프롬프트 받기·"다 했어"·졸기에도 `!`를 얹고, 긴 생각의 서성임(walk_amble)과 졸기에는 `...`를 띄운다
+    # (specs/2026-12-06-work-rhythm.md D1, D3, D6, D7)
+    "perk_up": ["bubble_bang"], "sit_tail_up": ["bubble_bang"], "loaf_doze": ["bubble_dots", "bubble_bang"],
+    "walk_amble": ["bubble_dots", "bubble_bang"],
 }
 # 클릭 ♥는 하던 동작 위에 얹으므로 모든 동작에 `bubble_heart`의 자리를 둔다. 자리는 다른 말풍선과 같은 규칙(머리의 오른쪽 위)이다
 # (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3)

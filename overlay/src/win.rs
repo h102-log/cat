@@ -22,6 +22,7 @@ use windows::Win32::UI::WindowsAndMessaging::{
 use windows::core::{BOOL, PCWSTR, w};
 
 use crate::geometry::Place;
+use crate::rhythm;
 
 // WT 최상위 창의 창 클래스 (experiments/05-geometry/track.ps1에서 쓴 값).
 const WT_CLASS: PCWSTR = w!("CASCADIA_HOSTING_WINDOW_CLASS");
@@ -101,13 +102,16 @@ pub fn root_at(point: (i32, i32)) -> isize {
 /// 마지막 입력(`GetLastInputInfo`)이 시각 mouse(ms, 훅이 본 마지막 마우스 사건)보다 늦은지. 그 사이에 마우스가 아닌 입력,
 /// 곧 키보드를 쳤다는 뜻이다. 두 시각은 같은 `GetTickCount` 시계이고 49.7일마다 한 바퀴 돈다.
 pub fn typed_after(mouse: u32) -> bool {
+    // 같은 사건이 두 시각에 몇 ms 어긋나 적힐 수 있어 여유를 둔다(`rhythm::KEY_SLACK_MS`). 타자 판단과 같은 식이다
+    last_input().is_some_and(|input| rhythm::keyed(input, mouse))
+}
+
+/// PC 전체의 마지막 입력(마우스·키보드) 시각(`GetLastInputInfo`의 `dwTime`, `GetTickCount` ms). 읽지 못하면 None이다.
+/// 어느 창에 들어간 입력인지, 무슨 키인지는 알려 주지 않는다 (specs/2026-12-06-work-rhythm.md D2).
+pub fn last_input() -> Option<u32> {
     use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
     let mut info = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
-    if !unsafe { GetLastInputInfo(&mut info) }.as_bool() {
-        return false;
-    }
-    // 같은 사건이 두 시각에 몇 ms 어긋나 적힐 수 있어 여유를 둔다. 50ms는 시작값이다
-    (info.dwTime.wrapping_sub(mouse) as i32) > 50
+    unsafe { GetLastInputInfo(&mut info) }.as_bool().then_some(info.dwTime)
 }
 
 /// DWM cloak 값(`DWMWA_CLOAKED`). 0이 아니면 창이 보이는 것으로 취급되지만 화면에 합성되지 않는다.

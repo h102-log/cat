@@ -24,6 +24,10 @@ PAIRS = {
     "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open"],
     # 단발 오류(A8)의 `!`를 얹는 동작 (specs/2026-12-04-stage1-3-leftovers.md A4)
     "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang", "bubble_heart"], "knead_sit": ["bubble_bang"],
+    # 같이 일하는 리듬: 프롬프트 받기·"다 했어"·졸기에도 `!`를, 긴 생각의 서성임과 졸기에는 `...`를 얹는다
+    # (specs/2026-12-06-work-rhythm.md D7)
+    "perk_up": ["bubble_bang"], "sit_tail_up": ["bubble_bang"], "loaf_doze": ["bubble_dots", "bubble_bang"],
+    "walk_amble": ["bubble_dots", "bubble_bang"],
 }
 # 클릭 ♥는 어느 동작 위에든 얹으므로 모든 동작에 `bubble_heart`의 자리가 있다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3)
 for _action in ga.ACTIONS:

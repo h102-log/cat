@@ -42,7 +42,9 @@ TABLE = {
     "D3": ({"held_dangle"}, set()),
     "D4": ({"fall_flail"}, set()),
     "D5": ({"land_squash"}, set()),
-    "E1": ({"loaf_blink"}, set()),
+    # E1은 specs/2026-12-06-work-rhythm.md D3으로 깜빡임에서 꼬리 세우기로 바뀌었고, E2(프롬프트 받기)는 같은 스펙 D1로 더했다
+    "E1": ({"sit_tail_up"}, set()),
+    "E2": ({"perk_up"}, set()),
 }
 FACE = "KWIJjNMGYwy"    # 눈·코·입에 쓰이는 영역 글자
 SCENE_FLOOR = ga.SCENE - (ga.CELL - ga.FLOOR)

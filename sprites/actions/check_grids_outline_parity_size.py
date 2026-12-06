@@ -38,11 +38,11 @@ FRAME_COUNTS = {
     "idle_loaf": 4, "sleep_curl": 2, "chatter_alert": 4, "zoomies_run": 6, "annoyed_hiss": 4, "paw_push": 4,
     "startle_jump": 4, "loaf_blink": 2, "loaf_gaze": 2, "knead_sit": 2, "sit_look": 2, "box_peek": 2,
     "held_dangle": 2, "fall_flail": 2, "land_squash": 2, "walk_amble": 4, "groom_paw": 2, "stretch_bow": 2,
-    "paw_swat": 2, "pounce": 3, "flop_side": 2,
+    "paw_swat": 2, "pounce": 3, "flop_side": 2, "perk_up": 2, "sit_tail_up": 2, "loaf_doze": 2, "yawn": 2,
 }
 # README 4.2 표의 소품
 PROP_NAMES = ["cup", "cup_lying", "box_closed", "box_open", "dust_1", "dust_2",
-              "bubble_dots", "bubble_bang", "bubble_anger", "bubble_question", "bubble_heart"]
+              "bubble_dots", "bubble_bang", "bubble_anger", "bubble_question", "bubble_heart", "toy_mouse"]
 
 
 def open_edges(rows):

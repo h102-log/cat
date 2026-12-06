@@ -12,7 +12,7 @@
       input[type="number"] { width: 64px; margin-left: 6px; }
       #per-action { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 12px; margin-top: 8px; }
       #per-action label { display: flex; justify-content: space-between; }
-      #timeline { display: flex; gap: 12px; padding: 12px; align-items: center; }
+      #timeline, #rhythm { display: flex; gap: 12px; padding: 12px; align-items: center; }
     </style>
   </head>
   <body>
@@ -21,6 +21,14 @@
       <button id="play" type="button">일시정지</button>
       <button id="restart" type="button">처음부터</button>
       <output id="step"></output>
+    </div>
+    <div id="rhythm">
+      <span>같이 일하는 리듬 (r4, 타임라인이 끝난 뒤)</span>
+      <button id="typing" type="button">타자 (누르는 동안, 뗀 뒤 1.5초)</button>
+      <label><input id="away" type="checkbox" /> 자리 비움</label>
+      <button id="nudge" type="button">조르기 (nudges + 1)</button>
+      <button id="prompt" type="button">프롬프트 받기 (3초 생각)</button>
+      <button id="long-think" type="button">긴 생각 (50초 생각, 턴 2분 10초)</button>
     </div>
     <canvas id="stage"></canvas>
     <div id="controls">

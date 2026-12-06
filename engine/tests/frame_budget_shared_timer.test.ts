@@ -58,7 +58,8 @@ it("같은 상황의 두 고양이는 상황에 들어간 시각이 달라도 �
   const late = START + 5 * STEP + 40;
   let joined = false;
   const framesSeen = new Set<number>();
-  for (let k = 1; k <= SHARED_FPS * 10; k++) {
+  // 생각한 지 10초가 되면 서성이기 시작하므로(specs/2026-12-06-work-rhythm.md D6) 그 전까지 본다
+  for (let k = 1; k < SHARED_FPS * 10; k++) {
     const t = START + k * STEP;
     if (!joined && t >= late) {
       w.apply(session("b", "r4", "thinking"));

@@ -116,6 +116,8 @@ it("생각 중인 고양이는 1분이 지나도 멈추지 않는다", () => {
   run(w, 0, PAUSED / 1000);
   const after = run(w, PAUSED, 5);
   expect(after.changes).toBeGreaterThan(0);
-  // 매 틱 바뀔 수 있으므로 next는 언제나 지금 이하다
-  expect(after.late.length).toBe(5 * SHARED_FPS);
+  // 40초가 넘은 생각은 졸며 숨쉬기(500ms마다)와 `...`가 바뀔 때만 다시 그린다(specs/2026-12-06-work-rhythm.md D6).
+  // 그래서 next는 지금 뒤이지만 Infinity가 되지 않고, 5초 동안 숨쉬기만으로 9번 넘게 바뀐다
+  expect(after.changes).toBeGreaterThanOrEqual(9);
+  expect(after.last.next).not.toBe(Infinity);
 });

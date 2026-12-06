@@ -203,8 +203,9 @@ for (const ms of [300, 1200, 2600]) {
     const w = world();
     const { t, frame } = ranAway(w, ms);
     w.apply(session("a", "r1", "idle"));
-    const after = watch(w, t, 1500);
-    // 턴이 끝난 깜빡임(E1)은 달려오는 동안 시작해 제자리에서 Idle(A2)로 이어진다
+    // E1은 1.5초다(specs/2026-12-06-work-rhythm.md D3). 끝난 뒤 Idle(A2)까지 보려고 2.5초를 본다
+    const after = watch(w, t, 2500);
+    // 턴이 끝난 꼬리 세우기(E1)는 달려오는 동안 시작해 제자리에서 Idle(A2)로 이어진다
     const home = expectRunHome(frame, after, "E1", "A2");
     expect(new Set(after.map(({ frame: later }) => r1(later).situation))).toEqual(new Set(["E1", "A2"]));
     expect(r1Cat(after.at(-1)!.frame)).toMatchObject({ name: "idle_loaf", x: HOME.x, y: HOME.y });

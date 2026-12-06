@@ -19,10 +19,11 @@ it("zoom을 켜면 확대된 방만 그려지고, 끄면 네 방이 같은 품�
   const w = world(() => picks[n++]);
   w.setRooms(rooms("r1", "r2", "r3", "r4"), 0);
   w.apply(session("s1", "r1", "working"));
-  w.apply(session("s2", "r2", "thinking"));
+  // 확대되는 r2는 조용한 작업이다. 생각 중(A3)이면 10초 뒤 서성여(specs/2026-12-06-work-rhythm.md D6) 아래 자리를 볼 수 없다
+  w.apply(session("s2", "r2", "working"));
   w.apply(session("s4", "r4", "idle"));
   const before = w.frame(BOX, 2).rooms;
-  expect(before.map((r) => r.situation)).toEqual(["A4", "A3", "A1", "A2"]);
+  expect(before.map((r) => r.situation)).toEqual(["A4", "A4", "A1", "A2"]);
 
   for (let round = 0; round < 3; round++) {
     const on = BOX + 10_000 * (round + 1);
@@ -31,7 +32,7 @@ it("zoom을 켜면 확대된 방만 그려지고, 끄면 네 방이 같은 품�
       const frame = w.frame(t, 2);
       expect(frame.rooms).toEqual([before[1]]);
       // 확대된 방의 고양이는 그 방 아랫변 가운데에 선다
-      expect(frame.sprites.filter((s) => s.kind === "cat")).toMatchObject([{ name: "chatter_alert", x: (806 - 96) / 2, y: 486 - 96 }]);
+      expect(frame.sprites.filter((s) => s.kind === "cat")).toMatchObject([{ name: "knead_sit", x: (806 - 96) / 2, y: 486 - 96 }]);
     }
 
     const off = on + 3000;

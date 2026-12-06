@@ -30,6 +30,11 @@ export const FRAME_MS: Record<string, number> = {
   // 커서 따라오기의 덮치기·드러눕기도 시작값이다 (specs/2026-12-06-cursor-follow.md D6). 드러누운 고양이는 꼬리만 툭 치므로 느리게 넘긴다
   pounce: 125,
   flop_side: 500,
+  // 같이 일하는 리듬의 네 그림도 시작값이다 (specs/2026-12-06-work-rhythm.md D7). 오래 이어지는 졸기는 느리게 넘긴다
+  perk_up: 125,
+  sit_tail_up: 125,
+  loaf_doze: 500,
+  yawn: 250,
 };
 
 /** 모든 고양이를 한 번에 표본하는 빈도. 03 문서 4.14의 "6–12fps 공유 타이머" 안에서 골라 사용자가 확정한 값이고, 타이머는 호스트가 돌린다. */

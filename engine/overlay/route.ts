@@ -3,7 +3,7 @@
 import type { SceneAtlas } from "../src/atlas";
 import { drawSprites, type SheetImages } from "../src/draw";
 import type { SessionView } from "../src/situation";
-import type { BrokerMessage, Room, Spot, Sprite, Tab, World } from "../src/world";
+import type { BrokerMessage, Presence, Room, Spot, Sprite, Tab, World } from "../src/world";
 
 /** WT 창 하나에서 지금 보이는 방 전체. rect는 그 창 왼쪽 위 기준 물리 px다 (`broker/README.md`). */
 export interface RoomsMessage {
@@ -13,6 +13,15 @@ export interface RoomsMessage {
   rooms: Room[];
   /** 가려진 탭 가운데 분할 창을 본 적이 있는 것. 없으면 브로커가 보내지 않는다 */
   tabs?: Tab[];
+  /** PC 입력이 5분 없었는지. 오버레이가 모든 창에 같은 값을 싣고 거짓이면 브로커가 보내지 않는다 (specs/2026-12-06-work-rhythm.md D4) */
+  away?: boolean;
+  /** 쉬지 않고 입력이 50분 이어진 횟수. 늘기만 하고 0이면 브로커가 보내지 않는다 (같은 스펙 D5) */
+  nudges?: number;
+}
+
+/** 창 단위 값. 빠진 값은 브로커가 뺀 거짓·0이다. */
+function presence(msg: RoomsMessage): Presence {
+  return { away: msg.away ?? false, nudges: msg.nudges ?? 0 };
 }
 
 /** 오버레이가 받는 ws 메시지. 엔진이 아는 메시지에 방 목록이 더해진다. */
@@ -24,13 +33,14 @@ export type HostMessage =
 /** ws 메시지 하나를 반영한다. window는 이 오버레이 창이 덮는 WT 창이다. 다른 창의 방은 버린다. */
 export function route(world: World, msg: HostMessage, window: number, t: number): void {
   if (msg.type === "rooms") {
-    if (msg.window === window) world.setRooms(msg.rooms, t, msg.tabs);
+    if (msg.window === window) world.setRooms(msg.rooms, t, msg.tabs, presence(msg));
     return;
   }
   world.apply(msg);
   if (msg.type === "snapshot") {
     const mine = msg.rooms.find((r) => r.window === window);
-    world.setRooms(mine?.rooms ?? [], t, mine?.tabs);
+    // 자기 창이 없는 스냅숏은 창 단위 값을 싣지 않았으므로 앞 값을 그대로 둔다
+    world.setRooms(mine?.rooms ?? [], t, mine?.tabs, mine && presence(mine));
   }
 }
 
