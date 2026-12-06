@@ -24,11 +24,15 @@ function roomsWith(cursors: Record<string, Dot | null>, held = false): Room[] {
   return ["r1", "r2"].map((id) => ({ runtime_id: id, rect: RECTS[id], ...(cursors[id] && { cursor: cursors[id]! }), ...(id === "r1" && held && { held }) }));
 }
 
-/** r1과 r2가 1분 쉬어 멈추고 아무 유휴 동작도 하지 않는 첫 틱. r1의 세션이 없으면 r1은 잔다. */
-function settle(w: World, r1Phase: "idle" | null, r2Phase: "idle" | "thinking"): number {
+/**
+ * r1과 r2가 1분 쉬어 멈추고 아무 유휴 동작도 하지 않는 첫 틱. 세션이 없는(null) 방의 고양이는 잔다.
+ * [의도] r1이 쉬는 테스트는 r2를 재운다. [이유] 전에는 r2에 생각 중인 세션을 두었는데, 좌우 옆방이 60초 넘게 쉬지 않으면 쉬는 r1이
+ * 그 벽까지 달려가 구경하게 되어 이 테스트가 보는 제자리의 r1이 없어진다 (specs/2026-12-06-neighbor-cats.md D3)
+ */
+function settle(w: World, r1Phase: "idle" | null, r2Phase: "idle" | "thinking" | null): number {
   w.setRooms(roomsWith({}), 0);
   if (r1Phase) w.apply(session("a", "r1", r1Phase));
-  w.apply(session("b", "r2", r2Phase));
+  if (r2Phase) w.apply(session("b", "r2", r2Phase));
   let t = 0;
   for (; t < PAUSED; t += STEP) w.frame(t, 1);
   for (; w.frame(t, 1).rooms.some((each) => each.act !== undefined); t += STEP) {
@@ -59,7 +63,7 @@ it("자는 고양이와 생각 중인 고양이는 구역의 커서에 반응하
 
 it("`!`가 뜬 고양이는 반응하지 않는다", () => {
   const w = world();
-  const t0 = settle(w, "idle", "thinking");
+  const t0 = settle(w, "idle", null);
   w.apply(session("a", "r1", "idle", { failures: 1 }));
   w.setRooms(roomsWith({ r1: LEFT_OF_CELL }), t0);
   for (let t = t0; t < t0 + TUNING.bangMs - STEP; t += STEP) {
@@ -73,7 +77,7 @@ it("`!`가 뜬 고양이는 반응하지 않는다", () => {
 // "있던 자리에서 제자리까지 달려 돌아온 뒤(길어야 0.5초) 새 상황을 그린다"로 바꿨다. 상황은 전처럼 그 틱부터 새 상황이다
 it("걸어가다 세션이 생각을 시작하면 그 틱부터 Thinking이고 0.5초 안에 제자리에서 그리며, Idle로 돌아와도 놓아 둔 커서에 다시 반응하지 않는다", () => {
   const w = world();
-  const t = walking(w, settle(w, "idle", "thinking"));
+  const t = walking(w, settle(w, "idle", null));
   w.apply(session("a", "r1", "thinking"));
   const frame = w.frame(t + STEP, 1);
   expect(room(frame, "r1")).toMatchObject({ situation: "A3" });
@@ -90,7 +94,7 @@ it("걸어가다 세션이 생각을 시작하면 그 틱부터 Thinking이고 0
 
 it("걸어가다 쥐이면 그 틱에 제자리에서 버둥거린다", () => {
   const w = world();
-  const t = walking(w, settle(w, "idle", "thinking"));
+  const t = walking(w, settle(w, "idle", null));
   w.setRooms(roomsWith({}, true), t + STEP);
   const frame = w.frame(t + STEP, 1);
   expect(room(frame, "r1")).toMatchObject({ situation: "D3" });
@@ -100,7 +104,7 @@ it("걸어가다 쥐이면 그 틱에 제자리에서 버둥거린다", () => {
 
 it("유휴 동작 중인 고양이는 동작을 마친 뒤에 반응한다", () => {
   const w = world();
-  const t0 = settle(w, "idle", "thinking");
+  const t0 = settle(w, "idle", null);
   w.ask("r1", "groom");
   w.frame(t0, 1);
   w.setRooms(roomsWith({ r1: LEFT_OF_CELL }), t0 + 500);

@@ -31,10 +31,14 @@ function setUp(first?: number): { w: World; t: number } {
   w.apply(session("a", "r1", "idle"));
   w.apply(session("b", "r2", "idle"));
   w.apply(session("c", "r3", "idle"));
-  w.apply(session("d", "r4", "thinking"));
+  // [의도] r4는 쉬다가 r1·r2·r3가 멈춘 뒤에 생각을 시작한다
+  // [이유] 처음부터 생각 중이면 60초 뒤 왼쪽 옆방 r3가 r4 쪽 벽까지 달려가 구경해, 쉬는 고양이 셋이 함께 하품하는 것을 볼 수 없다
+  //        (specs/2026-12-06-neighbor-cats.md D3. 구경하는 고양이는 유휴 동작을 하지 않는다)
+  w.apply(session("d", "r4", "idle"));
   let t = 0;
   for (; t < PAUSED; t += STEP) w.frame(t, 1);
   for (; w.frame(t, 1).rooms.some((each) => each.act !== undefined); t += STEP);
+  w.apply(session("d", "r4", "thinking"));
   return { w, t };
 }
 

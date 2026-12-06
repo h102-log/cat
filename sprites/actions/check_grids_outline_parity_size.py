@@ -18,6 +18,8 @@
   -> 앉은 세 동작은 얼굴 줄과 꾹꾹이가 든 앞발 줄 밖이 같고, 모든 프레임에서 몸통 줄(22~33번)이 같다.
      작업 변주의 `look_up`도 얼굴만 고치므로 같은 몸통 줄을 쓴다 (specs/2026-12-06-work-variety.md D5).
      고개를 숙이는 `sniff_floor`는 턱이 가슴을 덮어, 덮이지 않은 몸통 줄을 check_work_variety_keyposes_and_kittens.py가 본다.
+     이웃 짝 동작의 `nose_boop`·`paw_tap`은 몸을 칸 안에서 오른쪽으로 밀어(gen_actions.WALL_SHOVE), 민 만큼 옮긴 몸통을
+     check_neighbor_keyposes_edge_and_heart.py가 본다 (specs/2026-12-06-neighbor-cats.md D5).
      box_peek의 머리 도트는 모든 프레임에서 식빵 격자의 머리와 같다.
 - 4.2 표 "종이컵: 세운 모양, 누운 모양 / 골판지 상자: 닫힌 모양, 열린 모양 / 먼지 구름: 2프레임 / 말풍선: `...` `!` `💢` `?` `♥`"
   -> 소품 목록이 표와 같다.
@@ -43,6 +45,8 @@ FRAME_COUNTS = {
     "paw_swat": 2, "pounce": 3, "flop_side": 2, "perk_up": 2, "sit_tail_up": 2, "loaf_doze": 2, "yawn": 2,
     # 작업 변주 (specs/2026-12-06-work-variety.md D5)
     "sniff_floor": 2, "look_up": 2, "wall_bang": 3, "kitten_walk": 2, "kitten_sit": 1,
+    # 이웃 짝 동작 (specs/2026-12-06-neighbor-cats.md D5)
+    "nose_boop": 2, "paw_tap": 2,
 }
 # README 4.2 표의 소품
 PROP_NAMES = ["cup", "cup_lying", "box_closed", "box_open", "dust_1", "dust_2",

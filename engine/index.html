@@ -12,7 +12,7 @@
       input[type="number"] { width: 64px; margin-left: 6px; }
       #per-action { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 12px; margin-top: 8px; }
       #per-action label { display: flex; justify-content: space-between; }
-      #timeline, #rhythm { display: flex; gap: 12px; padding: 12px; align-items: center; }
+      #timeline, #rhythm, #neighbors { display: flex; gap: 12px; padding: 12px; align-items: center; }
     </style>
   </head>
   <body>
@@ -29,6 +29,12 @@
       <button id="nudge" type="button">조르기 (nudges + 1)</button>
       <button id="prompt" type="button">프롬프트 받기 (3초 생각)</button>
       <button id="long-think" type="button">긴 생각 (50초 생각, 턴 2분 10초)</button>
+    </div>
+    <div id="neighbors">
+      <span>이웃 고양이끼리 (아래쪽 r3·r4, 타임라인이 끝난 뒤)</span>
+      <button id="boop" type="button">코 인사</button>
+      <button id="tap" type="button">앞발 톡 (r3이 앞발)</button>
+      <button id="busy" type="button">바쁜 이웃 (r3이 75초 생각, 60초 뒤 r4가 구경)</button>
     </div>
     <canvas id="stage"></canvas>
     <div id="controls">

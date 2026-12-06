@@ -1408,6 +1408,100 @@ KITTEN_SIT = [r + "." * 8 for r in KITTEN_HEAD] + """
 ..#################..........
 """.strip("\n").split("\n")
 
+# 아래 두 동작은 좌우로 맞닿은 이웃 고양이끼리 분할선에서 하는 짝 동작에 쓴다 (specs/2026-12-06-neighbor-cats.md D2, D5, README 7장 48~50).
+# 정면 앉기의 오른쪽 보기(sit_look 1번)를 고쳐 만들어 배치 sit의 품종 규칙을 그대로 쓴다. 코 끝과 앞발 끝이 칸 오른쪽 끝 열(47번)에 닿게
+# 격자 왼쪽에 WALL_SHOVE칸을 비워 몸을 칸 안에서 오른쪽으로 민다(33열 정면 앉기 격자를 칸 가운데에 놓을 때보다 5칸 오른쪽). 엔진은 칸 오른쪽 변을 분할선 쪽 벽에 대고, 왼쪽 벽이면 뒤집어 그린다(wall_bang과 같음)
+WALL_SHOVE = 12
+
+
+def wide(rows):
+    """정면 앉기 격자의 오른쪽을 비워 칸 너비에서 WALL_SHOVE를 뺀 너비로 늘인다. 귀 블록(coats.EARS)의 자리는 그대로다."""
+    return [r + "." * (CELL - WALL_SHOVE - len(r)) for r in rows]
+
+
+def to_wall(rows):
+    """격자를 칸 너비로 만들며 몸을 WALL_SHOVE칸 오른쪽으로 민다. 품종을 입힌 뒤에 적용해 무늬가 몸과 함께 옮겨 간다."""
+    return ["." * WALL_SHOVE + r for r in rows]
+
+
+# nose_boop: 오른쪽을 보는 얼굴(SIT_FACE_SIDE)의 주둥이를 뺨 밖으로 1칸 내밀어 코를 앞 끝에 두고, 입은 코 뒤 아래로 옮겼다.
+# 0번은 눈을 뜨고, 1번은 꾹꾹이와 같은 ^^로 감는다. 머리는 품종을 입힌 뒤 head_out으로 내민다
+BOOP_FACE = """
+........#fhhhhhhhhhhhhhhhhhhhhh#.
+........#hhhhhhhhhhhhhhhhhhhhhh#.
+.......#Shhhhhhhhhhhhhhhhhhhhhhh#
+.......#hhhhhhhhhhKKhhhhhhhhhKKh#
+.......#SSShhhhhhIWKKhhhhhhhjWKJ#
+.......#ShhhhhhhhIKKKhhhhhhhjKKJ#
+.###...#hhhhhhhhhIKKKhhhhhhhhKKJ##
+#ttt#..#ShhhShhhhhhhhhhhhmmmmmmNN#
+#tttt#..#SSShShhhhhhhmmmmmmmmmNN#.
+.#tttU#.#SShhhhmmmmmmmmmmmmMMmmm#.
+""".strip("\n").split("\n")
+BOOP_SHUT_FACE = """
+........#fhhhhhhhhhhhhhhhhhhhhh#.
+........#hhhhhhhhhhhhhhhhhhhhhh#.
+.......#Shhhhhhhhhhhhhhhhhhhhhhh#
+.......#hhhhhhhhhhhhhhhhhhhhhhhh#
+.......#SSShhhhhhhhhhhhhhhhhhhhh#
+.......#ShhhhhhhhKKKhhhhhhhhKKKh#
+.###...#hhhhhhhhKhhhKhhhhhhKhhhK##
+#ttt#..#ShhhShhhhhhhhhhhhmmmmmmNN#
+#tttt#..#SSShShhhhhhhmmmmmmmmmNN#.
+.#tttU#.#SShhhhmmmmmmmmmmmmMMmmm#.
+""".strip("\n").split("\n")
+BOOP = wide(ALERT[:11] + BOOP_FACE + ALERT[21:])
+BOOP_SHUT = wide(ALERT[:11] + BOOP_SHUT_FACE + ALERT[21:])
+# 머리를 내미는 칸 수: 0번(고개를 내밂), 1번(코를 맞댐). 1번에서 코 끝 외곽선이 47번 열에 닿는다
+BOOP_LEAN = (1, 2)
+
+
+def head_out(rows, n):
+    """정면 앉기 격자의 머리(SIT_HEAD의 오른쪽)를 n칸 오른쪽으로 내민다. 몸·꼬리는 그대로다.
+
+    머리 왼쪽 외곽선 바로 왼쪽 열을 n번 더 놓아 벌어진 자리를 메운다. 그 열은 턱 위로는 비어 있고, 턱 옆(23·24번 줄)은
+    목의 그늘(v)이라 목이 늘어난다. 늘어난 목 위의 등선(22번 줄)과 내민 턱 밑(25번 줄)은 외곽선으로 잇는다.
+    head_down과 같이 품종을 입힌 뒤에 적용해 귀 블록·무늬가 머리와 함께 옮겨 간다. 격자 오른쪽 n열은 비어 있어야 한다.
+    """
+    top = len(rows) - len(ALERT)
+    g = [list(r) for r in rows]
+    for y in range(top + len(SIT_HEAD)):
+        seam = SIT_HEAD[max(y - top, 0)] - 1
+        g[y] = g[y][:seam + 1] + [g[y][seam]] * n + g[y][seam + 1:len(g[y]) - n]
+    for x in range(11, 10 + n):
+        g[top + 22][x] = "#"
+    for x in range(27, 27 + n):
+        g[top + 25][x] = "#"
+    return ["".join(r) for r in g]
+
+
+# paw_tap: 가까운(오른쪽) 앞발을 든다. 0번은 팔꿈치를 굽혀 앞발을 가슴 옆으로 들고, 1번은 같은 높이(30·31번 줄)로 팔을 곧게 뻗어
+# 앞발 끝이 칸 오른쪽 끝 열에 닿는다. 앞발이 떠난 아래 자리(31~37번 줄의 20번 열부터)는 비우고, 남은 앞발의 오른쪽에서 외곽선을 닫는다
+TAP_UP = (0, 29, """
+    ..#U##kTTkkkkkkkkkccccccck####
+    ..#U#TkkTTkkkTkkkkkccccckvvpp#
+    ..#t#TTkkkkkk#kkkkk#ccc#kvvvpp#
+    ...##kTTkkkkk#vkkkk#cc#vvvvv##.
+    ....#kkkkkkkk##kkkk#########..
+    ....#kkkkkkkkk#kkkk#.......
+    .....#kkkkkkTT#kkkk#.......
+    .....#TkkkTTTT#pppp#.......
+    ......#kkkkkkkk#pppp#......
+    .......##############......
+""")
+TAP_OUT = (0, 29, """
+    ..#U##kTTkkkkkkkkkccccccck#########.
+    ..#U#TkkTTkkkTkkkkkccccckkkkkkkkppp#
+    ..#t#TTkkkkkk#kkkkk#ccc#kvvvvvvvppp#
+    ...##kTTkkkkk#vkkkk#cc#############.
+    ....#kkkkkkkk##kkkk###.....
+    ....#kkkkkkkkk#kkkk#.......
+    .....#kkkkkkTT#kkkk#.......
+    .....#TkkkTTTT#pppp#.......
+    ......#kkkkkkkk#pppp#......
+    .......##############......
+""")
+
 
 def build(coat=lambda layout, rows: rows):
     """동작 -> 프레임 격자들. coat(배치, 격자)는 조각을 덮은 키포즈 격자에 품종을 입힌다 (coats.py).
@@ -1462,6 +1556,9 @@ def build(coat=lambda layout, rows: rows):
                       mirror(coat("rear", patch(REAR, REAR_NEAR_IN, REAR_FAR_OUT)))],
         "kitten_walk": [coat("kitten", KITTEN_WALK), coat("kitten", patch(KITTEN_WALK, KITTEN_STEP))],
         "kitten_sit": [coat("kitten_sit", KITTEN_SIT)],
+        # 이웃 짝 동작: 고개를 내밂 → 코를 맞대고 눈 감음, 앞발 듦 → 분할선 쪽으로 톡 (README 7장 48, 49)
+        "nose_boop": [to_wall(head_out(sit(BOOP), BOOP_LEAN[0])), to_wall(head_out(sit(BOOP_SHUT), BOOP_LEAN[1]))],
+        "paw_tap": [to_wall(sit(wide(SIT_SIDE), TAP_UP)), to_wall(sit(wide(SIT_SIDE), TAP_OUT))],
     }
 
 
@@ -1513,8 +1610,9 @@ SCENE_COLS = 5
 
 
 # 머리가 칸의 오른쪽 변(벽)에 붙는 동작. 말풍선을 머리의 왼쪽 위(방 안쪽)에 둬 벽 너머 옆방으로 나가지 않게 한다
-# (specs/2026-12-06-work-variety.md D4 "💢는 방 안쪽", README 7장 45)
-BUBBLE_INSIDE = {"wall_bang"}
+# (specs/2026-12-06-work-variety.md D4 "💢는 방 안쪽", README 7장 45).
+# 이웃 짝 동작도 칸 오른쪽 변을 분할선에 대므로, ♥가 분할선 너머 짝의 얼굴을 덮지 않게 같은 쪽에 둔다 (README 7장 50)
+BUBBLE_INSIDE = {"wall_bang", "nose_boop", "paw_tap"}
 
 
 def prop_at(cat, name, action=None):
@@ -1616,6 +1714,7 @@ ANCHORED = {
     # 작업 변주: 조용한 작업(A4)의 도구 그림에도 `!`를 얹고(상자를 그리는 셸은 box_peek), 벽 두들기기는 하악질처럼 💢를 띄운다
     # (specs/2026-12-06-work-variety.md D2, D5). 새끼는 ♥ 자리만 둔다
     "sniff_floor": ["bubble_bang"], "look_up": ["bubble_bang"], "wall_bang": ["bubble_anger"],
+    # 이웃 짝 동작(nose_boop, paw_tap)은 Idle 위의 연출이라 `!`·`...`를 얹지 않고, 아래에서 ♥ 자리만 둔다 (specs/2026-12-06-neighbor-cats.md D5)
 }
 # 클릭 ♥는 하던 동작 위에 얹으므로 모든 동작에 `bubble_heart`의 자리를 둔다. 자리는 다른 말풍선과 같은 규칙(머리의 오른쪽 위)이다
 # (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3)

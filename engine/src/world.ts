@@ -2,6 +2,7 @@
 import type { SceneAtlas } from "./atlas";
 import { HOME_AT, homeOf, touching, wallSide, type At, type Rect } from "./rooms";
 import { advance, here, nearNext, nearPose, notice, playing, type Dot, type Mood, type Near, type NearPhase, type NearPose, type Pointer } from "./near";
+import { duetPose, PAIR_KINDS, running, runTo, stepped, watchPose, type Duet, type PairKind, type Watch } from "./neighbors";
 import { frameAt } from "./player";
 import {
   actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, muse, oneShotMs, ownSituation, paceEnds, pose, type Act, type IdleAct,
@@ -117,6 +118,17 @@ export interface RoomState {
   wall?: "run" | "bang";
   /** 그 방에 그린 새끼 고양이 수(세션의 서브에이전트 수, 많아야 TUNING.kittenMax). 그리지 않으면 없다 (같은 스펙 D3) */
   kittens?: number;
+  /**
+   * 좌우로 맞닿은 옆방의 쉬는 고양이와 짝 동작을 하는 중이면, 분할선 쪽 벽까지 달려가는 중(run)인지 코 인사(boop)·앞발 톡(tap)을
+   * 하는 중인지(먼저 닿아 짝을 기다리는 동안과, 앞발 톡을 받는 고양이도 그 종류다). 그동안에도 situation은 A2다. 다 하고 제자리로
+   * 달려 돌아오는 동안은 dash다. 아니면 없다 (specs/2026-12-06-neighbor-cats.md D1·D2)
+   */
+  pair?: "run" | PairKind;
+  /**
+   * 오래 일하는 좌우 옆방을 구경하러 그쪽 벽까지 달려가는 중(run)인지, 벽에 붙어 앉아 구경하는 중(sit)인지. 그동안에도 situation은
+   * A2다. 아니면 없다 (같은 스펙 D3)
+   */
+  watch?: "run" | "sit";
 }
 
 /** 제자리를 떠나 그려진 방 고양이의 지금 가로 자리. x는 제자리에서 잰 도트이고 왼쪽이 음수다 (specs/2026-12-06-cursor-follow.md D4) */
@@ -138,7 +150,7 @@ export interface Frame {
   next: number;
   /**
    * 낙하(D4)·착지(D5)하거나 가로로 움직이는(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기, 생각하며 걷기,
-   * 짜증 나 벽까지 달려가기) 방 고양이가 있는지.
+   * 짜증 나 벽까지 달려가기, 짝 동작·구경하러 벽까지 달려가기) 방 고양이가 있는지.
    * 참인 동안 호스트는 공유 타이머의 격자를 기다리지 않고 화면이 갱신될 때 frame()을 부른다
    */
   smooth: boolean;
@@ -188,8 +200,11 @@ interface Cat {
   restUntil: number;
   /** 지금 있는 가로 자리. 제자리에서 잰 도트이고 왼쪽이 음수다. 마지막으로 그린 몸의 자리이고, 움직임을 끝까지 마치면 0이다 */
   away: number;
-  /** 제자리로 달려 돌아오는 중이면 떠난 자리(도트), 달리기 시작한 시각, 걸리는 시간(ms) */
-  dash: { from: number; since: number; ms: number } | null;
+  /**
+   * 제자리로 달려 돌아오는 중이면 떠난 자리(도트), 달리기 시작한 시각, 걸리는 시간(ms). stepped는 짝 동작·구경을 마치거나 그만두고
+   * 돌아오는 것이라 이웃 달리기처럼 묶어 그리는지다(neighbors.ts의 stepped)
+   */
+  dash: { from: number; since: number; ms: number; stepped?: true } | null;
   /** 우다다(A5)를 시작한 자리(도트). 떠나 있던 고양이는 있던 자리에서 달리기 시작한다 */
   runFrom: number;
   /** 놀고 난 뒤 눌러앉은 자리(도트). 아니면 null이다 */
@@ -216,6 +231,10 @@ interface Cat {
   wall: Wall | null;
   /** 그 방 세션의 서브에이전트만큼 나타난 새끼 고양이들. 서브에이전트가 없거나 세션이 없으면 null이다 */
   brood: Brood | null;
+  /** 좌우로 맞닿은 옆방 고양이와 하는 짝 동작. 벽까지 달려가 동작을 마칠 때까지만 있다 (specs/2026-12-06-neighbor-cats.md D1·D2) */
+  duet: Duet | null;
+  /** 오래 일하는 좌우 옆방을 구경하는 길. 그 벽까지 달려가거나 앉아 구경하는 동안에만 있다 (같은 스펙 D3) */
+  watch: Watch | null;
 }
 
 /** 엄마 방에 나타난 새끼 고양이 하나 (specs/2026-12-06-work-variety.md D3). */
@@ -372,7 +391,15 @@ interface Staged {
   /** 제자리의 고양이 칸에서 방의 왼쪽·오른쪽 벽까지 남은 도트 수 */
   left: number;
   right: number;
+  /** 방의 사각형과 제자리 칸의 위쪽 변(캔버스 픽셀). 짝과 이웃을 고를 때 쓴다 */
+  rect: Rect;
+  homeY: number;
+  /** 그 방의 세션을 쉬지 않는 phase로 처음 본 시각. 세션이 없거나 쉬면 null이다 (specs/2026-12-06-neighbor-cats.md D3) */
+  busy: number | null;
 }
+
+/** 시킬 수 있는 동작이 짝 동작인지. */
+const isPair = (kind: IdleAct | PairKind): kind is PairKind => (PAIR_KINDS as string[]).includes(kind);
 
 /** 벽까지 dots 도트가 남았을 때 어슬렁으로 걸을 수 있는 걸음 수. */
 const stridesIn = (dots: number) => Math.floor(dots / TUNING.ambleStepDots);
@@ -401,9 +428,13 @@ export class World {
   // [의도] 프롬프트 받기(E2)와 장난감 쥐도 세션에 달아 둔다. perk는 아직 그리지 않은 프롬프트, toy는 2분 넘게 걸린 턴을 마친 뒤
   //        다음 프롬프트 전까지이고, toyAt은 쥐를 놓은 고양이 자리다
   // [이유] `failures`와 같이 늘기만 하는 횟수가 늘어난 메시지에만 반응한다 (specs/2026-12-06-work-rhythm.md D1·D3)
+  // [의도] busy는 그 세션을 쉬지 않는 phase로 처음 본 표본의 시각이고, 쉬는 메시지를 받으면 지운다. 쉬지 않는 phase끼리 바뀌어도
+  //        (생각 중 → 도구 실행 → 권한 대기) 그대로다
+  // [이유] 오래 일하는 옆방을 60초 뒤에 구경한다 (specs/2026-12-06-neighbor-cats.md D3 "엔진이 그 세션을 쉬지 않는 phase로 처음 본
+  //        때부터 센다"). 메시지에는 시각이 없어 그 뒤 첫 frame()의 시각으로 둔다
   private sessions = new Map<
     string,
-    { view: SessionView; blink: boolean; bang: boolean; bangAt: number; perk: boolean; toy: boolean; toyAt: At | null }
+    { view: SessionView; blink: boolean; bang: boolean; bangAt: number; perk: boolean; toy: boolean; toyAt: At | null; busy: number | null }
   >();
   private tabs: Tab[] = [];
   // [의도] 방과 짝짓지 못한 세션(stray)은 방들의 아래쪽에, 가려진 탭의 세션은 그 탭 머리에 한 마리로 보인다
@@ -416,8 +447,8 @@ export class World {
   // [이유] 웹뷰가 다시 그리는 비용은 넓이·마릿수와 무관해(초당 1회에 약 1%) 고양이마다가 아니라 창 단위로 세어야
   //        고양이가 늘어도 유휴 CPU가 같다. 사용자가 "창마다 평균 1분에 한 번"을 골랐다 (specs/2026-12-05-idle-acts.md D1·D6)
   private idleDue: number | null = null;
-  /** ask()로 시킨 유휴 동작. 다음 frame()에서 시작한다 */
-  private asked = new Map<string, IdleAct>();
+  /** ask()로 시킨 유휴 동작이나 짝 동작. 다음 frame()에서 시작한다 */
+  private asked = new Map<string, IdleAct | PairKind>();
   // [의도] 커서가 마지막으로 든 방과, 그 커서의 캔버스 가로 자리(px). 다른 쉬는 방 고양이의 눈길(D5)에 쓴다
   // [이유] 오버레이에 창 단위 값을 더하지 않고, 커서가 든 방의 `cursor`와 제자리로 엔진이 계산한다
   //        (specs/2026-12-06-cursor-follow.md D5). 커서가 창을 떠난 뒤 1초 동안은 마지막 자리를 본다
@@ -452,7 +483,7 @@ export class World {
       palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity,
       shown: "A1", since: t, still: fresh(t), act: null, cursor: null, movedAt: -Infinity, goneAt: -Infinity, speed: 0, near: null, nearSeen: -Infinity,
       restUntil: -Infinity, away: 0, dash: null, runFrom: 0, stay: null, homing: null, playedAt: t, pets, heartAt: -Infinity,
-      typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null, wall: null, brood: null,
+      typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null, wall: null, brood: null, duet: null, watch: null,
     };
   }
 
@@ -490,6 +521,9 @@ export class World {
         cat.stay = null;
         cat.homing = null;
         cat.wall = null;
+        // 짝 동작의 짝은 다음 frame()에서 짝이 보이지 않는 것을 보고 그만둔다
+        cat.duet = null;
+        cat.watch = null;
         cat.typing = false;
         cat.dozing = false;
         cat.rouse = null;
@@ -549,7 +583,9 @@ export class World {
           const old = before.get(view.session_id);
           const prompted = typeof view.prompts === "number" && typeof old?.view.prompts === "number" && view.prompts > old.view.prompts;
           const toy = old?.toy === true && !prompted;
-          return [view.session_id, { view, blink: false, bang: false, bangAt: -Infinity, perk: false, toy, toyAt: toy ? old.toyAt : null }];
+          // 앞에서도 쉬지 않던 세션은 처음 본 시각을 잇는다. 스냅숏으로 처음 받은 세션은 받은 뒤 첫 frame()부터 센다
+          const busy = view.phase !== "idle" ? (old?.busy ?? null) : null;
+          return [view.session_id, { view, blink: false, bang: false, bangAt: -Infinity, perk: false, toy, toyAt: toy ? old.toyAt : null, busy }];
         }),
       );
     } else if (msg.type === "session") {
@@ -568,6 +604,7 @@ export class World {
       this.sessions.set(msg.session_id, {
         view: msg, blink, bang: (before?.bang ?? false) || failed, bangAt: before?.bangAt ?? -Infinity,
         perk: (before?.perk ?? false) || prompted, toy, toyAt: toy ? (before?.toyAt ?? null) : null,
+        busy: msg.phase !== "idle" ? (before?.busy ?? null) : null,
       });
     } else {
       this.sessions.delete(msg.session_id);
@@ -575,10 +612,12 @@ export class World {
   }
 
   /**
-   * 방 runtime_id의 고양이에게 유휴 동작 kind를 시킨다. 다음 frame()에서 시작하고, 하던 고양이가 있으면 그만둔다.
+   * 방 runtime_id의 고양이에게 유휴 동작 kind를 시킨다. 다음 frame()에서 시작하고, 하던 고양이(짝 동작 포함)가 있으면 그만둔다.
    * 그때 그 고양이가 Idle(A2)이 아니거나 걸을 틈이 없는 방의 어슬렁이면 하지 않는다. 플레이그라운드가 동작을 보이려고 쓴다.
+   * kind가 짝 동작(boop 코 인사, tap 앞발 톡)이면 그 고양이와 짝(좌우로 맞닿은 방의 쉬는 고양이, 제자리 높이 차이가 칸 한 변 이내)이
+   * 함께 하고, 앞발 톡은 시킨 고양이가 앞발을 내민다. 짝이 없으면 하지 않는다 (specs/2026-12-06-neighbor-cats.md D1·D2).
    */
-  ask(runtime_id: string, kind: IdleAct): void {
+  ask(runtime_id: string, kind: IdleAct | PairKind): void {
     this.asked.set(runtime_id, kind);
   }
 
@@ -593,15 +632,126 @@ export class World {
     return { kind, since: t, dir, strides: Math.min(fits(dir), fewest + Math.floor(this.dice() * (most - fewest + 1))) };
   }
 
-  /** 하던 유휴 동작을 잇거나 그만두게 하고, 때가 되면 쉬는 고양이 한 마리에게 새로 시킨다. */
-  private direct(staged: Staged[], t: number): void {
+  /**
+   * 짝 동작을 하던 고양이와 구경하던 고양이가 그만둔다. 있던 자리를 지금 방의 벽 안으로 자른 데서 시각 t부터 제자리로 달려 돌아온다.
+   * 빠르기와 상한은 달려 돌아오기(settle)와 같고, 그리는 횟수는 벽까지 달려간 것과 같이 묶는다 (specs/2026-12-06-neighbor-cats.md D6)
+   */
+  private quit({ cat, left, right }: Staged, t: number): void {
+    cat.duet = null;
+    cat.watch = null;
+    cat.away = Math.max(Math.min(0, -left), Math.min(Math.max(0, right), cat.away));
+    if (cat.away === 0) return;
+    const ms = Math.min((Math.abs(cat.away) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs);
+    cat.dash = { from: cat.away, since: t, ms, stepped: true };
+  }
+
+  /** 반응하지 않은 커서가 이 고양이의 방에 있어 react()가 곧 반응을 시작할지. */
+  private wantsCursor(cat: Cat, t: number): boolean {
+    return cat.cursor !== null && cat.movedAt > cat.nearSeen && t - cat.movedAt < TUNING.nearBoredMs && t >= cat.restUntil;
+  }
+
+  /** ready 가운데 짝이 될 수 있는 두 마리들(왼쪽 방, 오른쪽 방). 좌우로 맞닿은 방이고 제자리 높이 차이가 칸 한 변(size px) 이내다. */
+  private couples(ready: Staged[], size: number): [Staged, Staged][] {
+    return ready.flatMap((west) =>
+      ready
+        .filter((east) => wallSide(west.rect, east.rect, TUNING.neighborGapPx) === 1 && Math.abs(west.homeY - east.homeY) <= size)
+        .map((east): [Staged, Staged] => [west, east]),
+    );
+  }
+
+  // [의도] 짝 동작은 두 고양이가 같은 표본에 함께 시작한다. 왼쪽 방 고양이는 오른쪽 벽, 오른쪽 방 고양이는 왼쪽 벽으로 달려가고,
+  //        둘 다 닿은 때(늦게 닿는 쪽)부터 TUNING.pairMs 동안 한다. 앞발 톡은 tapper가 앞발을 내밀고 짝은 그쪽을 보고 앉는다
+  // [이유] specs/2026-12-06-neighbor-cats.md D2. 달려가는 빠르기와 걸리는 시간의 상한은 달려 돌아오기·벽 두들기기와 같다
+  /** 짝 [west, east]에게 짝 동작 kind를 시각 t에 시작하게 한다. */
+  private pairUp([west, east]: [Staged, Staged], kind: PairKind, tapper: string | null, t: number): void {
+    const run = ({ cat, left, right }: Staged, side: -1 | 1) => runTo(side, cat.away, side < 0 ? Math.min(0, -left) : Math.max(0, right), t);
+    const toRight = run(west, 1);
+    const toLeft = run(east, -1);
+    const actAt = t + Math.max(toRight.ms, toLeft.ms);
+    const endAt = actAt + TUNING.pairMs;
+    const role = (id: string) => (kind === "boop" ? "boop" : id === tapper ? "tap" : "look");
+    west.cat.duet = { role: role(west.id), mate: east.id, run: toRight, actAt, endAt };
+    east.cat.duet = { role: role(east.id), mate: west.id, run: toLeft, actAt, endAt };
+  }
+
+  // [의도] 이웃 고양이끼리 하는 것을 잇거나 그만두게 하고, 오래 일하는 옆방의 구경을 시작한다. 짝 동작은 다 했거나(endAt), 둘 가운데
+  //        하나라도 쉬지 않게 되거나(세션 상태 변화, 옆방 구경, 쥠, `!`), 타자를 치거나, 그 방에 커서가 들어오거나 움직이거나, 짝이
+  //        보이지 않거나 그쪽 벽의 이웃이 아니게 되면 둘 다 그만둔다. 구경은 그 방이 쉬거나(세션이 없어짐 포함) 그쪽 벽의 이웃이 아니게
+  //        되거나, 구경하는 고양이에게 같은 것들이 오면 그만둔다. 그만둔 고양이는 있던 자리를 지금 방의 벽 안으로 자른 데서 제자리로
+  //        달려 돌아온다(settle)
+  // [이유] specs/2026-12-06-neighbor-cats.md D2·D3 "둘 가운데 하나라도 세션 상태가 바뀌거나 쥐이거나 커서·타자·`!`가 오면 둘 다 그 자리에서
+  //        그만두고 달려 돌아온다", "이웃이 쉬게 되면 달려 돌아온다". 커서는 그 고양이가 반응할 수 있을 때만 친다(드러누운 뒤 60초는
+  //        반응하지 않으므로 끊지 않는다. 끊으면 달려 돌아온 뒤 곧바로 다시 가기를 되풀이한다)
+  private neighbors(staged: Staged[], t: number): void {
+    const gap = TUNING.neighborGapPx;
+    const keeps = (one: Staged | undefined, since: number) =>
+      one !== undefined && one.shown === "A2" && !one.bang && !one.cat.typing && !(one.cat.movedAt > since && t >= one.cat.restUntil);
+    for (const one of staged) {
+      const duet = one.cat.duet;
+      if (!duet) continue;
+      const mate = staged.find((other) => other.id === duet.mate);
+      const paired = mate !== undefined && mate.cat.duet?.mate === one.id && wallSide(one.rect, mate.rect, gap) === duet.run.side;
+      // 두 고양이는 같은 것을 보므로 한 표본에 함께 그만둔다. 먼저 그만둔 쪽의 짝은 paired가 거짓이 된다
+      if (t < duet.endAt && paired && keeps(one, duet.run.since) && keeps(mate, duet.run.since)) continue;
+      this.quit(one, t);
+    }
+    // [의도] 구경하던 방이 쉬어도 같은 쪽 벽에 맞닿아 오래 바쁜 다른 방이 있으면 그 방으로 바꿔 벽에 머문다. 자리 비움이 시작되면
+    //        구경을 그만두고 달려 돌아와 존다
+    // [이유] 벽 두들기기(specs/2026-12-06-work-variety.md D4)처럼 쪽 단위로 이어야 키 큰 방 옆에 쌓인 두 방에서 헛걸음하지 않는다
+    //        (specs/2026-12-06-neighbor-cats.md D2·D3). 자리 비움 동안 쉬는 고양이는 존다(specs/2026-12-06-work-rhythm.md D4, 답)
+    for (const one of staged) {
+      const watch = one.cat.watch;
+      if (!watch) continue;
+      const there = (room: Staged | undefined): room is Staged =>
+        room !== undefined && room.busy !== null && wallSide(one.rect, room.rect, gap) === watch.run.side;
+      let busy = there(staged.find((other) => other.id === watch.room));
+      if (!busy) {
+        const other = staged.find((room) => there(room) && t >= room.busy! + TUNING.watchBusyMs);
+        if (other) {
+          one.cat.watch = { ...watch, room: other.id };
+          busy = true;
+        }
+      }
+      if (!busy || this.absent || !keeps(one, watch.run.since)) this.quit(one, t);
+    }
+    // [의도] 좌우로 맞닿은 옆방의 세션이 쉬지 않은 지 TUNING.watchBusyMs가 되면, 그 옆방의 쉬는 고양이(D1의 쉬는 조건, 높이는 보지
+    //        않음)가 그쪽 벽까지 달려가 앉는다. 양쪽이 다 그러면 먼저 바빠진 쪽(같으면 왼쪽)이고, 시작할 때 한 번 정한다. 반응할 커서가
+    //        있으면 커서에 먼저 반응하고, 그만둔 뒤 달려 돌아오는 동안에는 새로 가지 않아 제자리에 닿은 다음에 이웃이 아직 바쁘면 다시 간다
+    // [이유] specs/2026-12-06-neighbor-cats.md D3. 위아래 이웃(D4)은 wallSide가 0이다. 자리 비움 동안 쉬는 고양이는 졸고(D1의 "졸기
+    //        없음"), 돌아온 표본의 졸던 고양이는 기지개가 먼저다(specs/2026-12-06-work-rhythm.md D4, 답. 그 표본에는 absent가 이미 거짓이고
+    //        dozing은 아직 참이다). 수면·창 하단·탭 머리 고양이는 staged에 A2로 오지 않는다
+    if (this.absent) return;
+    for (const one of staged) {
+      const { cat } = one;
+      if (one.shown !== "A2" || one.bang || cat.away !== 0 || cat.dash || cat.homing || cat.rouse || cat.typing || cat.dozing) continue;
+      if (cat.act || cat.near || cat.duet || cat.watch || cat.stay !== null || this.wantsCursor(cat, t)) continue;
+      let best: { room: Staged; side: -1 | 1; busy: number } | null = null;
+      for (const room of staged) {
+        const side = wallSide(one.rect, room.rect, gap);
+        if (side === 0 || room.busy === null || t < room.busy + TUNING.watchBusyMs) continue;
+        if (!best || room.busy < best.busy || (room.busy === best.busy && side < best.side)) best = { room, side, busy: room.busy };
+      }
+      if (!best) continue;
+      const to = best.side < 0 ? Math.min(0, -one.left) : Math.max(0, one.right);
+      cat.watch = { room: best.room.id, run: runTo(best.side, cat.away, to, t) };
+    }
+  }
+
+  /**
+   * 하던 유휴 동작을 잇거나 그만두게 하고, 때가 되면 쉬는 고양이 한 마리(짝이 있으면 비율대로 짝 두 마리)에게 새로 시킨다.
+   * size는 고양이 칸 한 변의 캔버스 픽셀 수다.
+   */
+  private direct(staged: Staged[], t: number, size: number): void {
+    this.neighbors(staged, t);
     // `!`가 뜬 고양이는 하지 않는다. 유휴 동작의 그림에는 `!`의 자리가 없다
     const resting = staged.filter(({ shown, bang }) => shown === "A2" && !bang);
     // 새 동작은 제자리에 있는 고양이에게만 시킨다. 달려 돌아오는 고양이는 도착한 뒤에 한다. 걸어 돌아가는 고양이는 마지막 걸음에서
     // 제자리에 서 있어도 아직 그 차례의 동작 중이다
     // [의도] 타자를 치는 방의 쉬는 고양이에게는 새 유휴 동작을 시키지 않는다. 하던 동작은 마친 뒤에 지켜본다
     // [이유] 지켜보는 도중 유휴 동작이 끼어들어 지켜보기가 끊겼다(실제 창, specs/2026-12-06-work-rhythm.md D2)
-    const ready = resting.filter(({ cat }) => cat.away === 0 && !cat.dash && !cat.homing && !cat.rouse && !cat.typing);
+    // 짝 동작을 하거나 바쁜 이웃을 구경하는 고양이도 새 동작을 하지 않는다 (specs/2026-12-06-neighbor-cats.md D3). 칸보다 좁은 방에서는
+    // 벽에 닿아도 제자리라 away만으로는 가르지 못한다
+    const ready = resting.filter(({ cat }) => cat.away === 0 && !cat.dash && !cat.homing && !cat.rouse && !cat.typing && !cat.duet && !cat.watch);
     for (const { cat } of staged) {
       if (!cat.homing) continue;
       if (t >= cat.homing.since + homeMs(cat.homing.from, this.frameMs)) {
@@ -631,16 +781,20 @@ export class World {
     }
     for (const [id, kind] of this.asked) {
       const actor = ready.find((other) => other.id === id);
-      const act = actor && this.cast(kind, actor, t);
-      if (!act) continue;
-      // [의도] 시킨 동작을 시작하면 하던 유휴 동작과 걸어 돌아가기를 그만둔다. 걷다 만 고양이는 있던 자리에서 달려 돌아온다 (settle)
+      // 짝 동작은 시킨 고양이가 든 짝이 있을 때만 한다. 커서에 반응하는 고양이는 짝이 되지 않는다
+      const couple = actor && isPair(kind) ? this.couples(ready.filter(({ cat }) => !cat.near), size).find((two) => two.includes(actor)) : undefined;
+      const act = actor && !isPair(kind) ? this.cast(kind, actor, t) : null;
+      if (!act && !couple) continue;
+      // [의도] 시킨 동작을 시작하면 하던 유휴 동작과 걸어 돌아가기, 짝 동작을 그만둔다. 걷다 만 고양이는 있던 자리에서 달려 돌아온다 (settle)
       // [이유] 유휴 동작은 창마다 한 번에 한 마리만 하고(specs/2026-12-05-idle-acts.md D1), 눌러앉았던 고양이가 걸어 돌아가는 것은
-      //        그 차례의 동작이다 (specs/2026-12-06-cursor-follow.md D3)
-      for (const { cat } of staged) {
-        cat.act = null;
-        cat.homing = null;
+      //        그 차례의 동작이다 (specs/2026-12-06-cursor-follow.md D3). 짝 동작은 그 차례 하나다 (specs/2026-12-06-neighbor-cats.md D1)
+      for (const one of staged) {
+        one.cat.act = null;
+        one.cat.homing = null;
+        if (one.cat.duet) this.quit(one, t);
       }
-      actor.cat.act = act;
+      if (act) actor!.cat.act = act;
+      else this.pairUp(couple!, kind as PairKind, kind === "tap" ? id : null, t);
     }
     this.asked.clear();
 
@@ -652,7 +806,7 @@ export class World {
     for (const kind of ["wake", "yawn"] as const) {
       if (kind === "wake" ? !this.woke || this.absent : !this.nudged) continue;
       for (const { cat } of resting) {
-        if (cat.act || cat.near || cat.dash || cat.homing || cat.rouse || (kind === "wake" && !cat.dozing)) continue;
+        if (cat.act || cat.near || cat.dash || cat.homing || cat.rouse || cat.duet || cat.watch || (kind === "wake" && !cat.dozing)) continue;
         cat.rouse = { kind, since: t, dir: this.dice() < 0.5 ? -1 : 1 };
         roused = true;
       }
@@ -665,27 +819,46 @@ export class World {
       // [의도] 자리 비움 동안에는 새 유휴 동작을 시키지 않는다(눌러앉은 고양이의 걸어 돌아가기 포함). 돌아오면 간격을 새로 센다
       // [이유] specs/2026-12-06-work-rhythm.md D4. 졸기는 1분 멈춤 시계를 다시 세지 않으므로 그 뒤로는 다시 그리지 않는다
       this.idleDue = null;
-    } else if (resting.length === 0) {
-      // 쉬는 고양이가 다시 생기면 그때부터 간격을 새로 센다. 방금 일을 마친 고양이가 곧바로 돌아다니지 않는다
+    } else if (resting.every(({ cat }) => cat.watch)) {
+      // 쉬는 고양이가 다시 생기면 그때부터 간격을 새로 센다. 방금 일을 마친 고양이가 곧바로 돌아다니지 않는다.
+      // 바쁜 이웃을 구경하는 고양이는 유휴 동작을 하지 않으므로 세지 않는다. 구경을 마치면 그때부터 센다 (specs/2026-12-06-neighbor-cats.md D3)
       this.idleDue = null;
-    } else if (!staged.some(({ cat }) => cat.act || cat.near || cat.homing || cat.rouse)) {
+    } else if (!staged.some(({ cat }) => cat.act || cat.near || cat.homing || cat.rouse || cat.duet)) {
       // [의도] 그 창의 다음 유휴 동작 차례에는 눌러앉은 고양이가 먼저 어슬렁 빠르기로 걸어서 제자리로 돌아간다. 그것이 그 차례의 동작이다
       // [이유] 사용자가 "잠깐 눌러앉았다 돌아감"을 골랐다 (specs/2026-12-06-cursor-follow.md D3)
       const squatter = resting.find(({ cat }) => cat.stay !== null && !cat.dash);
       if (this.idleDue === null) {
+        // [의도] 짝 동작·구경을 마치거나 그만두고 달려 돌아오는 고양이가 있으면 간격은 다 돌아오는 시각부터 센다. 그래도 시각은
+        //        지금 잡는다
+        // [이유] 짝 동작은 둘 다 제자리에 달려 돌아와서 끝난다(specs/2026-12-06-neighbor-cats.md D2, specs/2026-12-05-idle-acts.md A3의
+        //        "한 동작이 끝난 뒤 다음 동작까지 45초 이상"). 돌아온 뒤로 미뤄 잡으면, 돌아온 표본에 모든 고양이가 멈춰 next가
+        //        무한대가 되어 next에만 깨어나는 오버레이 호스트에서 유휴 동작이 다시 오지 않았다(실제 창)
+        const back = Math.max(t, ...staged.map(({ cat }) => (cat.dash?.stepped ? cat.dash.since + cat.dash.ms : t)));
         const [soonest, latest] = TUNING.idleGapMs;
-        this.idleDue = t + soonest + this.dice() * (latest - soonest);
+        this.idleDue = back + soonest + this.dice() * (latest - soonest);
       } else if (t >= this.idleDue && squatter) {
         squatter.cat.homing = { from: squatter.cat.stay!, since: t };
         squatter.cat.stay = null;
         this.idleDue = null;
       } else if (t >= this.idleDue && ready.length > 0) {
-        const actor = ready[Math.floor(this.dice() * ready.length)];
-        const canWalk = Math.max(stridesIn(actor.left), stridesIn(actor.right)) >= TUNING.ambleStrides[0];
-        const kinds = IDLE_ACTS.filter((kind) => kind !== "amble" || canWalk);
-        let roll = this.dice() * kinds.reduce((sum, kind) => sum + TUNING.idleActWeights[kind], 0);
-        const kind = kinds.find((each) => (roll -= TUNING.idleActWeights[each]) < 0) ?? kinds[kinds.length - 1];
-        actor.cat.act = this.cast(kind, actor, t);
+        // [의도] 그 차례에 짝이 있으면 TUNING.pairChance의 비율로 혼자 하는 동작 대신 짝 동작을 한다. 짝·종류·앞발을 내미는 쪽은 유휴
+        //        동작의 난수(dice)로 고른다. 짝이 없으면 난수를 더 굴리지 않는다
+        // [이유] specs/2026-12-06-neighbor-cats.md D1·D2. 짝 동작은 그 차례 하나로 세어 창의 다시 그리기가 늘지 않는다(D6). 짝이 없는 창은
+        //        난수의 차례가 전과 같아 유휴 동작이 전과 같다. 비율은 큰 쪽 끝에서 잘라(1 − 비율 이상) 난수가 늘 작은 값인 테스트는 전처럼
+        //        혼자 하는 동작이다(눌러앉기의 squatChance와 같은 방식)
+        const couples = this.couples(ready, size);
+        if (couples.length > 0 && this.dice() >= 1 - TUNING.pairChance) {
+          const couple = couples[Math.floor(this.dice() * couples.length)];
+          const kind: PairKind = this.dice() < 0.5 ? "boop" : "tap";
+          this.pairUp(couple, kind, kind === "tap" ? couple[this.dice() < 0.5 ? 0 : 1].id : null, t);
+        } else {
+          const actor = ready[Math.floor(this.dice() * ready.length)];
+          const canWalk = Math.max(stridesIn(actor.left), stridesIn(actor.right)) >= TUNING.ambleStrides[0];
+          const kinds = IDLE_ACTS.filter((kind) => kind !== "amble" || canWalk);
+          let roll = this.dice() * kinds.reduce((sum, kind) => sum + TUNING.idleActWeights[kind], 0);
+          const kind = kinds.find((each) => (roll -= TUNING.idleActWeights[each]) < 0) ?? kinds[kinds.length - 1];
+          actor.cat.act = this.cast(kind, actor, t);
+        }
         this.idleDue = null;
       }
     }
@@ -714,7 +887,8 @@ export class World {
   private react(staged: Staged[], t: number): boolean {
     let ended = false;
     for (const { cat, shown, bang, left, right } of staged) {
-      if (shown !== "A2" || bang || cat.act || cat.homing || cat.rouse) {
+      // 짝 동작·구경 중인 고양이는 커서가 오면 그만두고(neighbors) 달려 돌아온 뒤에 반응한다
+      if (shown !== "A2" || bang || cat.act || cat.homing || cat.rouse || cat.duet || cat.watch) {
         if (cat.near) cat.nearSeen = cat.movedAt;
         cat.near = null;
         continue;
@@ -757,7 +931,8 @@ export class World {
   //        상태 표시가 그만큼만 늦는다. 방의 상황(`rooms[].situation`)은 곧바로 새 상황이다(같은 스펙 D6)
   /**
    * 제자리를 떠나 있고 스스로 움직이지 않는 고양이의 달려 돌아오기를 시작하거나 끝낸다. pondering은 생각하며 서성이거나 조는 중인지다.
-   * 짜증 나 벽까지 달려가거나 벽을 두들기는 고양이(cat.wall)도 스스로 움직이는 중이다 (specs/2026-12-06-work-variety.md D4)
+   * 짜증 나 벽까지 달려가거나 벽을 두들기는 고양이(cat.wall)도 스스로 움직이는 중이다 (specs/2026-12-06-work-variety.md D4).
+   * 짝 동작·구경하러 벽까지 가거나 벽에 있는 고양이(cat.duet, cat.watch)도 그렇다 (specs/2026-12-06-neighbor-cats.md D2·D3)
    */
   private settle(cat: Cat, shown: Situation, bang: boolean, pondering: boolean, t: number): void {
     // [의도] 눌러앉은 고양이도 세션 상태가 바뀌거나 `!`·옆방 구경·쥠이 되면 그 자리에서 달려 돌아온다
@@ -766,7 +941,10 @@ export class World {
     if (IN_HAND.includes(shown)) {
       cat.dash = null;
       cat.away = 0;
-    } else if (shown === "A5" || shown === "E2" || cat.act?.kind === "amble" || cat.near || cat.homing || cat.stay !== null || pondering || cat.wall) {
+    } else if (
+      shown === "A5" || shown === "E2" || cat.act?.kind === "amble" || cat.near || cat.homing || cat.stay !== null || pondering || cat.wall ||
+      cat.duet || cat.watch
+    ) {
       // 프롬프트 받기(E2)는 서 있던 자리에서 하고, 떠나 있었으면 끝난 뒤에 새 상황의 규칙대로 돌아온다
       cat.dash = null;
     } else if (!cat.dash && cat.away !== 0) {
@@ -788,6 +966,8 @@ export class World {
         session.bang = false;
         session.bangAt = t;
       }
+      // 쉬지 않는 세션을 처음 본 표본이다. 방이 보이지 않는 세션도 센다(가려진 탭에서 돌아온 옆방도 그동안 일하고 있었다)
+      if (session.view.phase !== "idle") session.busy ??= t;
     }
     const size = atlas.cell * scale;
     const visible = [...this.cats].flatMap(([id, cat]) => (cat.rect ? [{ id, cat, rect: cat.rect }] : []));
@@ -911,11 +1091,15 @@ export class World {
         const ms = Math.min((gap(side) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs);
         cat.wall = { side, since: t, from: cat.away, to: to(side), ms };
       }
-      return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought };
+      const busy = session?.busy ?? null;
+      return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought, busy };
     });
     // 방이 보이지 않는 세션의 프롬프트는 흘려보낸다. 그러지 않으면 방이 돌아온 뒤에 뒤늦게 벌떡 일어난다
     for (const session of this.sessions.values()) session.perk = false;
-    this.direct(staged, t);
+    this.direct(staged, t, size);
+    // [의도] 옆방이 쉬지 않은 지 TUNING.watchBusyMs가 되는 때에는 입력이 없어도 다시 불리게 한다. 그때 쉬는 이웃이 구경하러 간다
+    // [이유] 모든 고양이가 멈춘 창에서는 호스트가 next까지 깨어나지 않는다 (specs/2026-12-06-neighbor-cats.md D3)
+    for (const { busy } of staged) if (busy !== null && t < busy + TUNING.watchBusyMs) next = Math.min(next, busy + TUNING.watchBusyMs);
     // [의도] 이번 표본에 커서 반응을 끝낸 고양이가 있으면 다음 틱에 다시 불리게 한다. 그 틱의 direct()가 다음 유휴 동작 시각을 잡는다
     // [이유] direct()가 react()보다 먼저 돌아 반응이 끝난 표본에서는 그 시각이 아직 없다. 모든 고양이가 쉬어 멈춘 창에서는 호스트가
     //        다시 깨어나지 않아, 눌러앉은 고양이가 다음 유휴 동작 차례에 걸어 돌아가지 않았다 (specs/2026-12-06-cursor-follow.md D3)
@@ -949,7 +1133,9 @@ export class World {
         cat.near?.phase === "paw" ||
         cat.near?.phase === "pounce" ||
         thought?.walking === true ||
-        (cat.wall !== null && t < cat.wall.since + cat.wall.ms),
+        (cat.wall !== null && t < cat.wall.since + cat.wall.ms) ||
+        (cat.duet !== null && running(cat.duet.run, t)) ||
+        (cat.watch !== null && running(cat.watch.run, t)),
     );
     const smooth = falling || moving;
     // [의도] 가로로 움직이는 동안의 표본은 초당 TUNING.moveFps번까지로 묶는다. 낙하·착지는 화면이 갱신될 때마다 그대로다
@@ -960,8 +1146,10 @@ export class World {
     for (const { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought } of staged) {
       const act = cat.act ?? undefined;
       const pointer = this.pointer(cat, left, right);
-      // 달려 돌아오는 고양이의 지금 자리. 떠난 자리에서 제자리까지 같은 빠르기로 온다. 올림이라 도착하기 전에는 0이 아니다
-      const dash = cat.dash ? Math.sign(cat.dash.from) * Math.ceil(Math.abs(cat.dash.from) * (1 - (t - cat.dash.since) / cat.dash.ms)) : undefined;
+      // 달려 돌아오는 고양이의 지금 자리. 떠난 자리에서 제자리까지 같은 빠르기로 온다. 올림이라 도착하기 전에는 0이 아니다.
+      // 짝 동작·구경에서 돌아오는 고양이는 묶은 시각으로 그린다 (specs/2026-12-06-neighbor-cats.md D6)
+      const dashAt = cat.dash?.stepped ? stepped(cat.dash.since, t) : t;
+      const dash = cat.dash ? Math.sign(cat.dash.from) * Math.ceil(Math.abs(cat.dash.from) * (1 - (dashAt - cat.dash.since) / cat.dash.ms)) : undefined;
       const heart = t < cat.heartAt + TUNING.heartShowMs;
       // 식빵 자세로 쉬는 가로 자리: 커서에 반응하는 고양이는 지금 자리, 눌러앉은 고양이는 그 자리다
       const rest = cat.near ? here(cat.near, t) : (cat.stay ?? 0);
@@ -969,8 +1157,13 @@ export class World {
       // 함께 하는 연출의 커서 쪽: 그 방의 커서가 칸 가운데에서 TUNING.nearDeadDots 넘게 떨어져 있으면 그쪽, 아니면 정면이다
       const toward = cat.cursor ? cat.cursor.x - (rest + atlas.cell / 2) : 0;
       const rousing = cat.rouse ? rousePose(cat.rouse, t, frameMs, rest, Math.abs(toward) > TUNING.nearDeadDots ? Math.sign(toward) : 0) : undefined;
-      // 동작·커서 반응·달려·걸어 돌아오기·함께 하는 연출 없이 쉬는(A2) 고양이
-      const idle = shown === "A2" && !act && !cat.near && dash === undefined && !homing && !rousing;
+      // 짝 동작과 바쁜 이웃 구경의 모습. 지금 방의 벽 안에 그린다 (specs/2026-12-06-neighbor-cats.md D2·D3)
+      const [lo, hi] = [Math.min(0, -left), Math.max(0, right)];
+      const runFrames = atlas.actions.zoomies_run.frames;
+      const pairing = cat.duet ? duetPose(cat.duet, t, frameMs, runFrames, lo, hi) : undefined;
+      const watching = cat.watch ? watchPose(cat.watch, t, frameMs, runFrames, lo, hi) : undefined;
+      // 동작·커서 반응·달려·걸어 돌아오기·함께 하는 연출·짝 동작·구경 없이 쉬는(A2) 고양이
+      const idle = shown === "A2" && !act && !cat.near && dash === undefined && !homing && !rousing && !pairing && !watching;
       // [의도] 타자를 치는 방의 쉬는 고양이는 쉬던 자리에 앉아 입력줄 쪽(왼쪽)을 본다. sit_look 1번은 오른쪽을 보므로 뒤집는다.
       //        상황과 1분 멈춤 시계는 그대로라 타자가 끝나면 하던 그림으로 돌아간다
       // [이유] 사용자가 "타자를 치면 고양이가 지켜봄"(아이디어 2-1)을 골랐다. 입력줄 자리는 읽지 않고 왼쪽으로 둔다
@@ -991,11 +1184,20 @@ export class World {
       const dx = glancing ? this.eye!.x - (homeX + rest * scale + size / 2) : 0;
       const side = Math.abs(dx) > TUNING.nearDeadDots * scale ? Math.sign(dx) : 0;
       const glance: NearPose | undefined = side !== 0 ? { name: "loaf_gaze", frame: side < 0 ? 0 : 1, x: rest, flip: false, heart: false } : undefined;
-      // 유휴 동작이나 함께 하는 연출을 하거나 달려·걸어 돌아오는 동안에는 매 틱 표본을 뜬다. 커서에 반응하는 동안에는 그 단계가
-      // 바뀌는 때에, 길어지는 생각은 그 모습이 바뀌는 때에 뜬다
+      // 유휴 동작이나 함께 하는 연출·짝 동작을 하거나 달려·걸어 돌아오거나 구경하러 달려가는 동안에는 매 틱 표본을 뜬다. 커서에
+      // 반응하는 동안에는 그 단계가 바뀌는 때에, 길어지는 생각은 그 모습이 바뀌는 때에 뜬다. 벽에 앉아 구경하는 그림은 입력 없이는
+      // 바뀌지 않는다 (specs/2026-12-06-neighbor-cats.md D3 "그림이 멈춰 있어 1분 멈춤 규칙을 그대로 따른다")
+      const self =
+        act || dash !== undefined || homing || rousing || pairing || (cat.watch && running(cat.watch.run, t))
+          ? t
+          : watching
+            ? Infinity
+            : thought
+              ? thought.next
+              : changesAt(shown, t, frameMs, stillSince);
       next = Math.min(
         next,
-        act || dash !== undefined || homing || rousing ? t : thought ? thought.next : changesAt(shown, t, frameMs, stillSince),
+        self,
         bang ? session!.bangAt + TUNING.bangMs : Infinity,
         cat.near ? nearNext(cat.near, pointer, t, frameMs) : Infinity,
         heart ? cat.heartAt + TUNING.heartShowMs : Infinity,
@@ -1006,7 +1208,7 @@ export class World {
       const parts = pose(atlas, frameMs, {
         situation: shown,
         // 유휴 동작과 달려 돌아오기는 멈춘 시계가 아니라 지금 시각으로 그린다. 끝나면 멈춰 있던 프레임으로 돌아간다
-        t: act || dash !== undefined ? t : clock,
+        t: act ? t : dash !== undefined ? dashAt : clock,
         since,
         lookLeft: watched !== undefined && watched.rect.x + watched.rect.w / 2 < rect.x + rect.w / 2,
         left,
@@ -1015,7 +1217,7 @@ export class World {
         bang,
         drop,
         act,
-        near: (cat.near && nearPose(cat.near, pointer, t, frameMs, atlas.actions.walk_amble.frames)) ?? homing ?? rousing ?? typing ?? doze ?? glance,
+        near: (cat.near && nearPose(cat.near, pointer, t, frameMs, atlas.actions.walk_amble.frames)) ?? pairing ?? watching ?? homing ?? rousing ?? typing ?? doze ?? glance,
         rest,
         runFrom: cat.runFrom,
         dash,
@@ -1065,6 +1267,8 @@ export class World {
         ...(toy && session.toyAt && { toy: true as const }),
         ...(cat.wall && { wall: t < cat.wall.since + cat.wall.ms ? ("run" as const) : ("bang" as const) }),
         ...(kittens.length > 0 && { kittens: kittens.length }),
+        ...(cat.duet && { pair: running(cat.duet.run, t) ? ("run" as const) : cat.duet.role === "boop" ? ("boop" as const) : ("tap" as const) }),
+        ...(cat.watch && { watch: running(cat.watch.run, t) ? ("run" as const) : ("sit" as const) }),
       });
     }
 

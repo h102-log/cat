@@ -8,6 +8,9 @@
 // D2 동작은 여섯 가지다 (어슬렁·그루밍·기지개·깜빡임·눈길·두리번)
 // D6 동작 사이 간격은 45–75초에서 무작위로 고른다
 // 웹뷰는 그림을 한 번 바꿀 때마다 고정 비용이 들어(초당 1회에 약 1%), 유휴 동작은 가끔만 하고 사이에는 멈춰 있어야 한다
+// (2026-12-06) specs/2026-12-06-neighbor-cats.md D1이 "창마다 한 마리"를 바꿔, 좌우로 맞닿은 두 방의 쉬는 고양이가 함께 하는 짝 동작을
+//    유휴 동작 차례 하나로 센다(D6 비용은 그대로). 그래서 30분 테스트는 짝 동작(두 방의 `pair`)도 차례 하나로 넣어 간격을 재고, 한
+//    표본에는 혼자 하는 동작 한 마리이거나 짝 두 마리만 있는지 본다
 import { expect, it } from "vitest";
 import { IDLE_ACTS, oneShotMs, type IdleAct } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
@@ -69,6 +72,27 @@ function acts(ticks: Tick[]): Acted[] {
   const found: Acted[] = [];
   for (const tick of ticks) note(found, tick);
   return found;
+}
+
+const pairing = (frame: Frame) => frame.rooms.filter((room) => room.pair !== undefined);
+
+const running = (frame: Frame) => frame.sprites.some((sprite) => sprite.kind === "cat" && sprite.name === "zoomies_run");
+
+/**
+ * 틱 기록에서 유휴 동작 차례들: 혼자 하는 동작이 이어진 구간과 짝 동작(두 방에 `pair`)이 이어진 구간을 시작 순서대로. 짝 동작은
+ * 둘이 제자리로 달려 돌아와서 끝나므로(specs/2026-12-06-neighbor-cats.md D2) 그 뒤로 달리는 고양이가 그려진 틱까지 잇는다.
+ * 모두 쉬는 창이라 다른 달리기는 없다.
+ */
+function turns(ticks: Tick[]): { from: number; to: number }[] {
+  const pairs: { from: number; to: number }[] = [];
+  for (const { t, frame } of ticks) {
+    const open = pairs.at(-1);
+    const joined = open !== undefined && t - open.to <= STEP;
+    if (pairing(frame).length === 0 && !(joined && running(frame))) continue;
+    if (joined) open.to = t;
+    else pairs.push({ from: t, to: t });
+  }
+  return [...acts(ticks), ...pairs].sort((a, b) => a.from - b.from);
 }
 
 /** 방마다 쉬는 세션을 하나씩 둔 창. */
@@ -148,8 +172,14 @@ it("A3·A8·D6: 쉬는 고양이 4마리 30분 — 한 번에 한 마리, 동작
   const minutes = 30;
   const ticks = run(resting(FOUR, seeded(7)), 0, minutes * 60_000);
   expect(Math.max(...ticks.map(({ frame }) => acting(frame).length))).toBe(1);
+  // 짝 동작은 두 방이 함께 하고, 그동안 다른 고양이는 혼자 하는 동작을 하지 않는다. 이 30분에 짝 동작이 있어야 그것까지 센 것이다
+  for (const { frame } of ticks) {
+    expect([0, 2]).toContain(pairing(frame).length);
+    if (pairing(frame).length > 0) expect(acting(frame).length).toBe(0);
+  }
+  expect(ticks.some(({ frame }) => pairing(frame).length > 0)).toBe(true);
 
-  const done = acts(ticks);
+  const done = turns(ticks);
   expect(done.length).toBeGreaterThan(1);
   for (let i = 1; i < done.length; i++) {
     // 앞 동작의 마지막 틱에서 다음 동작의 첫 틱까지. 끝난 것을 다음 틱에 알고 그 뒤 첫 틱에 시작하므로 틱 둘만큼 더 걸릴 수 있다
