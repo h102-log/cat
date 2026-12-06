@@ -43,7 +43,6 @@ paths:
 - R4 (미결) 첫 실행 질문의 기본 단추는 '예'이고, 설치가 실패해도 답한 것으로 저장해 다시 묻지 않는다 — overlay/src/setup.rs:87
 - R5 (수용) 설치할 때마다 백업을 덮어쓴다 — broker/src/install.rs:117
 - R6 (수용) 들여쓰기가 2칸이 아닌 설정 파일은 설치하면 2칸으로 바뀌고 제거해도 돌아오지 않는다 — broker/src/install.rs:93
-- R7 (보류) 실행 파일을 옮기면 설치한 `SessionStart` hook이 끊긴다 — overlay/src/setup.rs:30
 - R9 (보류) 검증 중 다시 띄운 오버레이의 방 목록이 한 번 비워졌고 까닭을 가르지 못했다 — overlay/src/tracker.rs:148
 - R10 (보류) 검증 중 트레이 메뉴를 띄운 사이에 내가 고르지 않은 "종료"가 골라져 오버레이가 끝난 일이 1회 있었다 — overlay/src/setup.rs:119
 

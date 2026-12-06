@@ -1,5 +1,6 @@
 //! 냥터미널 WT 오버레이. Cat-Broker를 같은 프로세스에 넣고, WT 창마다 투명 웹뷰 창을 하나씩 띄운다.
 //! 웹뷰 페이지는 `engine/overlay.html`(빌드하면 `engine/dist`)이고 브로커의 ws만으로 그릴 것을 받는다.
+pub mod autostart;
 pub mod drag;
 pub mod geometry;
 pub mod menu;

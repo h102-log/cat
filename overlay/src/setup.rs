@@ -5,10 +5,10 @@ use std::path::PathBuf;
 use cat_broker::install::{self, Saved};
 use cat_broker::server;
 use tauri::AppHandle;
-use tauri::menu::MenuBuilder;
+use tauri::menu::{CheckMenuItemBuilder, MenuBuilder};
 use tauri::tray::TrayIconBuilder;
 
-use crate::win;
+use crate::{autostart, win};
 
 pub const TITLE: &str = "냥터미널";
 // 03 문서 4.16: 설정은 세션을 시작할 때만 읽히므로, 설치 전부터 떠 있던 세션의 고양이는 계속 잠만 잔다.
@@ -98,11 +98,20 @@ pub fn ask_first_run(port: u16, token: String) {
     });
 }
 
-/// 트레이 아이콘과 메뉴(스펙 D11). 설치는 지금 떠 있는 브로커의 주소로 한다.
+/// 이 실행 파일이 로그인할 때 뜨게 돼 있는지(specs/2026-12-06-portable-zip-autostart.md D6).
+fn starts_at_login(exe: Option<&std::path::Path>) -> bool {
+    exe.is_some_and(|exe| autostart::is_on(autostart::RUN_KEY, exe))
+}
+
+/// 트레이 아이콘과 메뉴(스펙 D11, 로그인할 때 시작은 specs/2026-12-06-portable-zip-autostart.md D2). 설치는 지금 떠 있는 브로커의 주소로 한다.
 pub fn tray(app: &AppHandle, port: u16, token: String) -> tauri::Result<()> {
+    let exe = std::env::current_exe().ok();
+    let login = CheckMenuItemBuilder::with_id("login", "로그인할 때 시작").checked(starts_at_login(exe.as_deref())).build(app)?;
     let menu = MenuBuilder::new(app)
         .text("install", "Claude Code hook 설치")
         .text("uninstall", "Claude Code hook 제거")
+        .separator()
+        .item(&login)
         .separator()
         .text("quit", "종료")
         .build()?;
@@ -114,6 +123,17 @@ pub fn tray(app: &AppHandle, port: u16, token: String) -> tauri::Result<()> {
         }
         "uninstall" => {
             std::thread::spawn(|| report(uninstall(), REMOVED));
+        }
+        // 체크 표시는 누르면 저절로 바뀌므로, 레지스트리를 고친 뒤 다시 읽은 값으로 맞춘다. 옮긴 실행 파일에서는 꺼진 것으로 보여 고르면 켠다.
+        "login" => {
+            let result = match &exe {
+                Some(exe) => autostart::set(autostart::RUN_KEY, exe, !autostart::is_on(autostart::RUN_KEY, exe)),
+                None => Err("실행 파일 경로를 알 수 없습니다".to_string()),
+            };
+            let _ = login.set_checked(starts_at_login(exe.as_deref()));
+            if let Err(error) = result {
+                std::thread::spawn(move || win::tell(TITLE, &error, true));
+            }
         }
         // hook은 지우지 않는다. 브로커가 꺼져 있으면 hook은 곧바로 실패하고 세션은 그대로 진행된다(broker/README.md).
         "quit" => app.exit(0),
