@@ -3,6 +3,7 @@
 // 끝에 쉬는 고양이의 유휴 동작 여섯 가지가 한 번씩 나온다.
 import type { Rect } from "../src/rooms";
 import type { IdleAct, Phase } from "../src/situation";
+import { TUNING } from "../src/tuning";
 import type { BrokerMessage, Room, SessionMessage } from "../src/world";
 
 export interface Step {
@@ -116,3 +117,34 @@ export const TIMELINE: Step[] = [
   { at: 104000, label: "r3 눈길 — 왼쪽, 오른쪽을 차례로 봄", act: { room: "r3", kind: "gaze" } },
   { at: 107000, label: "r3 두리번 — 말풍선 없이 좌우를 살핌. 이 뒤로는 저절로 하는 동작이 가끔 나옴", act: { room: "r3", kind: "look" } },
 ];
+
+// [의도] 같이 일하는 리듬은 타임라인 뒤에 단추로 본다. 프롬프트 받기·긴 생각 단추가 아래 각본을 r4의 세션 s4에 재생하고,
+//        타자·자리 비움·조르기 단추는 방 목록의 값만 바꾼다(main.ts). 위 타임라인은 그대로 둔다
+// [이유] specs/2026-12-06-work-rhythm.md A11. 긴 생각(서성임 10초, 조는 생각 40초)과 장난감 쥐(2분 넘은 턴)를 한 각본으로 본다
+export const RHYTHM_ROOM = "r4";
+const RHYTHM_SESSION = "s4";
+
+/**
+ * 프롬프트 하나의 턴을 흉내 내는 각본. at에 프롬프트를 보내 thinkMs 동안 생각한 뒤 Stop하고, 그 턴의 길이 turnMs를 싣는다.
+ * from은 그 세션에 앞서 보낸 프롬프트·턴 횟수다. null이면(타임라인의 세션은 횟수를 싣지 않았다) 먼저 0을 기준으로 보낸다.
+ */
+export function turnScript(at: number, from: { prompts: number; turns: number } | null, thinkMs: number, turnMs: number): Step[] {
+  const { prompts, turns } = from ?? { prompts: 0, turns: 0 };
+  const steps: Step[] = [];
+  if (!from) {
+    steps.push({ at, label: "r4 세션이 프롬프트·턴 횟수를 싣기 시작함 — 그대로 Idle(A2)", msg: session(RHYTHM_SESSION, RHYTHM_ROOM, "idle", { prompts, turns }) });
+  }
+  const long = thinkMs > TUNING.thinkPaceMs ? `. ${TUNING.thinkPaceMs / 1000}초가 넘으면 서성임, ${TUNING.thinkDozeMs / 1000}초가 넘으면 조는 생각` : "";
+  steps.push({
+    at,
+    label: `r4 프롬프트 제출 — 벌떡 일어남(E2) 뒤 Thinking(A3)${long}`,
+    msg: session(RHYTHM_SESSION, RHYTHM_ROOM, "thinking", { prompts: prompts + 1, turns }),
+  });
+  const toy = turnMs >= TUNING.toyTurnMs ? ", 2분 넘게 걸린 턴이라 장난감 쥐를 둠(다음 프롬프트에 치움)" : "";
+  steps.push({
+    at: at + thinkMs,
+    label: `r4 Stop (턴 ${turnMs / 1000}초) — 꼬리 세우기(E1) 뒤 Idle(A2)${toy}`,
+    msg: session(RHYTHM_SESSION, RHYTHM_ROOM, "idle", { prompts: prompts + 1, turns: turns + 1, turn_ms: turnMs }),
+  });
+  return steps;
+}

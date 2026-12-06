@@ -98,7 +98,7 @@ fn the_same_room_list_is_not_published_again() {
 fn an_emptied_window_is_announced_once_and_leaves_the_snapshot() {
     let mut core = Core::default();
     core.set_rooms(0, WT, grid());
-    assert_eq!(core.set_rooms(1, WT, Vec::new()), [Output::Rooms { window: WT, rooms: Vec::new(), tabs: Vec::new() }]);
+    assert_eq!(core.set_rooms(1, WT, Vec::new()), [Output::Rooms { window: WT, rooms: Vec::new(), tabs: Vec::new(), away: false, nudges: 0 }]);
     assert_eq!(core.set_rooms(2, WT, Vec::new()), []);
     assert_eq!(core.rooms(), []);
 }

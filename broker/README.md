@@ -56,20 +56,21 @@ cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로�
 | 이벤트 | 동작 |
 | --- | --- |
 | `SessionStart` | 등록 정보를 저장합니다. `source`가 `startup`·`resume`·`clear`면 대기로 둡니다. 세션이 분할 창과 짝지어지지 않았으면 응답으로 `terminalSequence`(OSC 2 제목 `nyang:<session_id 앞 8자>`)를 돌려줍니다 |
-| `UserPromptSubmit` | 주 에이전트가 생각 중 |
+| `UserPromptSubmit` | 주 에이전트가 생각 중. `prompts`를 1 올리고, 열린 턴이 없거나 주 에이전트가 쉬고 있었으면 턴을 엽니다 |
 | `PreToolUse` | 그 주체가 도구 실행. 소음 +15, 이웃에게는 실제로 오른 양의 70% |
 | `PostToolBatch` | 그 주체가 생각 중 |
 | `PermissionRequest`, `Notification`(`permission_prompt`·`elicitation_dialog`) | 권한 대기. 15초가 지나면 `permission_late` |
 | `PostToolUseFailure` | 실패 1회로 셉니다(`is_interrupt`가 참이면 세지 않음). 권한 대기 중이던 주체는 도구 실행으로 |
-| `Stop` | 주 에이전트가 쉽니다. 서브에이전트가 남아 있으면 세션은 대기가 아닙니다 |
-| `StopFailure` | 실패 1회로 세고 주 에이전트가 쉽니다 |
+| `Stop` | 주 에이전트가 쉽니다. 서브에이전트가 남아 있으면 세션은 대기가 아닙니다. 열린 턴이 있으면 `turns`를 1 올리고 `turn_ms`를 적은 뒤 턴을 닫습니다 |
+| `StopFailure` | 실패 1회로 세고 주 에이전트가 쉽니다. 열린 턴은 세지 않고 버립니다 |
 | `SubagentStart` / `SubagentStop` | 주체를 더하거나 뺍니다. 모르는 `agent_id`의 `SubagentStop`은 무시합니다 |
-| `Interrupt` | 모든 주체가 쉽니다(대기) |
+| `Interrupt` | 모든 주체가 쉽니다(대기). 열린 턴은 세지 않고 버립니다 |
 | `SessionEnd` | 모든 주체가 쉬고, 프로세스가 사라진 것을 확인하면 세션을 지웁니다. PID를 모르면 바로 지웁니다 |
 
 - **보정 루프(1초 주기):** 등록된 PID의 프로세스가 사라졌으면 세션을 지웁니다. 진행 중인 세션은 상태 파일(`~/.claude/sessions/<pid>.json`)을 읽어, 권한 대기에 들어간 뒤에 `busy`로 바뀌었으면 권한 대기를 풀고, 마지막 hook 뒤에 `idle`로 바뀌었으면 대기로 되돌립니다.
 - **시간만 흘러 바뀌는 것:** 권한 지연(15초), 소음 감쇠(초당 −5), 오류 창(60초 안에 3회 이상이면 `error_loop`).
 - **실패 누적 횟수(`failures`):** 실패를 셀 때마다 1 늘고, 오류 창이 지나도 줄지 않습니다. 실패 hook마다 `state`가 따로 나갑니다. 엔진은 이 값이 늘어난 메시지를 받았을 때만 단발 오류(말풍선 `!` 약 1초)를 그립니다([engine](../engine/README.md)). 1초를 재는 것은 엔진이고, 브로커는 횟수만 냅니다.
+- **프롬프트·턴 횟수(`prompts`·`turns`·`turn_ms`):** `prompts`는 `UserPromptSubmit`마다, `turns`는 열린 턴을 닫는 `Stop`마다 1 늘고 줄지 않습니다. `turn_ms`는 마지막으로 끝난 턴의 길이(그 턴의 첫 `UserPromptSubmit`부터 `Stop`까지, ms)이고 끝난 턴이 없으면 내보내지 않습니다. Esc 중단(`Interrupt`)과 `StopFailure`는 턴으로 세지 않고 열린 턴을 버립니다. `Stop` 없이 쉬게 된 턴(상태 파일의 `idle`, `SessionStart`의 `startup`·`resume`·`clear`)은 다음 프롬프트가 새 턴을 열어 그 사이 쉰 시간이 턴 길이에 들지 않습니다. 횟수가 늘면 phase가 그대로여도(서브에이전트가 일하는 중) 세션 메시지가 하나 나갑니다. 엔진은 `prompts`가 늘어난 메시지에 벌떡 일어나는 연출을, `turns`가 늘어난 메시지에 "다 했어"와 (`turn_ms`가 2분 이상이면) 장난감 쥐를 그립니다([같이 일하는 리듬 스펙](../specs/2026-12-06-work-rhythm.md) D1·D3).
 - 브로커보다 먼저 시작된 세션은 `UserPromptSubmit`, `PreToolUse`, `PostToolBatch`, `PermissionRequest`, `SubagentStart`가 올 때 새로 만듭니다. 끝을 알리는 이벤트로는 만들지 않습니다. 그렇게 만든 세션은 PID도 창도 모르므로 아래 늦은 handshake로 찾습니다.
 
 ### 늦은 handshake
@@ -96,6 +97,7 @@ cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로�
 ```
 
 - `state`는 세션의 모습이 바뀔 때만 적습니다. `phase`는 `idle`, `thinking`, `working`, `permission_wait`, `permission_late` 중 하나입니다. 세션이 없어지면 `{"type":"removed","session_id":…}`입니다.
+- 위 예시 뒤로 세션 메시지에는 `failures` 다음에 `"prompts":3,"turns":2`가 늘 실리고, 끝난 턴이 있으면 `"turn_ms":27385`가 함께 실립니다(위 "상태 규칙"의 프롬프트·턴 횟수).
 - `"stray":true`는 방(`pane`)과 짝짓지 못한 채 2초가 지난 세션에만 붙습니다(오버레이가 창 하단에 그림). 짝지어지면 빠집니다. 2초는 짝짓기가 343–495ms에 끝나고 hook의 시작 제목 대기 상한이 1초인 것에 맞춘 시작값이고, 시간만 흘러 바뀌는 값이라 1초 주기가 내보냅니다. `/clear`로 바뀐 세션은 앞 세션이 기다린 시간을 물려받습니다([저하 규칙 스펙](../specs/2026-12-04-wt-overlay-degradation.md) D5). 늦은 handshake가 도는 동안에는 새로 붙지 않습니다.
 - 늦은 handshake를 한 번 걸 때마다 `{"t":…,"late":{"session":…,"pid":12068,"hwnd":590742,"marked":true,"ms":893}}` 한 줄을 더 적습니다. `marked`는 표식을 썼는지, `ms`는 걸기 시작해 끝날 때까지입니다. 짝지어졌는지는 그 앞 `state` 줄의 `pane`에 있습니다.
 - `GET /ws?token=<token>`으로 붙으면 먼저 `{"type":"snapshot","sessions":[…],"rooms":[…]}`를 받고, 그 뒤로 위 `state`와 같은 객체를 변화마다 받습니다. 밀린 구독자는 끊기며, 다시 붙으면 스냅숏부터 받습니다.
@@ -106,11 +108,13 @@ cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로�
 ```json
 {"type":"rooms","window":3408686,"rooms":[{"runtime_id":"42.263796.4.52","rect":{"x":0,"y":46,"w":597,"h":380}}]}
 {"type":"rooms","window":12715550,"rooms":[{"runtime_id":"42.2295426.4.71","rect":{"x":2,"y":61,"w":1730,"h":1144}}],"tabs":[{"runtime_id":"42.2295426.4.6","rect":{"x":16,"y":13,"w":360,"h":48},"panes":["42.2295426.4.27","42.2295426.4.37","42.2295426.4.46","42.2295426.4.55"]}]}
+{"type":"rooms","window":3408686,"rooms":[{"runtime_id":"42.263796.4.52","rect":{"x":0,"y":46,"w":597,"h":380},"typing":true}],"away":true,"nudges":1}
 ```
 
 - `App::update_window(window, rooms, tabs, tags)`가 WT 창 하나에서 지금 보이는 분할 창 전체와 가려진 탭을 받습니다. 둘 가운데 하나라도 바뀌었을 때만 위 메시지를 한 번 내보내고(`broker.jsonl`에도 `state`로 적힙니다), 스냅숏의 `rooms`에는 창마다 같은 모양의 객체가 하나씩 들어갑니다. 방도 탭도 없어진 창은 빈 목록을 한 번 알리고 스냅숏에서 빠집니다.
 - `tabs`는 가려진 탭 가운데 오버레이가 분할 창을 본 적이 있는 것입니다. `rect`는 탭 머리의 사각형이고 `panes`는 그 탭에서 본 분할 창의 `runtime_id`입니다. 가려진 탭이 없으면 `tabs`를 내보내지 않습니다(그 전과 같은 메시지).
 - 방마다 선택 필드가 다섯 더 있습니다. `at`(예: `{"x":0.25,"y":0.4}`)은 고양이가 설 자리이고, 방의 여유(방 − 고양이 칸)에 대한 가로·세로 비율(0–1)입니다. 처음 기본 자리(0.5, 1: 아랫변 가운데)면 내보내지 않습니다. `held`는 사용자가 그 고양이를 마우스로 쥐고 있는 동안만 `true`로 붙습니다. `gravity`는 그 고양이의 "놓으면 떨어지기"가 켜져 있는 동안만 `true`로 붙습니다(엔진이 놓인 고양이의 낙하를 그릴지 정하는 데 씁니다. 떨어질 자리는 `at`에 이미 들어 있습니다). `cursor`(예: `{"x":-20,"y":24}`)는 마우스 커서가 그 고양이의 구역(그 방 사각형 전체, [커서 따라오기 스펙](../specs/2026-12-06-cursor-follow.md) D1) 안에서 움직이는 동안만 붙고, 제자리 칸의 왼쪽 위에서 잰 도트(4도트 단위)입니다(엔진이 커서 근접과 ♥를 그리는 데 씁니다). `pets`(예: `3`)는 사용자가 그 방 고양이를 끌지 않고 클릭한 횟수입니다. 오버레이를 띄운 뒤부터 세고 0이면 내보내지 않으며, 엔진은 이 값이 늘어난 방 목록을 받았을 때만 클릭 ♥를 띄웁니다. 다섯 다 오버레이의 추적 스레드가 정해 `App::update_window`(방 목록 전체)나 `App::update_rooms(window, rooms)`(자리만 바뀔 때. 탭과 표식은 그대로)로 넘깁니다. 자리나 중력, 커서, 클릭 횟수만 바뀌면 `rooms` 메시지만 나가고 `session` 메시지는 나가지 않으며, 세션의 `pane`에는 이 다섯 필드가 없습니다([끌기 스펙](../specs/2026-12-05-cat-drag.md) D5, [중력 스펙](../specs/2026-12-05-cat-gravity.md) D9, [커서 근접 스펙](../specs/2026-12-06-cursor-proximity.md) D7, [클릭 ♥ 스펙](../specs/2026-12-06-no-teleport-smooth-walk-click-heart.md) D5).
+- **같이 일하는 리듬:** 방의 선택 필드 `typing`은 사용자가 그 분할 창에 타자를 치는 동안(마지막 키 입력 뒤 1.5초)만 `true`로 붙습니다. 창 단위(`window`·`rooms`·`tabs`와 같은 층)의 선택 필드 `away`는 PC 입력이 5분 없는 동안만 `true`로, `nudges`는 입력 틈이 5분 미만인 채 입력이 50분 이어질 때마다 1 느는 횟수(오버레이를 띄운 뒤부터 셈, 0이면 뺌)로 붙습니다. 셋 다 오버레이의 추적 스레드가 재고, 브로커는 준 대로 내보냅니다. `typing`은 위 방 필드처럼 `App::update_window`·`update_rooms`로, `away`·`nudges`는 PC 전체의 값이라 `App::update_presence(Presence)`로 한 번 받아 방이나 가려진 탭이 있는 창마다 같은 값을 싣습니다. 바뀌었을 때만 창마다 `rooms`가 한 번씩 나가고 스냅숏에도 실리며, 나중에 보인 창의 `rooms`에도 그때의 값이 실립니다. `session` 메시지는 나가지 않습니다. 엔진은 `nudges`가 늘어난 방 목록을 받았을 때만 하품과 기지개를 그립니다([같이 일하는 리듬 스펙](../specs/2026-12-06-work-rhythm.md) D2·D4·D5, 재는 법은 [overlay README](../overlay/README.md#타자자리-비움조르기)).
 - `window`는 WT 최상위 창 핸들이고, `rect`는 그 창의 왼쪽 위(화면에 보이는 경계) 기준 물리 px입니다. 세션의 `pane.rect`도 같은 좌표입니다.
 - **짝짓기:** `tags`는 `HelpText`가 표식(`nyang:<8자>`)인 방의 (표식, `runtime_id`)입니다. 표식이 아는 세션의 것이면 그 세션의 `pane`이 그 방이 됩니다. 방 하나에는 세션 하나라, 같은 방에 있던 이전 세션은 방을 잃습니다. 모르는 표식과 모르는 방은 무시합니다.
 - **이웃:** 같은 창에서 지금 보이는 방끼리, 한 축에서는 변이 겹치고 다른 축에서는 8px 이하로 떨어져 있으면 이웃입니다. 엔진의 옆방 판정(`engine/src/rooms.ts`, `engine/src/tuning.ts`의 `neighborGapPx`)과 같은 규칙·같은 시작값이고, 값은 정해진 것이 아닙니다.
@@ -162,7 +166,7 @@ cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로�
 
 ## 검증
 
-- **테스트 155개 통과**(2026-12-06). `registry_rooms_carry_the_cursor`(방의 `cursor`), `registry_rooms_carry_gravity`(방의 `gravity`), `registry_rooms_carry_the_cat_place`·`registry_dragging_a_cat_sends_no_session_message`(방의 고양이 자리 `at`과 쥠 `held`), `late_handshake_registers_and_pairs_sessions_without_a_room`(늦은 handshake를 언제 걸고 무엇을 채우는지), `late_finds_the_process_of_a_session_in_status_files`(상태 파일에서 프로세스 찾기), `late_helper_holds_the_marker_then_restores_the_title`(도우미가 표식을 쥐었다 되돌리는 규칙), `install_merges_and_removes_only_nyang_hooks`(병합·제거 규칙), `install_rewrites_settings_file_keeping_its_shape`(설정 파일 다시 쓰기), `install_saved_address_and_first_run_question`(저장한 주소, 첫 실행 질문), `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `state_failure_count`(실패 누적 횟수), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
+- **테스트 185개 통과**(2026-12-06). `state_counts_prompts_and_turns_with_the_last_turn_length`(프롬프트·턴 횟수와 마지막 턴 길이), `registry_rooms_carry_typing_away_and_nudges`(방의 `typing`, 창 단위 `away`·`nudges`), `registry_rooms_carry_the_cursor`(방의 `cursor`), `registry_rooms_carry_gravity`(방의 `gravity`), `registry_rooms_carry_the_cat_place`·`registry_dragging_a_cat_sends_no_session_message`(방의 고양이 자리 `at`과 쥠 `held`), `late_handshake_registers_and_pairs_sessions_without_a_room`(늦은 handshake를 언제 걸고 무엇을 채우는지), `late_finds_the_process_of_a_session_in_status_files`(상태 파일에서 프로세스 찾기), `late_helper_holds_the_marker_then_restores_the_title`(도우미가 표식을 쥐었다 되돌리는 규칙), `install_merges_and_removes_only_nyang_hooks`(병합·제거 규칙), `install_rewrites_settings_file_keeping_its_shape`(설정 파일 다시 쓰기), `install_saved_address_and_first_run_question`(저장한 주소, 첫 실행 질문), `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `state_failure_count`(실패 누적 횟수), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
 - **실제 세션 2개(2단계 완료 기준):** 분할 창 2개에 세션을 동시에 띄워 로그를 확인했습니다([`two-sessions.broker.jsonl`](../experiments/07-hook-latency/two-sessions.broker.jsonl)). 한 세션은 `idle → thinking → working → thinking → idle → removed`, 권한 프롬프트가 뜬 다른 세션은 `idle → thinking → working → permission_wait → working → thinking → idle → removed`로 찍혔습니다. ws 구독자가 받은 메시지 28건도 로그의 상태 변화와 순서까지 같았습니다.
 - **Hook 지연(실험 항목 7):** 합격. http hook p95 64ms. [기록](../experiments/07-hook-latency/README.md)
 - **중단 복구(실험 항목 8):** 합격. 15회 중 15회. [기록](../experiments/08-interrupt-recovery/README.md)

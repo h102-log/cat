@@ -44,9 +44,13 @@ function play(w: World, from: number, ms: number, step = STEP): Frame[] {
 /** 낙하(D4)나 착지(D5)인 방이 있는 표본인지. */
 const falling = (frame: Frame) => frame.rooms.some((r) => r.situation === "D4" || r.situation === "D5");
 const shown = (frames: Frame[]) => [...new Set(frames.flatMap((frame) => frame.rooms.map((r) => r.situation)))].sort();
-/** 가로로 움직이는 방 고양이가 있는 표본인지: 우다다, 어슬렁, 커서에 다가가는 걸음·앞발, 달려 돌아오기 (순간이동 스펙 A4). */
+/**
+ * 가로로 움직이는 방 고양이가 있는 표본인지: 우다다, 어슬렁, 커서에 다가가는 걸음·앞발, 달려 돌아오기 (순간이동 스펙 A4),
+ * 길어지는 생각에서 걷는 고양이(생각하는 방이 있고 walk_amble이 그려짐, specs/2026-12-06-work-rhythm.md D6).
+ */
 const moving = (frame: Frame) =>
-  frame.rooms.some((r) => r.situation === "A5" || r.act === "amble" || r.near === "walk" || r.near === "paw" || r.dash === true);
+  frame.rooms.some((r) => r.situation === "A5" || r.act === "amble" || r.near === "walk" || r.near === "paw" || r.dash === true) ||
+  (frame.rooms.some((r) => r.ponder !== undefined) && frame.sprites.some((s) => s.name === "walk_amble"));
 
 /** 상자에서 나온 방 하나의 고양이를 HIGH에서 쥐었다. 쥔 동안의 표본을 낸다. */
 function grabbed(gravity: boolean): { w: World; held: Frame[] } {

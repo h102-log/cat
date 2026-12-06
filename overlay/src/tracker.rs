@@ -7,13 +7,14 @@ use std::sync::mpsc;
 use std::time::{Duration, Instant};
 
 use cat_broker::server::App;
-use cat_broker::state::{At, Dot, Rect, Room, Spot, Tab};
+use cat_broker::state::{At, Dot, Presence, Rect, Room, Spot, Tab};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::geometry::{self, Place};
 use crate::menu::Menu;
 use crate::mouse::{self, Mouse};
 use crate::place::{self, HitBox, Home, Places};
+use crate::rhythm::{Focus, Rhythm};
 use crate::track::{self, Seen};
 use crate::uia::{PaneElement, TabElement, Uia};
 use crate::win::{self, Hooks, Wake};
@@ -119,6 +120,16 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
     let mut near_trail: Option<Instant> = None;
     let mut near_moved: Option<Instant> = None;
     let mut keys_at: Option<Instant> = None;
+    // [의도] 같이 일하는 리듬: 마지막 입력 시각만 보고 타자를 치는 방(`typing`), 자리 비움(`away`), 쉬지 않고 이어진 입력(`nudges`)을
+    //        정한다. 키 내용은 읽지 않고 키보드 훅도 걸지 않는다. 포커스가 든 방은 키를 쳤을 때 한 번 읽는다(`rhythm::Focus`)
+    // [이유] 분할 창의 요소와 사각형을 아는 곳이 여기뿐이다. 판단(시각 계산)은 Win32 없는 `rhythm` 모듈에 둔다
+    //        (specs/2026-12-06-work-rhythm.md D2·D4·D5)
+    let started = Instant::now();
+    let mut rhythm = Rhythm::new(0);
+    let mut focus = Focus::new();
+    // 지금 `typing`을 실은 (WT 창, 방)과 마지막으로 알린 입력 리듬
+    let mut typing: Option<(isize, String)> = None;
+    let mut presence = Presence::default();
     // 개발용: 이 WT 창에만 붙는다. 검증할 때 작업 중인 다른 WT 창을 건드리지 않으려는 것이다.
     let only: Option<isize> = std::env::var("NYANG_ONLY_HWND").ok().and_then(|v| v.parse().ok());
     let self_elevated = win::elevated(std::process::id());
@@ -133,12 +144,18 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
     // 붙은 WT 창 가운데 하나에서 마지막으로 무언가 바뀐 때. 주기의 간격을 정한다(`track::poll_ms`).
     let mut changed_at = Instant::now();
     // 짝짓기 유예 안의 세션이 있는지와 WT가 전경인지는 깨어날 때마다 다시 본다.
-    let every = |windows: &BTreeMap<isize, Tracked>, changed_at: Instant| {
+    let every = |windows: &BTreeMap<isize, Tracked>, changed_at: Instant, typing: bool| {
+        // [의도] 타자를 치는 방이 있는 동안은 가만있는 WT라도 250ms로 읽는다
+        // [이유] 마지막 키 입력 뒤 1.5초가 지나면 `typing`을 늦지 않게 빼려는 것이다. 1초로 늦추면 많아야 2.5초까지 남는다
+        //        (specs/2026-12-06-work-rhythm.md D2, specs/2026-12-04-overlay-idle-cpu.md D4의 늦추기 대신)
+        if typing {
+            return Duration::from_millis(track::FAST_POLL_MS);
+        }
         let quiet = changed_at.elapsed().as_millis() as u64;
         Duration::from_millis(track::poll_ms(windows.contains_key(&win::foreground()), quiet, app.awaits_handshake()))
     };
     loop {
-        let interval = every(&windows, changed_at);
+        let interval = every(&windows, changed_at, typing.is_some());
         let mut wait = polled_at.map_or(Duration::ZERO, |at| interval.saturating_sub(at.elapsed()));
         for at in settle_at.iter().chain(trail_at.iter()).chain(near_trail.iter()).chain(keys_at.iter()) {
             wait = wait.min(at.saturating_duration_since(Instant::now()));
@@ -172,7 +189,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 Wake::Pet { wt, x, y } => {
                     if let Some(cat) = grab(&windows, &mut places, &spots, wt, x, y) {
                         places.petted(&cat.runtime_id);
-                        publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
+                        publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref(), typing.as_ref());
                     }
                 }
                 Wake::Near { live } => {
@@ -199,7 +216,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
         // 깨어날 때마다 아래에서 오버레이를 맞춘다. 이벤트로 깨어났으면 SETTLE 뒤에 한 번 더 깨어난다.
         settle_at = if moved { Some(Instant::now() + SETTLE) } else { settle_at.filter(|at| *at > Instant::now()) };
 
-        let poll = polled_at.is_none_or(|at| at.elapsed() >= every(&windows, changed_at));
+        let poll = polled_at.is_none_or(|at| at.elapsed() >= every(&windows, changed_at, typing.is_some()));
         let mut hint = false;
         if poll {
             polled_at = Some(Instant::now());
@@ -249,6 +266,42 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             }
         }
 
+        // 같이 일하는 리듬. 아래 폴링이 내보내는 방 목록에 이번 값이 들도록 먼저 정한다
+        let now_ms = started.elapsed().as_millis() as u64;
+        let keyed = win::last_input().is_some_and(|input| rhythm.step(now_ms, input, mouse::last_mouse()));
+        let foreground = win::foreground();
+        let presses = mouse::presses();
+        // [의도] 정해 둔 방이 그 WT 창에서 더는 보이지 않으면(분할 창을 닫음, 탭을 바꿈) 잊어 다음 키 입력에서 다시 읽는다. 이미
+        //        가진 분할 창 목록과 마지막으로 읽은 사각형만 보고 UIA를 더 부르지 않는다. 보이는 방은 `rooms_of`가 내는 것과 같다
+        // [이유] 닫기와 탭 바꾸기는 전경 창도 단추 누름 수도 바꾸지 않는다(specs/2026-12-06-work-rhythm.md D2)
+        if let Some(wt) = focus.room().map(|(wt, _)| wt) {
+            let shown = windows.get(&wt).filter(|tracked| tracked.bounds.is_some());
+            let visible: Vec<&str> =
+                shown.iter().flat_map(|tracked| tracked.panes.iter()).filter(|(_, rect)| rect.is_some()).map(|(element, _)| element.runtime_id.as_str()).collect();
+            focus.visible(wt, &visible);
+        }
+        if focus.should_read(keyed, foreground, windows.contains_key(&foreground), presses) {
+            // [의도] 그 창이 이미 가진 분할 창 요소의 키보드 포커스만 읽는다. 다시 찾지(`FindAll`) 않고 `TextPattern`도 쓰지 않는다
+            // [이유] 매 주기 `FindAll`은 WT 메모리를 늘린다(CLAUDE.md "실험으로 확인된 구현 제약"). 요소의 속성 읽기는 늘리지 않았다
+            //        (experiments/06-cost, specs/2026-12-06-work-rhythm.md D2)
+            let room = windows.get(&foreground).and_then(|tracked| {
+                tracked.panes.iter().filter(|(_, rect)| rect.is_some()).find(|(element, _)| element.has_focus()).map(|(element, _)| element.runtime_id.clone())
+            });
+            focus.found(foreground, presses, room);
+        }
+        let now_typing = if rhythm.typing(now_ms) { focus.room().map(|(wt, room)| (wt, room.to_string())) } else { None };
+        if now_typing != typing {
+            let was = std::mem::replace(&mut typing, now_typing);
+            for wt in was.iter().chain(typing.iter()).map(|(wt, _)| *wt).collect::<HashSet<_>>() {
+                publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref(), typing.as_ref());
+            }
+        }
+        let now_presence = Presence { away: rhythm.away(now_ms), nudges: rhythm.nudges() };
+        if now_presence != presence {
+            presence = now_presence;
+            app.update_presence(presence);
+        }
+
         let titles = poll && app.awaits_pane();
         for (wt, tracked) in windows.iter_mut() {
             // 최소화됐거나 다른 가상 데스크톱에 있으면 그리지 않는다. 창은 숨기지 않고 방만 비운다(투명하고 클릭이 통과해 보이지 않는다).
@@ -274,7 +327,8 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 if changed {
                     changed_at = Instant::now();
                 }
-                app.update_window(*wt as u64, rooms_of(tracked, &mut places, held.as_ref(), near.as_ref().filter(|near| near.wt == *wt)), tabs, &tags);
+                let rooms = rooms_of(tracked, &mut places, held.as_ref(), near.as_ref().filter(|near| near.wt == *wt), typed_in(typing.as_ref(), *wt));
+                app.update_window(*wt as u64, rooms, tabs, &tags);
             }
         }
 
@@ -285,7 +339,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 places.dropped(&was.runtime_id, at);
                 save(home.as_deref(), &places);
             }
-            publish(&app, &windows, &mut places, was.wt, held.as_ref(), near.as_ref());
+            publish(&app, &windows, &mut places, was.wt, held.as_ref(), near.as_ref(), typing.as_ref());
         }
         // 메뉴에서 고른 고양이: 떨어지기를 뒤집는다. 켰으면 있던 곳 아래의 바닥으로 가고, 그 고양이의 것이 새로 생기는 방의
         // 기본값이 된다(specs/2026-12-05-cat-gravity.md D7·D8). 공중에서 제자리를 떠나 그려진 고양이는 먼저 가로 자리를
@@ -301,7 +355,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             }
             places.toggled(&runtime_id);
             save(home.as_deref(), &places);
-            publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
+            publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref(), typing.as_ref());
         }
         // 쥔 고양이: 깨어날 때마다 커서를 따라 옮긴다. 자리가 그대로면 브로커가 내보내지 않는다
         if let Some(now) = held.take() {
@@ -312,7 +366,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 places.moved(&now.runtime_id, at);
                 held = Some(now);
             }
-            publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
+            publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref(), typing.as_ref());
         }
 
         // 커서 근접: 마지막으로 움직인 뒤 키보드를 쳤으면 지운다. 다음 이동부터 다시 읽는다
@@ -325,7 +379,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             if now != near {
                 let was = std::mem::replace(&mut near, now);
                 for wt in was.iter().chain(near.iter()).map(|n| n.wt).collect::<HashSet<_>>() {
-                    publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref());
+                    publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref(), typing.as_ref());
                 }
             }
         }
@@ -355,7 +409,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             if place::clears_cursor(&boxes, &cells) {
                 if let Some(was) = near.take() {
                     near_live = false;
-                    publish(&app, &windows, &mut places, was.wt, held.as_ref(), None);
+                    publish(&app, &windows, &mut places, was.wt, held.as_ref(), None, typing.as_ref());
                 }
             }
             boxes = cells;
@@ -376,8 +430,8 @@ fn save(home: Option<&Path>, places: &Places) {
 }
 
 /// 보이는 분할 창을 방 목록으로 낸다. 방마다 고양이 자리와 중력을 싣고 사용자가 쥔 방을 표시한다. WT 창이 가려져 있으면 비어 있다.
-/// near는 이 WT 창의 구역 안에 든 커서이고, 그 방의 `cursor`로 싣는다.
-fn rooms_of(tracked: &Tracked, places: &mut Places, held: Option<&Held>, near: Option<&Near>) -> Vec<Room> {
+/// near는 이 WT 창의 구역 안에 든 커서이고, 그 방의 `cursor`로 싣는다. typed는 이 WT 창에서 타자를 치는 방이고 `typing`을 싣는다.
+fn rooms_of(tracked: &Tracked, places: &mut Places, held: Option<&Held>, near: Option<&Near>, typed: Option<&str>) -> Vec<Room> {
     if tracked.bounds.is_none() {
         return Vec::new();
     }
@@ -385,15 +439,21 @@ fn rooms_of(tracked: &Tracked, places: &mut Places, held: Option<&Held>, near: O
         let id = &element.runtime_id;
         let held = held.is_some_and(|held| held.runtime_id == *id);
         let cursor = near.filter(|near| near.runtime_id == *id).map(|near| near.dot);
-        Some(Room { runtime_id: id.clone(), rect: (*rect)?, at: places.of(id), held, gravity: places.gravity(id), cursor, pets: places.pets(id) })
+        let typing = typed == Some(id.as_str());
+        Some(Room { runtime_id: id.clone(), rect: (*rect)?, at: places.of(id), held, gravity: places.gravity(id), cursor, pets: places.pets(id), typing })
     };
     tracked.panes.iter().filter_map(room).collect()
 }
 
+/// 타자를 치는 (WT 창, 방) 가운데 이 WT 창의 방.
+fn typed_in(typing: Option<&(isize, String)>, wt: isize) -> Option<&str> {
+    typing.filter(|(typed, _)| *typed == wt).map(|(_, room)| room.as_str())
+}
+
 /// WT 창 하나의 방 목록을 분할 창을 다시 읽지 않고 내보낸다. 고양이를 끄는 동안과 놓을 때 쓴다.
-fn publish(app: &App, windows: &BTreeMap<isize, Tracked>, places: &mut Places, wt: isize, held: Option<&Held>, near: Option<&Near>) {
+fn publish(app: &App, windows: &BTreeMap<isize, Tracked>, places: &mut Places, wt: isize, held: Option<&Held>, near: Option<&Near>, typing: Option<&(isize, String)>) {
     if let Some(tracked) = windows.get(&wt).filter(|tracked| tracked.bounds.is_some()) {
-        app.update_rooms(wt as u64, rooms_of(tracked, places, held, near.filter(|near| near.wt == wt)));
+        app.update_rooms(wt as u64, rooms_of(tracked, places, held, near.filter(|near| near.wt == wt), typed_in(typing, wt)));
     }
 }
 

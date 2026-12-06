@@ -2,7 +2,11 @@
 import type { SceneAtlas } from "./atlas";
 import { HOME_AT, homeOf, touching, type At, type Rect } from "./rooms";
 import { advance, here, nearNext, nearPose, notice, playing, type Dot, type Mood, type Near, type NearPhase, type NearPose, type Pointer } from "./near";
-import { actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, oneShotMs, ownSituation, pose, type Act, type IdleAct, type SessionView, type Situation } from "./situation";
+import { frameAt } from "./player";
+import {
+  actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, muse, oneShotMs, ownSituation, paceEnds, pose, type Act, type IdleAct,
+  type Muse, type PaceEnds, type SessionView, type Situation,
+} from "./situation";
 import { TUNING } from "./tuning";
 
 /** 분할 창 하나. 4단계에서는 오버레이의 UIA 추적이 넘긴다. */
@@ -25,6 +29,22 @@ export interface Room {
    * 이 값이 늘어난 방 목록을 받았을 때만 ♥를 띄운다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
    */
   pets?: number;
+  /**
+   * 사용자가 이 분할 창에 타자를 치는 중인지. 마지막 키 입력 뒤 1.5초 동안 오버레이가 싣고 거짓이면 브로커가 보내지 않는다
+   * (specs/2026-12-06-work-rhythm.md D2)
+   */
+  typing?: boolean;
+}
+
+/**
+ * 방 목록과 함께 오는 창 단위 값(`rooms` 메시지의 `away`·`nudges`). 오버레이가 PC 전체의 입력으로 정해 모든 창에 싣는다
+ * (specs/2026-12-06-work-rhythm.md D4·D5).
+ */
+export interface Presence {
+  /** PC 입력이 5분 없었는지. 거짓이면 브로커가 보내지 않는다 */
+  away?: boolean;
+  /** 쉬지 않고 입력이 50분 이어진 횟수. 늘기만 하고 0이면 브로커가 보내지 않는다 */
+  nudges?: number;
 }
 
 /** 가려진 탭 하나. rect는 탭 머리의 사각형이고 panes는 그 탭에서 본 분할 창들이다 (`broker/README.md`). */
@@ -77,6 +97,16 @@ export interface RoomState {
   homing?: true;
   /** 다른 방에 든 커서 쪽을 보고 있는지(눈길). 아니면 없다 (같은 스펙 D5) */
   glance?: true;
+  /** 타자를 치는 방의 쉬는 고양이가 입력줄 쪽을 보고 있는지. 아니면 없다 (specs/2026-12-06-work-rhythm.md D2) */
+  typing?: true;
+  /** 자리 비움 동안 쉬는 고양이가 졸고 있는지. 아니면 없다 (같은 스펙 D4) */
+  doze?: true;
+  /** 자리 비움에서 깨어 기지개를 켜는 중(wake)인지, 조르기에 하품하는 중(yawn)인지. 그동안에도 situation은 A2다 (같은 스펙 D4·D5) */
+  rouse?: Rouse["kind"];
+  /** 길어지는 생각의 단계. 처음 10초에는 없고 그동안에도 situation은 A3다 (같은 스펙 D6) */
+  ponder?: Muse["stage"];
+  /** 그 방의 세션이 2분 넘게 걸린 턴을 마쳐 장난감 쥐가 놓여 있는지. 아니면 없다 (같은 스펙 D3) */
+  toy?: true;
 }
 
 /** 제자리를 떠나 그려진 방 고양이의 지금 가로 자리. x는 제자리에서 잰 도트이고 왼쪽이 음수다 (specs/2026-12-06-cursor-follow.md D4) */
@@ -97,7 +127,7 @@ export interface Frame {
    */
   next: number;
   /**
-   * 낙하(D4)·착지(D5)하거나 가로로 움직이는(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기) 방 고양이가 있는지.
+   * 낙하(D4)·착지(D5)하거나 가로로 움직이는(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기, 생각하며 걷기) 방 고양이가 있는지.
    * 참인 동안 호스트는 공유 타이머의 격자를 기다리지 않고 화면이 갱신될 때 frame()을 부른다
    */
   smooth: boolean;
@@ -160,6 +190,50 @@ interface Cat {
   /** 마지막으로 받은 방 목록의 클릭 횟수와, 클릭 ♥를 띄우기 시작한 시각. 없으면 -Infinity다 */
   pets: number;
   heartAt: number;
+  /** 마지막으로 받은 방 목록의 `typing` */
+  typing: boolean;
+  /** 지난 표본에 졸던 그림(자리 비움)으로 그렸는지. 자리 비움이 풀릴 때 깨울 고양이를 고른다 */
+  dozing: boolean;
+  /** 함께 깨는 연출(자리 비움에서 돌아옴, 조르기). 방이 보이고 상황이 Idle(A2)인 동안에만 있다 */
+  rouse: Rouse | null;
+  /** 프롬프트 받기(E2)를 시작한 시각과 그 가로 자리(제자리에서 잰 도트). 시각은 없으면 -Infinity다 */
+  perkAt: number;
+  perkX: number;
+  /** 길어지는 생각에서 서성이기 시작한 A3의 시작 시각과, 그때 정한 두 끝(`paceEnds`). 서성인 적이 없으면 null이다 */
+  pace: { since: number; ends: PaceEnds } | null;
+}
+
+/** 쉬는 고양이들이 함께 하는 연출. 자리 비움에서 돌아오면 기지개 뒤 커서 쪽 보기(wake), 조르기에는 하품 뒤 기지개(yawn)다. */
+interface Rouse {
+  kind: "wake" | "yawn";
+  since: number;
+  /** 기지개가 보는 쪽. -1이 왼쪽이다 */
+  dir: -1 | 1;
+}
+
+const yawnMs = (frameMs: Record<string, number>) => TUNING.yawnFrames.length * frameMs.yawn;
+const stretchMs = (frameMs: Record<string, number>) => TUNING.stretchFrames.length * frameMs.stretch_bow;
+
+/** 함께 하는 연출의 길이(ms). 기지개는 유휴 동작의 기지개와 같은 길이다. */
+function rouseMs(rouse: Rouse, frameMs: Record<string, number>): number {
+  return stretchMs(frameMs) + (rouse.kind === "wake" ? TUNING.wakeLookMs : yawnMs(frameMs));
+}
+
+// [의도] 자리 비움에서 돌아오면 기지개를 켠 뒤 커서 쪽(side, 없으면 정면)을 1초 보고, 조르기에는 하품한 뒤 기지개를 켠다.
+//        모두 쉬던 가로 자리(rest)에서 한다
+// [이유] 사용자가 "깨어나 기지개를 켜고 커서 쪽을 봅니다"(아이디어 2-3)와 "하품하며 기지개를 켭니다"(아이디어 2-4)를 골랐다
+//        (specs/2026-12-06-work-rhythm.md D4·D5). stretch_bow는 머리가 왼쪽이고 sit_look 1번은 오른쪽을 본다
+/** 함께 하는 연출의 시각 t의 모습. side는 커서 쪽(-1 왼쪽, 1 오른쪽, 0 정면)이다. */
+function rousePose(rouse: Rouse, t: number, frameMs: Record<string, number>, rest: number, side: number): NearPose {
+  let u = Math.max(0, t - rouse.since);
+  if (rouse.kind === "yawn") {
+    if (u < yawnMs(frameMs)) return { name: "yawn", frame: TUNING.yawnFrames[Math.floor(u / frameMs.yawn)], x: rest, flip: false, heart: false };
+    u -= yawnMs(frameMs);
+  }
+  if (u < stretchMs(frameMs)) {
+    return { name: "stretch_bow", frame: TUNING.stretchFrames[Math.floor(u / frameMs.stretch_bow)], x: rest, flip: rouse.dir > 0, heart: false };
+  }
+  return { name: "sit_look", frame: side === 0 ? 0 : 1, x: rest, flip: side < 0, heart: false };
 }
 
 /** 방 밖(방들의 아래쪽, 탭 머리)에 선 고양이가 지금 연기하는 상황과 그 시작 시각. */
@@ -197,6 +271,10 @@ function fresh(t: number): Still {
 const MAY_LOOK_AROUND: Situation[] = ["A2", "A3", "A4", "B2", "B3"];
 // 사용자의 손에 있는 동안의 상황: 쥠, 낙하, 착지. 고양이의 자리는 손이 정한다
 const IN_HAND: Situation[] = ["D3", "D4", "D5"];
+// 프롬프트 받기(E2)를 그리는 기본 상황 (specs/2026-12-06-work-rhythm.md D1)
+const MAY_PERK: Situation[] = ["A2", "A3", "A4", "A5"];
+// 제자리를 떠나 있어도 서 있는 자리에서 E2를 하는 앞 표본의 상황: 생각하며 서성이거나 걸어 돌아가던 A3, 우다다하던 A5, 벌떡 일어나던 E2
+const PERK_IN_PLACE: Situation[] = ["A3", "A5", "E2"];
 
 /** frame()이 방 고양이 하나에 대해 먼저 정해 두는 것. 유휴 동작을 시킬 때는 모든 방의 상황을 알아야 한다. */
 interface Staged {
@@ -233,7 +311,13 @@ export class World {
   // [의도] 단발 오류(A8)의 `!`는 방이 아니라 세션에 달아 둔다. bang은 아직 그리지 않은 실패, bangAt은 `!`를 띄우기 시작한 시각이다
   // [이유] 방에 달면 /clear로 그 방의 세션이 바뀐 뒤에도 남는다. 실패 13–45ms 뒤에 오는 PostToolBatch의 메시지가
   //        세션을 통째로 바꾸므로(broker/tests/fixtures/subagent-failures-clear-kill.jsonl) 두 값은 다음 메시지로 넘긴다
-  private sessions = new Map<string, { view: SessionView; blink: boolean; bang: boolean; bangAt: number }>();
+  // [의도] 프롬프트 받기(E2)와 장난감 쥐도 세션에 달아 둔다. perk는 아직 그리지 않은 프롬프트, toy는 2분 넘게 걸린 턴을 마친 뒤
+  //        다음 프롬프트 전까지이고, toyAt은 쥐를 놓은 고양이 자리다
+  // [이유] `failures`와 같이 늘기만 하는 횟수가 늘어난 메시지에만 반응한다 (specs/2026-12-06-work-rhythm.md D1·D3)
+  private sessions = new Map<
+    string,
+    { view: SessionView; blink: boolean; bang: boolean; bangAt: number; perk: boolean; toy: boolean; toyAt: At | null }
+  >();
   private tabs: Tab[] = [];
   // [의도] 방과 짝짓지 못한 세션(stray)은 방들의 아래쪽에, 가려진 탭의 세션은 그 탭 머리에 한 마리로 보인다
   // [이유] 짝짓기는 제목 표식(handshake)으로만 하고 실패하면 엉뚱한 방에 붙이지 않기로, 가려진 탭은 탭마다 한 마리로
@@ -251,6 +335,14 @@ export class World {
   // [이유] 오버레이에 창 단위 값을 더하지 않고, 커서가 든 방의 `cursor`와 제자리로 엔진이 계산한다
   //        (specs/2026-12-06-cursor-follow.md D5). 커서가 창을 떠난 뒤 1초 동안은 마지막 자리를 본다
   private eye: { id: string; x: number } | null = null;
+  // [의도] 창 단위 값: 자리 비움(absent)과 조르기 횟수(nudges). 처음 받은 조르기 횟수는 기준으로만 둔다. woke·nudged는 다음
+  //        frame()에서 쉬는 고양이들에게 기지개·하품을 시킬지다
+  // [이유] 오버레이가 PC 전체의 입력으로 정해 `rooms` 메시지에 싣는다. 조르기는 그 값이 늘어난 메시지에만 반응한다
+  //        (specs/2026-12-06-work-rhythm.md D4·D5)
+  private absent = false;
+  private nudges: number | null = null;
+  private woke = false;
+  private nudged = false;
   private last = "[]";
 
   /**
@@ -273,6 +365,7 @@ export class World {
       palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity,
       shown: "A1", since: t, still: fresh(t), act: null, cursor: null, movedAt: -Infinity, goneAt: -Infinity, speed: 0, near: null, nearSeen: -Infinity,
       restUntil: -Infinity, away: 0, dash: null, runFrom: 0, stay: null, homing: null, playedAt: t, pets, heartAt: -Infinity,
+      typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null,
     };
   }
 
@@ -281,9 +374,21 @@ export class World {
     return breeds[Math.floor(this.rng() * breeds.length)];
   }
 
-  /** 지금 보이는 방 전체와 가려진 탭을 알린다. 목록에 없는 방은 그리지 않는다. */
-  setRooms(rooms: Room[], t: number, tabs: Tab[] = []): void {
+  /**
+   * 지금 보이는 방 전체와 가려진 탭을 알린다. 목록에 없는 방은 그리지 않는다.
+   * presence는 같은 `rooms` 메시지의 창 단위 값이다. 주지 않으면 앞 값을 그대로 둔다.
+   */
+  setRooms(rooms: Room[], t: number, tabs: Tab[] = [], presence?: Presence): void {
     this.tabs = tabs;
+    if (presence) {
+      const away = presence.away ?? false;
+      // 자리 비움이 풀리면 다음 frame()에서 졸던 고양이를 깨운다. 그 전에 다시 자리를 비우면 깨우지 않는다
+      this.woke = away ? false : this.woke || this.absent;
+      this.absent = away;
+      const nudges = presence.nudges ?? 0;
+      if (this.nudges !== null && nudges > this.nudges) this.nudged = true;
+      this.nudges = nudges;
+    }
     const hasNew = rooms.some((room) => !this.cats.has(room.runtime_id));
     const seen = new Set(rooms.map((room) => room.runtime_id));
     for (const [id, cat] of this.cats) {
@@ -297,14 +402,18 @@ export class World {
         cat.away = 0;
         cat.stay = null;
         cat.homing = null;
+        cat.typing = false;
+        cat.dozing = false;
+        cat.rouse = null;
       }
     }
-    for (const { runtime_id, rect, at = HOME_AT, held = false, gravity = false, cursor = null, pets = 0 } of rooms) {
+    for (const { runtime_id, rect, at = HOME_AT, held = false, gravity = false, cursor = null, pets = 0, typing = false } of rooms) {
       const cat = this.cats.get(runtime_id);
       if (!cat) {
-        this.cats.set(runtime_id, { ...this.newcomer(t, rect, at, held, pets), bornAt: t, shown: "C1" });
+        this.cats.set(runtime_id, { ...this.newcomer(t, rect, at, held, pets), bornAt: t, shown: "C1", typing });
         continue;
       }
+      cat.typing = typing;
       // [의도] 클릭 ♥는 보이던 방의 클릭 횟수가 늘었을 때만 띄운다. 처음 보는 방, 사라졌다 돌아온 방, 같은 값에는 띄우지 않는다
       // [이유] 방 목록은 상태라서 다른 방의 변화로도 다시 오고, 다시 붙은 엔진은 이미 쌓인 횟수를 받는다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
       if (cat.rect && pets > cat.pets) cat.heartAt = t;
@@ -343,14 +452,35 @@ export class World {
 
   apply(msg: BrokerMessage): void {
     if (msg.type === "snapshot") {
-      this.sessions = new Map(msg.sessions.map((view) => [view.session_id, { view, blink: false, bang: false, bangAt: -Infinity }]));
+      // [의도] 스냅숏은 쥐를 새로 두지 않지만, 앞에 놓인 쥐는 그 세션의 프롬프트 횟수가 늘지 않았으면 놓인 자리 그대로 잇는다
+      // [이유] 쥐는 그 세션의 `prompts`가 늘 때까지 둔다(specs/2026-12-06-work-rhythm.md D3). 브로커가 밀린 구독자를 끊어 ws가
+      //        다시 붙으면 같은 값의 스냅숏이 오는데, 그때 지우면 다음 턴까지 돌아오지 않는다
+      const before = this.sessions;
+      this.sessions = new Map(
+        msg.sessions.map((view) => {
+          const old = before.get(view.session_id);
+          const prompted = typeof view.prompts === "number" && typeof old?.view.prompts === "number" && view.prompts > old.view.prompts;
+          const toy = old?.toy === true && !prompted;
+          return [view.session_id, { view, blink: false, bang: false, bangAt: -Infinity, perk: false, toy, toyAt: toy ? old.toyAt : null }];
+        }),
+      );
     } else if (msg.type === "session") {
       const before = this.sessions.get(msg.session_id);
-      // 턴이 끝나 Idle로 돌아온 세션은 Idle로 처음 그려질 때 한 번 깜빡인다(E1). 처음 보는 세션과 스냅숏은 깜빡이지 않는다
+      // 턴이 끝나 Idle로 돌아온 세션은 Idle로 처음 그려질 때 한 번 꼬리를 세운다(E1). 처음 보는 세션과 스냅숏은 하지 않는다
       const blink = msg.phase === "idle" && before !== undefined && (before.blink || before.view.phase !== "idle");
       // 실패 횟수가 늘어난 메시지에서만 `!`를 띄운다. 처음 보는 세션과 스냅숏, 값이 없는 메시지는 띄우지 않는다
       const failed = typeof msg.failures === "number" && typeof before?.view.failures === "number" && msg.failures > before.view.failures;
-      this.sessions.set(msg.session_id, { view: msg, blink, bang: (before?.bang ?? false) || failed, bangAt: before?.bangAt ?? -Infinity });
+      // 프롬프트 횟수가 늘어난 메시지에서만 프롬프트 받기(E2)를 한다. 처음 보는 세션과 스냅숏, 값이 없는 메시지는 하지 않는다
+      const prompted = typeof msg.prompts === "number" && typeof before?.view.prompts === "number" && msg.prompts > before.view.prompts;
+      // [의도] 턴 횟수가 늘어난 메시지의 마지막 턴이 TUNING.toyTurnMs 이상이면 장난감 쥐를 두고, 프롬프트 횟수가 늘면 치운다
+      // [이유] "2분 넘게 걸린 작업이 끝났을 때는 장난감 쥐를 물어다 입력줄 옆에 두고"(아이디어 2-2), 다음 프롬프트까지 둔다
+      //        (specs/2026-12-06-work-rhythm.md D3). Esc 중단은 브로커가 턴으로 세지 않는다
+      const turned = typeof msg.turns === "number" && typeof before?.view.turns === "number" && msg.turns > before.view.turns;
+      const toy = !prompted && ((before?.toy ?? false) || (turned && (msg.turn_ms ?? 0) >= TUNING.toyTurnMs));
+      this.sessions.set(msg.session_id, {
+        view: msg, blink, bang: (before?.bang ?? false) || failed, bangAt: before?.bangAt ?? -Infinity,
+        perk: (before?.perk ?? false) || prompted, toy, toyAt: toy ? (before?.toyAt ?? null) : null,
+      });
     } else {
       this.sessions.delete(msg.session_id);
     }
@@ -381,7 +511,9 @@ export class World {
     const resting = staged.filter(({ shown, bang }) => shown === "A2" && !bang);
     // 새 동작은 제자리에 있는 고양이에게만 시킨다. 달려 돌아오는 고양이는 도착한 뒤에 한다. 걸어 돌아가는 고양이는 마지막 걸음에서
     // 제자리에 서 있어도 아직 그 차례의 동작 중이다
-    const ready = resting.filter(({ cat }) => cat.away === 0 && !cat.dash && !cat.homing);
+    // [의도] 타자를 치는 방의 쉬는 고양이에게는 새 유휴 동작을 시키지 않는다. 하던 동작은 마친 뒤에 지켜본다
+    // [이유] 지켜보는 도중 유휴 동작이 끼어들어 지켜보기가 끊겼다(실제 창, specs/2026-12-06-work-rhythm.md D2)
+    const ready = resting.filter(({ cat }) => cat.away === 0 && !cat.dash && !cat.homing && !cat.rouse && !cat.typing);
     for (const { cat } of staged) {
       if (!cat.homing) continue;
       if (t >= cat.homing.since + homeMs(cat.homing.from, this.frameMs)) {
@@ -405,6 +537,10 @@ export class World {
         cat.act = null;
       }
     }
+    for (const { cat } of staged) {
+      // 함께 하는 연출도 끝까지 했거나, 세션 상태가 바뀌었거나 `!`·옆방 구경·쥠이 되면 그만둔다
+      if (cat.rouse && (t >= cat.rouse.since + rouseMs(cat.rouse, this.frameMs) || !resting.some((other) => other.cat === cat))) cat.rouse = null;
+    }
     for (const [id, kind] of this.asked) {
       const actor = ready.find((other) => other.id === id);
       const act = actor && this.cast(kind, actor, t);
@@ -420,10 +556,31 @@ export class World {
     }
     this.asked.clear();
 
-    if (resting.length === 0) {
+    // [의도] 자리 비움이 풀리면 졸던 쉬는 고양이가 모두 기지개를 켜고, 조르기 횟수가 늘면 쉬는 고양이가 모두 하품한 뒤 기지개를
+    //        켠다. 동작·커서 반응·달려·걸어 돌아오기 중인 고양이는 하지 않는다. 끝나면 다음 유휴 동작까지의 간격을 새로 센다
+    // [이유] 여러 마리가 함께 하는 것은 "창마다 한 마리"(specs/2026-12-05-idle-acts.md D1)와 다르지만 돌아올 때·50분에 한 번뿐이라
+    //        유휴 CPU에 들지 않는다 (specs/2026-12-06-work-rhythm.md D4·D5)
+    let roused = false;
+    for (const kind of ["wake", "yawn"] as const) {
+      if (kind === "wake" ? !this.woke || this.absent : !this.nudged) continue;
+      for (const { cat } of resting) {
+        if (cat.act || cat.near || cat.dash || cat.homing || cat.rouse || (kind === "wake" && !cat.dozing)) continue;
+        cat.rouse = { kind, since: t, dir: this.dice() < 0.5 ? -1 : 1 };
+        roused = true;
+      }
+    }
+    this.woke = false;
+    this.nudged = false;
+    if (roused) this.idleDue = null;
+
+    if (this.absent) {
+      // [의도] 자리 비움 동안에는 새 유휴 동작을 시키지 않는다(눌러앉은 고양이의 걸어 돌아가기 포함). 돌아오면 간격을 새로 센다
+      // [이유] specs/2026-12-06-work-rhythm.md D4. 졸기는 1분 멈춤 시계를 다시 세지 않으므로 그 뒤로는 다시 그리지 않는다
+      this.idleDue = null;
+    } else if (resting.length === 0) {
       // 쉬는 고양이가 다시 생기면 그때부터 간격을 새로 센다. 방금 일을 마친 고양이가 곧바로 돌아다니지 않는다
       this.idleDue = null;
-    } else if (!staged.some(({ cat }) => cat.act || cat.near || cat.homing)) {
+    } else if (!staged.some(({ cat }) => cat.act || cat.near || cat.homing || cat.rouse)) {
       // [의도] 그 창의 다음 유휴 동작 차례에는 눌러앉은 고양이가 먼저 어슬렁 빠르기로 걸어서 제자리로 돌아간다. 그것이 그 차례의 동작이다
       // [이유] 사용자가 "잠깐 눌러앉았다 돌아감"을 골랐다 (specs/2026-12-06-cursor-follow.md D3)
       const squatter = resting.find(({ cat }) => cat.stay !== null && !cat.dash);
@@ -469,7 +626,7 @@ export class World {
   private react(staged: Staged[], t: number): boolean {
     let ended = false;
     for (const { cat, shown, bang, left, right } of staged) {
-      if (shown !== "A2" || bang || cat.act || cat.homing) {
+      if (shown !== "A2" || bang || cat.act || cat.homing || cat.rouse) {
         if (cat.near) cat.nearSeen = cat.movedAt;
         cat.near = null;
         continue;
@@ -510,15 +667,16 @@ export class World {
   // [이유] 사용자가 "갑자기 원 위치로 순간이동 해버린다"고 했고, 그만두게 된 고양이를 "달려 돌아온 뒤 새 상태"로 그리기를
   //        골랐다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1). 돌아오는 데는 길어야 TUNING.dashMaxMs라
   //        상태 표시가 그만큼만 늦는다. 방의 상황(`rooms[].situation`)은 곧바로 새 상황이다(같은 스펙 D6)
-  /** 제자리를 떠나 있고 스스로 움직이지 않는 고양이의 달려 돌아오기를 시작하거나 끝낸다. */
-  private settle(cat: Cat, shown: Situation, bang: boolean, t: number): void {
+  /** 제자리를 떠나 있고 스스로 움직이지 않는 고양이의 달려 돌아오기를 시작하거나 끝낸다. pondering은 생각하며 서성이거나 조는 중인지다. */
+  private settle(cat: Cat, shown: Situation, bang: boolean, pondering: boolean, t: number): void {
     // [의도] 눌러앉은 고양이도 세션 상태가 바뀌거나 `!`·옆방 구경·쥠이 되면 그 자리에서 달려 돌아온다
     // [이유] specs/2026-12-06-cursor-follow.md D3. 상태 표시가 눌러앉기 때문에 늦어지면 안 된다
     if (shown !== "A2" || bang) cat.stay = null;
     if (IN_HAND.includes(shown)) {
       cat.dash = null;
       cat.away = 0;
-    } else if (shown === "A5" || cat.act?.kind === "amble" || cat.near || cat.homing || cat.stay !== null) {
+    } else if (shown === "A5" || shown === "E2" || cat.act?.kind === "amble" || cat.near || cat.homing || cat.stay !== null || pondering) {
+      // 프롬프트 받기(E2)는 서 있던 자리에서 하고, 떠나 있었으면 끝난 뒤에 새 상황의 규칙대로 돌아온다
       cat.dash = null;
     } else if (!cat.dash && cat.away !== 0) {
       const ms = Math.min((Math.abs(cat.away) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs);
@@ -559,6 +717,16 @@ export class World {
       // 떨어지기 시작한 자리에서 제자리까지의 높이(도트)와 바닥에 닿는 시각
       const drop = cat.fallFrom ? Math.max(0, (homeY - homeOf(rect, cat.fallFrom, size).y) / scale) : 0;
       const landedAt = cat.droppedAt + fallMs(drop);
+      // [의도] 프롬프트를 받은 표본에 E2를 시작한다. 생각하며 서성이거나 걸어 돌아가던·우다다하던 고양이는 제자리를 떠나 있어도
+      //        서 있는 자리(마지막으로 그린 몸의 자리)에서 한다. 달려 돌아오는 고양이와, 쉬다가(A2) 제자리를 떠나 있던 고양이(어슬렁,
+      //        커서 반응, 눌러앉기, 걸어 돌아가기)는 건너뛴다. 쉬다가 떠나 있던 고양이는 이 표본에 하던 것을 그만두고 달려 돌아온다(settle)
+      // [이유] E2는 기본 상황이 A2·A3·A4·A5일 때 그리고 달려 돌아오는 고양이만 건너뛴다(specs/2026-12-06-work-rhythm.md D1). 떠나 있는
+      //        고양이를 제자리에 그리면 순간이동이다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1)
+      const perked = session?.perk === true;
+      if (perked) {
+        cat.perkAt = !cat.dash && (cat.away === 0 || PERK_IN_PLACE.includes(cat.shown)) ? t : -Infinity;
+        cat.perkX = cat.away;
+      }
       let shown = base;
       // [의도] 쥠·낙하·착지는 그 고양이의 다른 연출(입주 상자, 권한 대기·지연 포함)을 모두 덮는다
       // [이유] 사용자가 손으로 옮기는 1초 남짓이고 끝나면 하던 상황으로 돌아간다. 상황 사이의 순서(ownSituation)는
@@ -573,6 +741,8 @@ export class World {
         shown = "C1";
       } else if (t < cat.shrunkAt + oneShotMs("C2", frameMs) && MAY_LOOK_AROUND.includes(base)) {
         shown = "C2";
+      } else if (t < cat.perkAt + oneShotMs("E2", frameMs) && MAY_PERK.includes(base)) {
+        shown = "E2";
       } else if (base === "A2") {
         if (session?.blink) {
           session.blink = false;
@@ -580,16 +750,19 @@ export class World {
         }
         if (t < cat.blinkAt + oneShotMs("E1", frameMs)) shown = "E1";
       } else {
-        // Idle을 벗어나면 하던 깜빡임을 잇지 않는다
+        // Idle을 벗어나면 하던 꼬리 세우기를 잇지 않는다
         cat.blinkAt = -Infinity;
       }
+      // [의도] 프롬프트를 받은 표본에 E2를 그리지 못했으면(쥠·낙하·착지·입주 상자·`?`, 그리지 않는 상황) 버린다
+      // [이유] 그 연출이 끝난 뒤에 뜨면 무엇에 대한 반응인지 알 수 없다(`!`와 같다, specs/2026-12-06-work-rhythm.md D1)
+      if (perked && shown !== "E2") cat.perkAt = -Infinity;
       if (shown !== cat.shown) {
         cat.shown = shown;
         cat.since = t;
         // 떠나 있던 고양이가 우다다를 시작하면 돌아오지 않고 있던 자리에서 달리기 시작한다
         if (shown === "A5") cat.runFrom = cat.away;
       }
-      const starts: Partial<Record<Situation, number>> = { C1: cat.bornAt, C2: cat.shrunkAt, D4: cat.droppedAt, D5: landedAt, E1: cat.blinkAt };
+      const starts: Partial<Record<Situation, number>> = { C1: cat.bornAt, C2: cat.shrunkAt, D4: cat.droppedAt, D5: landedAt, E1: cat.blinkAt, E2: cat.perkAt };
       const since = starts[shown] ?? cat.since;
       const stillSince = restSince(cat.still, `${shown} ${rect.x} ${rect.y} ${rect.w} ${rect.h} ${cat.at.x} ${cat.at.y} ${cat.held}`, session?.view, t);
       // `!`를 얹지 않는 상황으로 그려진 실패는 버린다. 그 상황이 끝난 뒤에 뜨면 무엇에 대한 `!`인지 알 수 없다
@@ -597,6 +770,10 @@ export class World {
       if (session && !bang) session.bangAt = -Infinity;
       const left = Math.floor((homeX - rect.x) / scale);
       const right = Math.floor((rect.x + rect.w - homeX - size) / scale);
+      // 길어지는 생각: 10초가 지나면 서성이고 40초가 지나면 존다. 제자리를 떠나 있는 동안의 자리는 이 모습이 정한다(settle).
+      // 서성일 두 끝은 서성이기 시작한 표본의 방으로 정해 그 A3 동안 그대로 쓴다(paceEnds)
+      if (shown === "A3" && t - since >= TUNING.thinkPaceMs && cat.pace?.since !== since) cat.pace = { since, ends: paceEnds(left, right) };
+      const thought = shown === "A3" && cat.pace?.since === since ? muse(atlas, frameMs, since, t, cat.pace.ends, left, right) : undefined;
       // [의도] 방이 좁아져(분할, 분할선 이동) 커서에 반응하던·눌러앉은·걸어 돌아가던 고양이의 지금 자리가 벽 밖이 되면 그것을
       //        그만두고, 마지막으로 그린 자리를 벽 안으로 자른 데서 제자리로 달려 돌아온다(settle). 벽 안이면 그대로 잇는다.
       //        칸보다 좁은 방에서도 제자리(0)는 벽 안으로 친다
@@ -615,14 +792,18 @@ export class World {
         cat.homing = null;
         cat.away = Math.max(lo, Math.min(hi, cat.away));
       }
-      return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right };
+      // 벌떡 일어나는 자리도 방이 좁아지면 벽 안으로 자른다
+      cat.perkX = Math.max(lo, Math.min(hi, cat.perkX));
+      return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought };
     });
+    // 방이 보이지 않는 세션의 프롬프트는 흘려보낸다. 그러지 않으면 방이 돌아온 뒤에 뒤늦게 벌떡 일어난다
+    for (const session of this.sessions.values()) session.perk = false;
     this.direct(staged, t);
     // [의도] 이번 표본에 커서 반응을 끝낸 고양이가 있으면 다음 틱에 다시 불리게 한다. 그 틱의 direct()가 다음 유휴 동작 시각을 잡는다
     // [이유] direct()가 react()보다 먼저 돌아 반응이 끝난 표본에서는 그 시각이 아직 없다. 모든 고양이가 쉬어 멈춘 창에서는 호스트가
     //        다시 깨어나지 않아, 눌러앉은 고양이가 다음 유휴 동작 차례에 걸어 돌아가지 않았다 (specs/2026-12-06-cursor-follow.md D3)
     if (this.react(staged, t)) next = t;
-    for (const { cat, shown, bang } of staged) this.settle(cat, shown, bang, t);
+    for (const { cat, shown, bang, thought } of staged) this.settle(cat, shown, bang, thought !== undefined, t);
     // [의도] 커서가 든 방이 있으면 같은 창의 다른 쉬는 방 고양이는 커서 쪽(좌우)을 loaf_gaze로 보고, 커서가
     //        TUNING.glanceStillMs 가만있거나 창을 떠나 TUNING.glanceGoneMs 지나면 정면으로 돌아온다. 유휴 동작 시각(idleDue)은
     //        건드리지 않는다
@@ -634,7 +815,7 @@ export class World {
       ? Math.min(eyeCat.movedAt + TUNING.glanceStillMs, eyeCat.cursor ? Infinity : eyeCat.goneAt + TUNING.glanceGoneMs)
       : -Infinity;
     if (this.idleDue !== null) next = Math.min(next, this.idleDue);
-    // [의도] 낙하·착지와 가로로 움직이는 동안(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기)에는 호스트가 8fps 격자보다
+    // [의도] 낙하·착지와 가로로 움직이는 동안(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기, 생각하며 걷기)에는 호스트가 8fps 격자보다
     //        촘촘히(화면이 갱신될 때마다) 표본을 뜨게 알린다
     // [이유] 격자에서만 그리면 165도트 낙하가 네 걸음으로 보이고 착지가 최대 125ms 늦어, 사용자가 "뚝뚝 끊어지는 듯"하다고
     //        했다(specs/2026-12-05-smooth-fall.md D1·D2). 걷기·달리기도 격자에서는 한 번에 4–12도트씩 옮겨 "프레임드랍같이
@@ -642,14 +823,15 @@ export class World {
     //        하면 1도트씩 이어진다. 입주 상자(C1), 제자리 동작, 방 밖의 고양이는 격자 그대로다
     const falling = staged.some(({ shown }) => shown === "D4" || shown === "D5");
     const moving = staged.some(
-      ({ cat, shown }) =>
+      ({ cat, shown, thought }) =>
         shown === "A5" ||
         cat.dash !== null ||
         cat.act?.kind === "amble" ||
         cat.homing !== null ||
         cat.near?.phase === "walk" ||
         cat.near?.phase === "paw" ||
-        cat.near?.phase === "pounce",
+        cat.near?.phase === "pounce" ||
+        thought?.walking === true,
     );
     const smooth = falling || moving;
     // [의도] 가로로 움직이는 동안의 표본은 초당 TUNING.moveFps번까지로 묶는다. 낙하·착지는 화면이 갱신될 때마다 그대로다
@@ -657,7 +839,7 @@ export class World {
     //        (specs/2026-12-06-smooth-walk-leftovers.md D1). 떨어지는 동안은 길어야 1초 안쪽이고 낙하 스펙 D1의 결정이 그대로다
     const pace = moving && !falling ? 1000 / TUNING.moveFps : 0;
     const spots: Spot[] = [];
-    for (const { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right } of staged) {
+    for (const { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought } of staged) {
       const act = cat.act ?? undefined;
       const pointer = this.pointer(cat, left, right);
       // 달려 돌아오는 고양이의 지금 자리. 떠난 자리에서 제자리까지 같은 빠르기로 온다. 올림이라 도착하기 전에는 0이 아니다
@@ -665,17 +847,37 @@ export class World {
       const heart = t < cat.heartAt + TUNING.heartShowMs;
       // 식빵 자세로 쉬는 가로 자리: 커서에 반응하는 고양이는 지금 자리, 눌러앉은 고양이는 그 자리다
       const rest = cat.near ? here(cat.near, t) : (cat.stay ?? 0);
+      const homing = cat.homing ? homeWalk(cat.homing, t, frameMs, atlas.actions.walk_amble.frames) : undefined;
+      // 함께 하는 연출의 커서 쪽: 그 방의 커서가 칸 가운데에서 TUNING.nearDeadDots 넘게 떨어져 있으면 그쪽, 아니면 정면이다
+      const toward = cat.cursor ? cat.cursor.x - (rest + atlas.cell / 2) : 0;
+      const rousing = cat.rouse ? rousePose(cat.rouse, t, frameMs, rest, Math.abs(toward) > TUNING.nearDeadDots ? Math.sign(toward) : 0) : undefined;
+      // 동작·커서 반응·달려·걸어 돌아오기·함께 하는 연출 없이 쉬는(A2) 고양이
+      const idle = shown === "A2" && !act && !cat.near && dash === undefined && !homing && !rousing;
+      // [의도] 타자를 치는 방의 쉬는 고양이는 쉬던 자리에 앉아 입력줄 쪽(왼쪽)을 본다. sit_look 1번은 오른쪽을 보므로 뒤집는다.
+      //        상황과 1분 멈춤 시계는 그대로라 타자가 끝나면 하던 그림으로 돌아간다
+      // [이유] 사용자가 "타자를 치면 고양이가 지켜봄"(아이디어 2-1)을 골랐다. 입력줄 자리는 읽지 않고 왼쪽으로 둔다
+      //        (specs/2026-12-06-work-rhythm.md D2)
+      const typing: NearPose | undefined = idle && cat.typing ? { name: "sit_look", frame: 1, x: rest, flip: true, heart: false } : undefined;
+      // [의도] 자리 비움 동안 쉬는 고양이는 쉬던 자리에서 식빵 자세로 존다. 프레임은 쉬는 그림과 같은 멈춘 시계로 고른다
+      // [이유] "PC 입력이 없으면 쉬는 고양이들이 하나둘 잠듭니다"(아이디어 2-3). 졸기는 1분 멈춤 시계를 다시 세지 않는다
+      //        (specs/2026-12-06-work-rhythm.md D4). 자는 그림(sleep_curl)은 Claude가 없는 방(A1)이라 쓰지 않는다
+      const clock = clockFor(shown, t, stillSince);
+      const doze: NearPose | undefined =
+        idle && !typing && this.absent
+          ? { name: "loaf_doze", frame: frameAt(atlas.actions.loaf_doze.frames, frameMs.loaf_doze, clock), x: rest, flip: false, heart: false }
+          : undefined;
+      cat.dozing = doze !== undefined;
       // 눈길: 커서 쪽이 칸 가운데에서 TUNING.nearDeadDots 넘게 떨어져 있으면 그쪽(-1 왼쪽, 1 오른쪽)을 본다
       const glancing =
-        this.eye !== null && t < glanceUntil && id !== this.eye.id && shown === "A2" && !bang && !act && !cat.near && !cat.dash && !cat.homing;
+        this.eye !== null && t < glanceUntil && id !== this.eye.id && idle && !bang && !typing && !doze;
       const dx = glancing ? this.eye!.x - (homeX + rest * scale + size / 2) : 0;
       const side = Math.abs(dx) > TUNING.nearDeadDots * scale ? Math.sign(dx) : 0;
-      const homing = cat.homing ? homeWalk(cat.homing, t, frameMs, atlas.actions.walk_amble.frames) : undefined;
       const glance: NearPose | undefined = side !== 0 ? { name: "loaf_gaze", frame: side < 0 ? 0 : 1, x: rest, flip: false, heart: false } : undefined;
-      // 유휴 동작을 하거나 달려·걸어 돌아오는 동안에는 매 틱 표본을 뜬다. 커서에 반응하는 동안에는 그 단계가 바뀌는 때에 뜬다
+      // 유휴 동작이나 함께 하는 연출을 하거나 달려·걸어 돌아오는 동안에는 매 틱 표본을 뜬다. 커서에 반응하는 동안에는 그 단계가
+      // 바뀌는 때에, 길어지는 생각은 그 모습이 바뀌는 때에 뜬다
       next = Math.min(
         next,
-        act || dash !== undefined || homing ? t : changesAt(shown, t, frameMs, stillSince),
+        act || dash !== undefined || homing || rousing ? t : thought ? thought.next : changesAt(shown, t, frameMs, stillSince),
         bang ? session!.bangAt + TUNING.bangMs : Infinity,
         cat.near ? nearNext(cat.near, pointer, t, frameMs) : Infinity,
         heart ? cat.heartAt + TUNING.heartShowMs : Infinity,
@@ -686,7 +888,7 @@ export class World {
       const parts = pose(atlas, frameMs, {
         situation: shown,
         // 유휴 동작과 달려 돌아오기는 멈춘 시계가 아니라 지금 시각으로 그린다. 끝나면 멈춰 있던 프레임으로 돌아간다
-        t: act || dash !== undefined ? t : clockFor(shown, t, stillSince),
+        t: act || dash !== undefined ? t : clock,
         since,
         lookLeft: watched !== undefined && watched.rect.x + watched.rect.w / 2 < rect.x + rect.w / 2,
         left,
@@ -695,15 +897,26 @@ export class World {
         bang,
         drop,
         act,
-        near: (cat.near && nearPose(cat.near, pointer, t, frameMs, atlas.actions.walk_amble.frames)) ?? homing ?? glance,
+        near: (cat.near && nearPose(cat.near, pointer, t, frameMs, atlas.actions.walk_amble.frames)) ?? homing ?? rousing ?? typing ?? doze ?? glance,
         rest,
         runFrom: cat.runFrom,
         dash,
         heart,
+        muse: thought,
+        perkX: cat.perkX,
       });
       // 손에 있는 동안의 가로 자리는 손이 정한다. 그 밖에는 방금 그린 몸의 자리가 지금 있는 자리다
       if (!IN_HAND.includes(shown)) cat.away = parts.find((part) => part.kind === "cat")?.x ?? 0;
       if (!IN_HAND.includes(shown) && cat.away !== 0) spots.push({ runtime_id: id, x: cat.away });
+      // [의도] 장난감 쥐는 놓을 때의 제자리 칸 옆 바닥, 방의 여유가 큰 쪽(같으면 오른쪽)에 둔다. 코(왼쪽을 봄)가 고양이 쪽을 보고,
+      //        고양이를 끌거나 고양이가 움직여도 그 자리에 남는다. 고양이보다 먼저 그려 고양이가 지나가면 가린다
+      // [이유] "장난감 쥐를 물어다 입력줄 옆에 두고"(아이디어 2-2). 입력줄 자리는 읽지 않으므로 제자리 옆 바닥이다
+      //        (specs/2026-12-06-work-rhythm.md D3)
+      const toy = session?.toy === true;
+      if (toy) {
+        session.toyAt ??= cat.held ? null : cat.at;
+        if (session.toyAt) sprites.push(this.toyMouse(rect, session.toyAt, size, scale));
+      }
       for (const part of parts) {
         sprites.push({ ...part, palette: part.kind === "cat" ? cat.palette : "", x: homeX + part.x * scale, y: homeY + part.y * scale });
       }
@@ -717,6 +930,11 @@ export class World {
         ...(cat.stay !== null && { stay: true as const }),
         ...(homing && { homing: true as const }),
         ...(glance && { glance: true as const }),
+        ...(typing && { typing: true as const }),
+        ...(doze && { doze: true as const }),
+        ...(cat.rouse && { rouse: cat.rouse.kind }),
+        ...(thought && { ponder: thought.stage }),
+        ...(toy && session.toyAt && { toy: true as const }),
       });
     }
 
@@ -774,6 +992,20 @@ export class World {
     const changed = key !== this.last;
     this.last = key;
     return { sprites, rooms, changed, next, smooth, pace, spots };
+  }
+
+  /** 방 rect에서 고양이 자리 at의 제자리 칸 옆 바닥에 놓은 장난감 쥐. */
+  private toyMouse(rect: Rect, at: At, size: number, scale: number): Sprite {
+    const { atlas } = this;
+    const width = atlas.props.toy_mouse[0].length;
+    const height = atlas.props.toy_mouse.length;
+    const home = homeOf(rect, at, size);
+    const left = Math.floor((home.x - rect.x) / scale);
+    const right = Math.floor((rect.x + rect.w - home.x - size) / scale);
+    const onRight = right >= left;
+    // 방 안으로 자른다
+    const x = Math.max(-left, Math.min(atlas.cell + right - width, onRight ? atlas.cell : -width));
+    return { kind: "prop", name: "toy_mouse", frame: 0, palette: "", x: home.x + x * scale, y: home.y + (atlas.floor - height) * scale, flip: !onRight };
   }
 
   /** 방 밖에 선 고양이 하나. 칸의 왼쪽 위가 (x, y)이고 도트 하나가 dot 픽셀이다. 세션의 상황만 연기한다. */

@@ -105,6 +105,12 @@ impl PaneElement {
     pub fn help_text(&self) -> String {
         unsafe { self.element.CurrentHelpText() }.map(|text| text.to_string()).unwrap_or_default()
     }
+
+    /// 이 분할 창에 키보드 포커스가 있는지. WT 창이 전경이 아니면 모두 거짓이다(experiments/01-uia-tree-dump).
+    /// 보관한 요소의 속성 하나만 읽는다. 키를 쳤고 포커스가 든 방을 모를 때만 부른다(`rhythm::Focus`, specs/2026-12-06-work-rhythm.md D2).
+    pub fn has_focus(&self) -> bool {
+        unsafe { self.element.CurrentHasKeyboardFocus() }.is_ok_and(|focused| focused.as_bool())
+    }
 }
 
 fn runtime_id(element: &IUIAutomationElement) -> Option<String> {

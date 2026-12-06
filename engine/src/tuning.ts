@@ -18,7 +18,7 @@ export const TUNING = {
   boxPeekMs: 1000,
   /** C2에서 오른쪽 → 정면 → 왼쪽 → 정면을 되풀이하는 횟수 */
   lookAroundCycles: 2,
-  /** E1에서 차례로 보이는 loaf_blink 프레임 (0 반쯤 감음, 1 감음) */
+  /** 유휴 동작의 깜빡임에서 차례로 보이는 loaf_blink 프레임 (0 반쯤 감음, 1 감음). E1은 sit_tail_up으로 바뀌었다(tailUpFrames) */
   blinkFrames: [0, 1, 1, 0],
   /** 단발 오류(A8)의 `!`를 띄워 두는 시간(ms). sprites/actions/README.md 3장 A8의 "약 1초"다 */
   bangMs: 1000,
@@ -135,4 +135,24 @@ export const TUNING = {
    * "초당 30번까지"를 골랐다 (specs/2026-12-06-smooth-walk-leftovers.md D1). 낙하·착지에는 쓰지 않는다
    */
   moveFps: 30,
+  // 같이 일하는 리듬. 아래 값은 모두 시작값이며 사용자가 보고 정하지 않았다 (specs/2026-12-06-work-rhythm.md D1·D3–D6)
+  /** E2(프롬프트 받기)에서 차례로 보이는 perk_up 프레임 (0 웅크려 귀를 젖힘, 1 곧게 앉아 귀를 세움). 길이는 D1의 0.5초다 */
+  perkFrames: [0, 0, 1, 1],
+  /** E1(턴 완료)에서 차례로 보이는 sit_tail_up 프레임 (0 꼬리 내림, 1 꼬리 세움). 길이는 D3의 1.5초이고, 0번의 길이는 스펙에 없는 값이다 */
+  tailUpFrames: [0, 0, 1, 1, 1, 1, 1, 1, 1, 1, 1, 1],
+  /** 끝난 턴의 길이(`turn_ms`)가 이 값(ms) 이상이면 장난감 쥐를 둔다 (D3의 2분) */
+  toyTurnMs: 120_000,
+  /** 조르기(D5)의 하품에서 차례로 보이는 yawn 프레임 (0 입 반쯤, 1 크게 벌리고 눈 감음). 순서는 스펙에 없는 값이다 */
+  yawnFrames: [0, 1, 1, 1, 1, 0],
+  /** 자리 비움에서 돌아와 기지개를 켠 뒤 커서 쪽(없으면 정면)을 보는 시간(ms) (D4의 1초) */
+  wakeLookMs: 1000,
+  /** 생각 중(A3)이 이만큼(ms) 이어지면 서성이고, thinkDozeMs 이어지면 존다 (D6의 10초·40초) */
+  thinkPaceMs: 10_000,
+  thinkDozeMs: 40_000,
+  /** 서성이는 범위(제자리 둘레 도트)와 끝에서 서 있는 시간(ms) (D6의 ±16도트·3초) */
+  thinkPaceDots: 16,
+  thinkStandMs: 3000,
+  /** 생각하며 조는 동안 `...`를 thinkDotsEveryMs마다 thinkDotsMs씩 띄운다 (D6의 5초마다 1초) */
+  thinkDotsEveryMs: 5000,
+  thinkDotsMs: 1000,
 };

@@ -12,9 +12,9 @@ import { frameAt } from "../src/player";
 import { HOME_AT, homeOf } from "../src/rooms";
 import type { IdleAct, Situation } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
-import { World, type Frame, type Room, type Spot } from "../src/world";
+import { World, type Frame, type Presence, type Room, type Spot } from "../src/world";
 import { paced, sampleClock } from "../overlay/route";
-import { STAGE, TIMELINE } from "./timeline";
+import { RHYTHM_ROOM, STAGE, TIMELINE, turnScript, type Step } from "./timeline";
 
 const atlas: SceneAtlas = atlasJson;
 const names = Object.keys(atlas.actions);
@@ -64,6 +64,7 @@ const SITUATIONS: Record<Situation, string> = {
   D4: "낙하",
   D5: "착지",
   E1: "턴 완료 순간",
+  E2: "프롬프트 받기",
 };
 // 쉬는 고양이가 Idle 위에 얹어 하는 유휴 동작의 이름 (sprites/actions/README.md 3장)
 const ACTS: Record<IdleAct, string> = { amble: "어슬렁", groom: "그루밍", stretch: "기지개", blink: "깜빡임", gaze: "눈길", look: "두리번" };
@@ -175,8 +176,15 @@ function drawRooms(frame: Frame): void {
       const dash = room.dash ? " + 달려 돌아옴" : "";
       const stay = room.stay ? " + 눌러앉음" : room.homing ? " + 걸어 돌아감" : "";
       const glance = room.glance ? " + 눈길" : "";
+      // 같이 일하는 리듬 (specs/2026-12-06-work-rhythm.md)
+      const typing = room.typing ? " + 타자 지켜봄" : "";
+      const doze = room.doze ? " + 졸기" : "";
+      const rouse = room.rouse === "wake" ? " + 깨어 기지개" : room.rouse === "yawn" ? " + 하품·기지개" : "";
+      const ponder = room.ponder === "pace" ? " + 서성임" : room.ponder === "doze" ? " + 조는 생각" : "";
+      const toy = room.toy ? " + 장난감 쥐" : "";
+      const rhythm = `${typing}${doze}${rouse}${ponder}${toy}`;
       roomsCtx.fillText(
-        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance} · ${room.palette}`,
+        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance}${rhythm} · ${room.palette}`,
         rect.x + pad, rect.y + pad, rect.w - 2 * pad,
       );
     }
@@ -209,11 +217,16 @@ function tick(onGrid = false): void {
     const step = TIMELINE[nextStep];
     if (step.rooms) {
       stageRooms = step.rooms;
-      world.setRooms(live(step.rooms), clock);
+      world.setRooms(live(step.rooms), clock, [], { ...presence });
     }
     if (step.msg) world.apply(step.msg);
     if (step.act) world.ask(step.act.room, step.act.kind);
     stepInfo.textContent = `${nextStep + 1}/${TIMELINE.length} · ${step.at / 1000}초 · ${step.label}`;
+  }
+  for (; script.length > 0 && script[0].at <= clock; ) {
+    const step = script.shift()!;
+    if (step.msg) world.apply(step.msg);
+    stepInfo.textContent = `각본 · ${(step.at / 1000).toFixed(1)}초 · ${step.label}`;
   }
   const frame = world.frame(clock, scale);
   sampledAt = now;
@@ -236,13 +249,29 @@ let pointer: { id: string; x: number; y: number } | null = null;
 //        (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
 const pets = new Map<string, number>();
 
-/** 타임라인의 방 목록에 무대 위 마우스의 커서와 클릭 횟수를 더한 것. 오버레이가 보내는 방 목록의 모양이다. */
+// [의도] 타자·자리 비움·조르기 단추는 오버레이가 싣는 방의 `typing`과 창 단위 `away`·`nudges`를 흉내 낸다. 프롬프트 받기·긴 생각
+//        단추는 r4의 세션에 각본(timeline.ts의 turnScript)을 재생한다. 각본은 앞서 넣은 각본이 끝난 뒤에 이어 붙인다
+// [이유] specs/2026-12-06-work-rhythm.md A11. 오버레이는 마지막 키 입력 뒤 1.5초 동안 `typing`을 싣는다(같은 스펙 D2)
+const TYPING_TAIL_MS = 1500;
+let typingRoom: string | null = null;
+let typingOff: ReturnType<typeof setTimeout> | undefined;
+const presence: Presence = { away: false, nudges: 0 };
+let script: Step[] = [];
+let counts: { prompts: number; turns: number } | null = null;
+
+/** 타임라인의 방 목록에 무대 위 마우스의 커서와 클릭 횟수, 타자를 더한 것. 오버레이가 보내는 방 목록의 모양이다. */
 function live(rooms: Room[]): Room[] {
   return rooms.map((room) => ({
     ...room,
     ...(pointer?.id === room.runtime_id && { cursor: { x: pointer.x, y: pointer.y } }),
     ...(pets.has(room.runtime_id) && { pets: pets.get(room.runtime_id) }),
+    ...(typingRoom === room.runtime_id && { typing: true }),
   }));
+}
+
+/** 바뀐 방 목록과 창 단위 값을 지금 타임라인 시각으로 넘긴다. */
+function resend(): void {
+  world.setRooms(live(stageRooms), clock, [], { ...presence });
 }
 
 /**
@@ -307,7 +336,7 @@ function pass(now: number): void {
   if (seen?.id === pointer?.id && seen?.x === pointer?.x && seen?.y === pointer?.y) return;
   pointer = seen;
   if (playing) clock = sampleClock(undefined, gridClock + (now - gridAt), clock);
-  world.setRooms(live(stageRooms), clock);
+  resend();
 }
 
 roomsCanvas.addEventListener("mousemove", (event) => point(pointAt(event)));
@@ -318,8 +347,44 @@ roomsCanvas.addEventListener("click", (event) => {
   const id = catAt(event);
   if (id === null) return;
   pets.set(id, (pets.get(id) ?? 0) + 1);
-  world.setRooms(live(stageRooms), clock);
+  resend();
 });
+
+const typingButton = document.querySelector<HTMLButtonElement>("#typing")!;
+typingButton.addEventListener("pointerdown", () => {
+  clearTimeout(typingOff);
+  typingRoom = RHYTHM_ROOM;
+  resend();
+});
+// 단추를 떼면(마지막 키 입력) 1.5초 뒤에 타자가 끝난다
+for (const event of ["pointerup", "pointerleave"]) {
+  typingButton.addEventListener(event, () => {
+    if (typingRoom === null) return;
+    clearTimeout(typingOff);
+    typingOff = setTimeout(() => {
+      typingRoom = null;
+      resend();
+    }, TYPING_TAIL_MS);
+  });
+}
+const awayBox = document.querySelector<HTMLInputElement>("#away")!;
+awayBox.addEventListener("change", () => {
+  presence.away = awayBox.checked;
+  resend();
+});
+document.querySelector<HTMLButtonElement>("#nudge")!.addEventListener("click", () => {
+  presence.nudges = (presence.nudges ?? 0) + 1;
+  resend();
+});
+
+/** r4의 세션에 프롬프트 하나의 턴을 재생한다. 앞서 넣은 각본이 있으면 그 뒤에 이어 붙인다. */
+function playTurn(thinkMs: number, turnMs: number): void {
+  const steps = turnScript(Math.max(clock, script.at(-1)?.at ?? -Infinity), counts, thinkMs, turnMs);
+  counts = { prompts: (counts?.prompts ?? 0) + 1, turns: (counts?.turns ?? 0) + 1 };
+  script = [...script, ...steps];
+}
+document.querySelector<HTMLButtonElement>("#prompt")!.addEventListener("click", () => playTurn(3000, 3000));
+document.querySelector<HTMLButtonElement>("#long-think")!.addEventListener("click", () => playTurn(50_000, 130_000));
 
 playButton.addEventListener("click", () => {
   playing = !playing;
@@ -331,6 +396,12 @@ document.querySelector<HTMLButtonElement>("#restart")!.addEventListener("click",
   world = new World(atlas, frameMs, nextBreed, undefined, Math.random);
   stageRooms = [];
   pets.clear();
+  clearTimeout(typingOff);
+  typingRoom = null;
+  presence.away = awayBox.checked;
+  presence.nudges = 0;
+  script = [];
+  counts = null;
   clock = 0;
   gridClock = 0;
   nextStep = 0;

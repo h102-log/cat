@@ -21,7 +21,7 @@ use tokio::sync::broadcast;
 
 use crate::late;
 use crate::reconcile::Reconciler;
-use crate::state::{Core, HookEvent, Ms, Output, Room, Spot, Tab};
+use crate::state::{Core, HookEvent, Ms, Output, Presence, Room, Spot, Tab};
 
 // [의도] 시간만 흘러 바뀌는 상태(권한 지연, 소음 감쇠)와 보정 루프를 한 주기로 돌린다.
 // [이유] 실험 항목 8의 합격 기준이 "5초 안에 대기 또는 수면으로 복귀"(03 문서 7.2, 제안값)이므로 그보다 충분히 짧게 둔다.
@@ -213,6 +213,15 @@ impl App {
         let now = unix_ms();
         let mut core = self.core.lock().unwrap();
         let outputs = core.set_rooms(now, window, rooms);
+        self.publish(&core, now, &outputs);
+    }
+
+    /// PC 전체의 입력 리듬(자리 비움, 조르기 횟수)을 알린다. 바뀌었을 때만 창마다 `rooms`가 한 번씩 나간다
+    /// (specs/2026-12-06-work-rhythm.md D4·D5).
+    pub fn update_presence(&self, presence: Presence) {
+        let now = unix_ms();
+        let mut core = self.core.lock().unwrap();
+        let outputs = core.set_presence(presence);
         self.publish(&core, now, &outputs);
     }
 }

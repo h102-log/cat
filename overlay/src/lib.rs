@@ -7,6 +7,7 @@ pub mod menu;
 mod mouse;
 pub mod near;
 pub mod place;
+pub mod rhythm;
 pub mod setup;
 pub mod track;
 mod tracker;
