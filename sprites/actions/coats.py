@@ -34,6 +34,11 @@ LAYOUTS = {
     "startle": dict(head="stand", tip=7, box=False),
     # 기지개: 엉덩이를 들어 꼬리가 머리 위 높이까지 올라간다 (gen_actions.STRETCH)
     "bow": dict(head="stand", tip=3, box=False),
+    # 벽 두들기기: 선 자세 머리 아래에 세운 몸. 꼬리는 바닥에서 올라와 끝(26~29번 줄)이 위에 있다 (gen_actions.REAR)
+    "rear": dict(head="stand", tip=29, box=False),
+    # 새끼: 걷기는 꼬리를 머리 높이로 세워 끝이 2~4번 줄, 앉기는 옆구리에 감아 끝이 17번 줄이다 (gen_actions.KITTEN_WALK, KITTEN_SIT)
+    "kitten": dict(head="kitten", tip=4, box=True),
+    "kitten_sit": dict(head="kitten", tip=17, box=True),
 }
 
 
@@ -105,6 +110,25 @@ ___h_____________________
 #iiiifhhSSSShSSeffiiiie#.
 """), 8, 0),
     # 하악질: 옆으로 눕힌 귀를 짧게 줄이고 접힌 선을 넣었다
+    # 새끼: 정면 앉기처럼 접힌 귀를 머리 양옆으로 내리고(8줄), 아비시니안은 밑동이 넓은 귀를 2줄 높였다(4줄을 6줄로)
+    ("scottish_fold", "kitten"): (block("""
+.....................
+.....................
+..##.............##..
+.#ee##.........##ee#.
+#eFFFe#########eFFFe#
+#hFffFhShhShhShFffFh#
+#hhFFhhShhShhShhFFhh#
+#hhhhhhhhhShhhhhhhhh#
+"""), 8, 0),
+    ("abyssinian", "kitten"): (block("""
+..##.............##..
+.#ee#...........#ee#.
+.#eif#.........#fie#.
+#eiife#.......#efiie#
+#eiiife#.....#efiiie#
+#eiiiife#####efiiiie#
+"""), 4, 0),
     ("scottish_fold", "hiss"): (block("""
 ______________________________________________
 ..................#######SShSSShS#######......
@@ -138,11 +162,11 @@ def calico(orange, black, b, o):
     return rule
 
 
-def mask(cx, cy):
-    """샴: 눈과 코를 덮는 얼굴 마스크. 타원의 크기는 gen_breeds.siamese와 같다."""
+def mask(cx, cy, rx=9.5, ry=6.5):
+    """샴: 눈과 코를 덮는 얼굴 마스크. 타원의 크기는 gen_breeds.siamese와 같고, 머리가 작은 새끼만 줄여 쓴다."""
     def rule(x, y, z, tip):
         if z in "hSmj":
-            d = ((x - cx) / 9.5) ** 2 + ((y - cy) / 6.5) ** 2
+            d = ((x - cx) / rx) ** 2 + ((y - cy) / ry) ** 2
             if d <= 1:
                 return "F"
             if d <= 1.3:
@@ -195,6 +219,15 @@ RULES = {
     ("tortie", "hiss"): tortie((34, 4, 3.5, 2), (22, 8, 2.5, 2.5), (37, 12, 2, 2.5), (27, 3, 2, 1.5), (16, 3, 2.5, 1.2),
                                (42, 3, 2, 1), (12, 10, 3, 2.5), (10, 16, 3, 3), (17, 19, 3, 2), (26, 21, 3, 1.5),
                                (11, 23, 2, 1.5), (33, 23, 2, 1.5), (3, 18, 2, 2), (5, 24, 2.5, 1.2)),
+    # 새끼: 머리 무늬는 정면 앉기의 자리를 새끼 얼굴에 맞춰 옮겼고, 몸의 얼룩은 걷기(머리 뒤 등)와 앉기(왼쪽 엉덩이)에 하나씩 닿게 두었다
+    ("calico", "kitten"): calico(
+        lambda x, y: (y <= 6 and x <= 8) or (y <= 8 and x <= 5) or (y <= 10 and x <= 2),
+        lambda x, y: (y <= 6 and x >= 13) or (y <= 8 and x >= 16) or (y <= 10 and x >= 18),
+        (24, 11, 3, 3), (4, 18, 3, 2.5)),
+    ("siamese", "kitten"): mask(10.5, 12, 7.5, 5),
+    ("tortie", "kitten"): tortie((4, 5, 3, 2.5), (16, 6, 2.5, 2), (2, 12, 2, 2.5), (13, 14, 3, 1.5), (24, 11, 2.5, 3),
+                                 (17, 17, 3, 1.5), (5, 19, 2, 2), (26, 4, 1.5, 2.5), (14, 19, 2, 1.5)),
+    ("abyssinian", "kitten"): ticked(4),
     ("abyssinian", "sit"): ticked(7),
     ("abyssinian", "stand"): ticked(8),
     ("abyssinian", "hiss"): ticked(2),
@@ -214,6 +247,9 @@ FLECKS = {
         o="30,3 31,3 24,5 25,5 24,6 36,8 37,8 21,12 14,9 15,9 9,13 10,13 9,14 15,15 12,19 13,19 20,20 "
           "28,22 29,22 4,21 5,21 19,3 40,4",
         a="33,6 22,15 12,12 16,18 8,18 24,21 3,23 35,22 15,4"),
+    ("tortie", "kitten"): dict(
+        o="7,4 8,4 7,5 15,7 16,7 1,11 2,11 18,12 11,15 12,15 22,10 23,10 26,13 19,16 20,16 9,19 3,18 16,19 27,7",
+        a="10,6 5,13 15,14 24,15 21,12 12,18 6,17"),
 }
 
 

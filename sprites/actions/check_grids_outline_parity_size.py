@@ -16,6 +16,8 @@
   -> 위 바닥선 점검이 시안 포즈에도 그대로 걸린다(칸을 넘으면 실패).
 - 4.1 "`chatter_alert`, `knead_sit`, `sit_look`은 앉은 몸통을 함께 씁니다", `box_peek`의 "식빵 머리 공유"
   -> 앉은 세 동작은 얼굴 줄과 꾹꾹이가 든 앞발 줄 밖이 같고, 모든 프레임에서 몸통 줄(22~33번)이 같다.
+     작업 변주의 `look_up`도 얼굴만 고치므로 같은 몸통 줄을 쓴다 (specs/2026-12-06-work-variety.md D5).
+     고개를 숙이는 `sniff_floor`는 턱이 가슴을 덮어, 덮이지 않은 몸통 줄을 check_work_variety_keyposes_and_kittens.py가 본다.
      box_peek의 머리 도트는 모든 프레임에서 식빵 격자의 머리와 같다.
 - 4.2 표 "종이컵: 세운 모양, 누운 모양 / 골판지 상자: 닫힌 모양, 열린 모양 / 먼지 구름: 2프레임 / 말풍선: `...` `!` `💢` `?` `♥`"
   -> 소품 목록이 표와 같다.
@@ -39,6 +41,8 @@ FRAME_COUNTS = {
     "startle_jump": 4, "loaf_blink": 2, "loaf_gaze": 2, "knead_sit": 2, "sit_look": 2, "box_peek": 2,
     "held_dangle": 2, "fall_flail": 2, "land_squash": 2, "walk_amble": 4, "groom_paw": 2, "stretch_bow": 2,
     "paw_swat": 2, "pounce": 3, "flop_side": 2, "perk_up": 2, "sit_tail_up": 2, "loaf_doze": 2, "yawn": 2,
+    # 작업 변주 (specs/2026-12-06-work-variety.md D5)
+    "sniff_floor": 2, "look_up": 2, "wall_bang": 3, "kitten_walk": 2, "kitten_sit": 1,
 }
 # README 4.2 표의 소품
 PROP_NAMES = ["cup", "cup_lying", "box_closed", "box_open", "dust_1", "dust_2",
@@ -99,7 +103,7 @@ def check_shared_body_and_head():
     for rows in (ga.SIT, ga.SIT_SIDE):
         assert rows[:11] + rows[21:] == ga.ALERT[:11] + ga.ALERT[21:]
     assert ga.KNEAD[:11] + ga.KNEAD[21:34] == ga.ALERT[:11] + ga.ALERT[21:34]
-    for name in ("chatter_alert", "knead_sit", "sit_look"):
+    for name in ("chatter_alert", "knead_sit", "sit_look", "look_up"):
         for rows in ga.ACTIONS[name]:
             assert rows[22:34] == ga.ALERT[22:34], name
     # 식빵 격자에서 머리는 12번 칸부터 25칸, 0~24번 줄이다

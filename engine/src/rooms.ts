@@ -31,3 +31,14 @@ export function touching(a: Rect, b: Rect, gap: number): boolean {
   const dy = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h));
   return (dy < 0 && dx >= 0 && dx <= gap) || (dx < 0 && dy >= 0 && dy <= gap);
 }
+
+// [의도] 맞닿은 방이 a의 어느 쪽 벽에 붙었는지 낸다. 위아래로 맞닿았거나 맞닿지 않았으면 0이다
+// [이유] 짜증 난 고양이는 좌우로 맞닿은 옆방 쪽 벽으로만 달려가 두들긴다. 위아래 이웃만 시끄러우면 제자리에서 하악질한다
+//        (specs/2026-12-06-work-variety.md D4). touching()은 쪽을 내지 않는다
+/** 방 b가 방 a의 왼쪽 벽에 맞닿았으면 -1, 오른쪽 벽이면 1, 위아래로 맞닿았거나 맞닿지 않았으면 0. */
+export function wallSide(a: Rect, b: Rect, gap: number): -1 | 0 | 1 {
+  const dx = Math.max(a.x - (b.x + b.w), b.x - (a.x + a.w));
+  const dy = Math.max(a.y - (b.y + b.h), b.y - (a.y + a.h));
+  if (!(dy < 0 && dx >= 0 && dx <= gap)) return 0;
+  return b.x < a.x ? -1 : 1;
+}

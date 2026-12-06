@@ -30,7 +30,20 @@ export interface SessionView {
   turns?: number;
   /** 마지막 턴의 길이(ms). 그 턴의 첫 프롬프트부터 `Stop`까지이고, 끝난 턴이 없으면 브로커가 보내지 않는다 */
   turn_ms?: number;
+  /**
+   * 실행 중인 도구의 갈래. phase가 `working`일 때만 브로커가 싣는다. 이 값을 보내지 않던 때의 녹화에는 없다
+   * (specs/2026-12-06-work-variety.md D1)
+   */
+  tool?: Tool;
+  /**
+   * 실행 중인 서브에이전트 수. 엔진은 이만큼(많아야 TUNING.kittenMax) 새끼 고양이를 그린다(specs/2026-12-06-work-variety.md D3).
+   * 브로커는 늘 싣지만, 테스트와 플레이그라운드의 세션 모습에는 없어도 되게 선택으로 둔다
+   */
+  subagents?: number;
 }
+
+/** 도구 이름을 그림을 고를 만큼만 나눈 갈래 (`broker/src/state.rs`의 `Tool`). */
+export type Tool = "read" | "edit" | "shell" | "web" | "other";
 
 export type Situation = "A1" | "A2" | "A3" | "A4" | "A5" | "A6" | "A7" | "A9" | "B1" | "B2" | "B3" | "C1" | "C2" | "D3" | "D4" | "D5" | "E1" | "E2";
 
@@ -253,6 +266,30 @@ export function muse(atlas: SceneAtlas, frameMs: Record<string, number>, since: 
   return { stage: "doze", name: "loaf_doze", frame, x: 0, flip: false, dots, walking: false, next: Math.min(boundary, toggle) };
 }
 
+/** 옆방 소음 짜증(B1) 고양이가 시끄러운 옆방 쪽 벽까지 달려가 두들기는 길. 달려가기 시작할 때 한 번 정한다. */
+export interface Wall {
+  /** 시끄러운 옆방이 맞닿은 벽. -1이 왼쪽이다 */
+  side: -1 | 1;
+  /** 달려가기 시작한 시각(ms) */
+  since: number;
+  /**
+   * 달려가기 시작한 자리와, 그때의 방에서 벽에 닿는 자리(달려갈 곳). 제자리에서 잰 가로 도트이고 왼쪽이 음수다. 벽에 닿은 뒤의
+   * 자리는 to가 아니라 지금 방의 그쪽 벽이다(방이 넓어지거나 좁아져도 벽에 붙어 있다)
+   */
+  from: number;
+  to: number;
+  /** 벽까지 달리는 시간(ms). 이미 벽에 있으면 0이다 */
+  ms: number;
+}
+
+/** 벽까지 달려가는 고양이의 시각 t의 자리(제자리에서 잰 가로 도트). 달려가는 동안(t < since + ms)에만 쓴다. */
+export function wallAt(wall: Wall, t: number): number {
+  if (t >= wall.since + wall.ms) return wall.to;
+  // 내림이라 도착하기 전에는 벽을 넘지 않는다
+  const run = Math.floor((Math.abs(wall.to - wall.from) * Math.max(0, t - wall.since)) / wall.ms);
+  return wall.from + Math.sign(wall.to - wall.from) * run;
+}
+
 /** 그릴 것 하나. 자리는 제자리에 놓인 고양이 칸의 왼쪽 위에서 잰 도트 수다. */
 export interface Part {
   kind: "cat" | "prop";
@@ -302,6 +339,10 @@ export interface PoseInput {
   muse?: Muse;
   /** 프롬프트 받기(E2)를 하는 가로 자리. 제자리에서 잰 도트이고 없으면 제자리다. 서성이던·우다다하던 고양이는 서 있던 데서 한다 */
   perkX?: number;
+  /** 조용한 작업(A4)에서 실행 중인 도구의 갈래. 없거나 모르는 값이면 꾹꾹이다 */
+  tool?: string;
+  /** 옆방 소음 짜증(B1)에서 벽까지 달려가는 길. 있으면 제자리 하악질 대신 그린다. 그때 t는 지금 시각이어야 한다 */
+  wall?: Wall;
 }
 
 /** 고양이 옆에 놓는 소품. 자리는 그 동작·프레임의 `atlas.anchors` 값이고, x·y는 고양이 칸이 제자리에서 옮겨진 도트 수다. */
@@ -400,6 +441,14 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
       return muse.dots ? [body, prop("bubble_dots", muse.name, muse.frame, muse.x, 0, muse.flip)] : [body];
     }
     case "A4":
+      // [의도] 조용한 작업은 실행 중인 도구의 갈래로 그림을 고른다. 읽기는 바닥 킁킁, 웹은 위 보기, 셸은 열린 상자에서 머리를
+      //        내민 모습(C1과 달리 상자가 떨어지지 않고 바로 놓임), 편집·그 밖·값 없음·모르는 값은 꾹꾹이다. 모두 제자리에서 그린다
+      // [이유] 사용자가 "도구마다 다른 동작"(아이디어 3-2)을 골랐다 (specs/2026-12-06-work-variety.md D2). A3와 A4가 도구 호출마다
+      //        오가므로 킁킁·위 보기는 꾹꾹이·생각 중과 같은 앉은 몸통이다(sprites/actions/README.md 4.1). A4는 `!`를 띄우는
+      //        상황이라(MAY_BANG) 네 그림 모두 `bubble_bang` 자리가 있다
+      if (input.tool === "read") return [cat("sniff_floor", loop("sniff_floor"))];
+      if (input.tool === "web") return [cat("look_up", loop("look_up"))];
+      if (input.tool === "shell") return withProp("box_peek", "box_open", 1);
       return [cat("knead_sit", loop("knead_sit"))];
     case "A5": {
       // 있던 자리(보통은 제자리)에서 왼쪽으로 달리기 시작해 벽에서 돌아선다. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다
@@ -434,8 +483,26 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
       const y = -TUNING.jumpDots[frame];
       return [cat("startle_jump", frame, 0, y), prop("bubble_bang", "startle_jump", frame, 0, y)];
     }
-    case "B1":
-      return withProp("annoyed_hiss", "bubble_anger");
+    case "B1": {
+      const { wall } = input;
+      if (!wall) return withProp("annoyed_hiss", "bubble_anger");
+      // [의도] 시끄러운 옆방 쪽 벽까지 먼지 없이 달려가, 칸의 그쪽 변을 벽에 대고 앞발로 벽을 두들긴다. 💢는 방 안쪽(머리 위)이다.
+      //        달려가는 동안은 달려가기 시작할 때 정한 곳으로 가고 방이 좁아지면 그려지는 자리만 벽 안으로 자른다. 벽에 닿은 뒤에는
+      //        지금 방의 그쪽 벽(칸보다 좁은 방이면 제자리)에 붙어 두들긴다
+      // [이유] 사용자가 "하악질 뒤 벽 두들기기"를 골랐다 (specs/2026-12-06-work-variety.md D4). 빠르기는 달려 돌아오기와 같다.
+      //        wall_bang은 오른쪽 벽을 보고 그렸고 앞발 끝이 칸 오른쪽 끝 열에 닿으므로, 왼쪽 벽에서는 뒤집는다. 💢는 `!`처럼
+      //        고양이와 함께 뒤집어 양쪽 벽에서 서로 거울상이 되게 한다. 닿은 뒤에도 정한 자리에 두면 방이 넓어질 때(분할선을
+      //        시끄러운 쪽으로 옮김, 창 최대화) 벽에서 떨어진 채 허공을 쳤다. 쪽은 그대로라 대상은 튀지 않는다(같은 스펙 A5)
+      const [lo, hi] = [Math.min(0, -input.left), Math.max(0, input.right)];
+      if (t < wall.since + wall.ms) {
+        const x = Math.max(lo, Math.min(hi, wallAt(wall, t)));
+        return [cat("zoomies_run", loop("zoomies_run"), x, 0, wall.to > wall.from)];
+      }
+      const x = wall.side < 0 ? lo : hi;
+      const frame = loop("wall_bang");
+      const flip = wall.side < 0;
+      return [cat("wall_bang", frame, x, 0, flip), prop("bubble_anger", "wall_bang", frame, x, 0, flip)];
+    }
     case "B2":
     case "B3":
       // sit_look 1번 프레임은 오른쪽을 본다

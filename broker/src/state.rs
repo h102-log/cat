@@ -199,6 +199,45 @@ pub enum Phase {
     PermissionLate,
 }
 
+/// 도구 이름(`tool_name`)을 엔진이 그림을 고를 만큼만 나눈 갈래 (specs/2026-12-06-work-variety.md D1).
+/// 녹화에 나온 이름은 Read·Bash·PowerShell·Agent·SubagentHandback뿐이고 나머지 이름은 미검증이다.
+/// 테스트: tests/state_tool_kind_follows_the_latest_working_actor.rs
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "snake_case")]
+pub enum Tool {
+    Read,
+    Edit,
+    Shell,
+    Web,
+    Other,
+}
+
+impl Tool {
+    /// 이름 목록에 없거나(`Agent`·`SubagentHandback`·`mcp__…` 포함) 이름이 없으면 `Other`다.
+    pub fn of(name: Option<&str>) -> Tool {
+        match name {
+            Some("Read" | "Grep" | "Glob" | "LS" | "NotebookRead") => Tool::Read,
+            Some("Edit" | "Write" | "MultiEdit" | "NotebookEdit") => Tool::Edit,
+            Some("Bash" | "PowerShell" | "BashOutput" | "KillShell" | "Monitor") => Tool::Shell,
+            Some("WebSearch" | "WebFetch") => Tool::Web,
+            _ => Tool::Other,
+        }
+    }
+
+    // [의도] 한 묶음 안에서는 마지막에 시작한 도구가 아니라 오래 걸리는 갈래를 앞세운다: shell > web > edit > read > other
+    // [이유] `PostToolUse`를 받지 않아 묶음 안의 어느 도구가 끝났는지 모른다. [Bash(김), Read] 묶음이 끝날 때까지 킁킁으로
+    //        보이지 않게 한다. 녹화의 Read는 24–79ms, Bash는 125–814ms, PowerShell은 5–76초였다 (같은 스펙 D1)
+    fn rank(self) -> u8 {
+        match self {
+            Tool::Other => 0,
+            Tool::Read => 1,
+            Tool::Edit => 2,
+            Tool::Web => 3,
+            Tool::Shell => 4,
+        }
+    }
+}
+
 /// 세션 하나의 현재 모습. 이 값이 바뀔 때만 내보낸다.
 #[derive(Debug, Clone, PartialEq, Serialize)]
 pub struct View {
@@ -223,6 +262,10 @@ pub struct View {
     pub turn_ms: Option<Ms>,
     /// 실행 중인 서브에이전트 수.
     pub subagents: usize,
+    /// 도구를 실행 중인 주체 가운데 가장 늦게 도구를 시작한 주체의 도구 갈래. `phase`가 `working`일 때만 내보낸다
+    /// (specs/2026-12-06-work-variety.md D1).
+    #[serde(skip_serializing_if = "Option::is_none")]
+    pub tool: Option<Tool>,
     #[serde(flatten)]
     pub reg: Registration,
     pub pane: Option<Pane>,
@@ -317,6 +360,11 @@ impl Level {
 struct Session {
     /// 일하는 중인 주체. 키는 서브에이전트의 agent_id이고 주 에이전트는 빈 문자열. 없으면 쉬는 중.
     actors: BTreeMap<String, Actor>,
+    /// 주체(키는 `actors`와 같음)가 마지막 `PostToolBatch` 뒤에 시작한 도구 묶음: (마지막으로 도구를 시작한 일련번호, 그 묶음에서
+    /// 가장 앞선 갈래). `PostToolBatch`가 오면 그 주체의 것을 비우고, `actors`에서 빠진 주체의 것은 `settle`이 지운다.
+    tools: BTreeMap<String, (u64, Tool)>,
+    /// 도구를 시작할 때마다 1 느는 번호. 같은 ms에 오는 병렬 `PreToolUse`가 있어 시각 대신 이 번호로 순서를 매긴다.
+    tool_seq: u64,
     permission_since: Option<Ms>,
     /// 주체를 깨운 마지막 hook의 수신 시각. 상태 파일의 idle이 그보다 새것일 때만 믿는다.
     last_activity: Ms,
@@ -380,16 +428,40 @@ impl Session {
         self.actors.clear();
     }
 
+    /// 주체가 도구를 시작했다(`PreToolUse`) 또는 시작하려고 권한을 묻는다(`PermissionRequest`). 그 주체의 묶음에 갈래를 더한다.
+    // [의도] `PermissionRequest`의 `tool_name`도 센다
+    // [이유] 권한 대기 중에 브로커가 떴으면 승인 뒤 도는 도구를 이것으로만 안다 (specs/2026-12-06-work-variety.md D1)
+    fn start_tool(&mut self, agent: &str, name: Option<&str>) {
+        self.tool_seq += 1;
+        let kind = Tool::of(name);
+        let kind = match self.tools.get(agent) {
+            Some((_, held)) if held.rank() >= kind.rank() => *held,
+            _ => kind,
+        };
+        self.tools.insert(agent.to_string(), (self.tool_seq, kind));
+    }
+
+    /// `phase`가 `working`일 때 도구를 실행 중인 주체 가운데 가장 늦게 도구를 시작한 주체의 갈래. 그 주체의 기록이 없으면 `Other`다.
+    fn tool(&self, phase: Phase) -> Option<Tool> {
+        if phase != Phase::Working {
+            return None;
+        }
+        let latest = self.actors.iter().filter(|(_, a)| **a == Actor::Working).filter_map(|(k, _)| self.tools.get(k)).max_by_key(|(seq, _)| *seq);
+        Some(latest.map_or(Tool::Other, |(_, kind)| *kind))
+    }
+
     fn fail(&mut self, now: Ms) {
         self.failures.push_back(now);
         self.failed += 1;
     }
 
-    /// 주체 변경 뒤 권한 타이머와 맞춘다.
+    /// 주체 변경 뒤 권한 타이머와 도구 묶음을 맞춘다.
     fn settle(&mut self) {
         if !self.actors.values().any(|a| *a == Actor::Permission) {
             self.permission_since = None;
         }
+        // `Stop`·`StopFailure`·`SubagentStop`·`rest_all`(`Interrupt`·상태 파일 idle 등)로 빠진 주체의 묶음. 끝난 서브에이전트의 id가 쌓이지 않게 한다
+        self.tools.retain(|k, _| self.actors.contains_key(k));
     }
 
     fn view(&mut self, id: &str, now: Ms) -> View {
@@ -415,10 +487,11 @@ impl Session {
                 overdue && (!self.late(now) || self.shown.as_ref().is_some_and(|shown| shown.stray))
             }
         };
+        let phase = self.phase(now);
         View {
             session_id: id.to_string(),
             tag: tag(id),
-            phase: self.phase(now),
+            phase,
             zoomies: self.noise.at(now) >= ZOOMIES_AT,
             annoyed: self.annoyed,
             error_loop: self.failures.len() >= ERROR_LOOP_COUNT,
@@ -427,6 +500,7 @@ impl Session {
             turns: self.turns,
             turn_ms: self.turn_ms,
             subagents: self.actors.keys().filter(|k| !k.is_empty()).count(),
+            tool: self.tool(phase),
             reg: self.reg.clone(),
             pane: self.pane.clone(),
             stray,
@@ -483,6 +557,7 @@ impl Core {
             "SubagentStart" => s.wake(now, agent, Actor::Thinking),
             "PreToolUse" => {
                 s.wake(now, agent, Actor::Working);
+                s.start_tool(agent, ev.tool_name.as_deref());
                 let rise = s.noise.raise(now, NOISE_PER_TOOL);
                 let neighbors = s.neighbors.clone();
                 for n in neighbors {
@@ -491,8 +566,15 @@ impl Core {
                     }
                 }
             }
-            "PostToolBatch" => s.wake(now, agent, Actor::Thinking),
-            "PermissionRequest" => s.wake(now, agent, Actor::Permission),
+            "PostToolBatch" => {
+                s.wake(now, agent, Actor::Thinking);
+                // 묶음이 끝났다. 다음 `PreToolUse`부터 새로 센다
+                s.tools.remove(agent);
+            }
+            "PermissionRequest" => {
+                s.wake(now, agent, Actor::Permission);
+                s.start_tool(agent, ev.tool_name.as_deref());
+            }
             "Notification" => {
                 let asks = matches!(ev.notification_type.as_deref(), Some("permission_prompt" | "elicitation_dialog"));
                 if asks && s.permission_since.is_none() {

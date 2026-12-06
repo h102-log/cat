@@ -1,6 +1,7 @@
 // 가짜 방과 가짜 브로커 메시지를 시간 순서로 적은 타임라인. 화면(main.ts)과 테스트가 같은 순서를 재생한다.
 // 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·D3–D5·E1이 한 번씩 나오고,
-// 끝에 쉬는 고양이의 유휴 동작 여섯 가지가 한 번씩 나온다.
+// 끝에 쉬는 고양이의 유휴 동작 여섯 가지가 한 번씩 나온다. 작업 변주(specs/2026-12-06-work-variety.md A7)의 도구 그림(10–13초의 r1,
+// 37초의 r2), 좌우로 맞닿은 옆방 쪽 벽 두들기기(47.5–53.5초의 r4), 새끼 고양이(56–61초의 r1)도 그 사이에 나온다.
 import type { Rect } from "../src/rooms";
 import type { IdleAct, Phase } from "../src/situation";
 import { TUNING } from "../src/tuning";
@@ -69,7 +70,10 @@ export const TIMELINE: Step[] = [
   { at: 0, label: "방 4개가 생김 — 상자가 떨어져 고양이가 입주(C1), 세션이 없어 잠(A1)", rooms: FOUR },
   { at: 4000, label: "r1 세션 시작 — Idle(A2)", msg: session("s1", "r1", "idle") },
   { at: 7000, label: "r1 프롬프트 제출 — Thinking(A3)", msg: session("s1", "r1", "thinking") },
-  { at: 10000, label: "r1 도구 1회 — 조용한 작업(A4)", msg: session("s1", "r1", "working") },
+  // 작업 변주: 조용한 작업(A4)의 그림을 도구 갈래(`tool`)로 고른다 (specs/2026-12-06-work-variety.md D2)
+  { at: 10000, label: "r1 Read 도구 — 조용한 작업(A4), 바닥을 킁킁(read)", msg: session("s1", "r1", "working", { tool: "read" }) },
+  { at: 11000, label: "r1 Edit 도구 — 조용한 작업(A4), 꾹꾹이(edit)", msg: session("s1", "r1", "working", { tool: "edit" }) },
+  { at: 12000, label: "r1 Bash 도구 — 조용한 작업(A4), 상자에 들어가 머리를 내밂(shell)", msg: session("s1", "r1", "working", { tool: "shell" }) },
   { at: 13000, label: "r1 도구 사이 공백 — 다시 Thinking(A3)", msg: session("s1", "r1", "thinking") },
   { at: 15000, label: "r1 도구 연속, 소음 30 이상 — 우다다(A5)", msg: session("s1", "r1", "working", { zoomies: true }) },
   { at: 21000, label: "r1 Stop — 소음이 남아 아직 우다다", msg: session("s1", "r1", "idle", { zoomies: true }) },
@@ -78,20 +82,39 @@ export const TIMELINE: Step[] = [
   { at: 27000, label: "r2 권한 요청 — Permission 대기(A6)", msg: session("s2", "r2", "permission_wait") },
   // 브로커는 15초 뒤에 보낸다. 여기서는 5초로 줄였다
   { at: 32000, label: "r2 대기 15초 경과 — Permission 지연(A7), 옆방 r1이 구경(B2)", msg: session("s2", "r2", "permission_late") },
-  { at: 37000, label: "r2 승인 — 조용한 작업(A4), r1은 Idle로", msg: session("s2", "r2", "working") },
-  { at: 38000, label: "r2 도구 실패 1회 — 하던 동작 그대로 `!` 약 1초(A8)", msg: session("s2", "r2", "working", { failures: 1 }) },
+  { at: 37000, label: "r2 승인, WebFetch 도구 — 조용한 작업(A4), 위를 봄(web). r1은 Idle로", msg: session("s2", "r2", "working", { tool: "web" }) },
+  { at: 38000, label: "r2 도구 실패 1회 — 하던 동작 그대로 `!` 약 1초(A8)", msg: session("s2", "r2", "working", { failures: 1, tool: "web" }) },
   // 브로커는 실패 13–45ms 뒤에 PostToolBatch의 메시지를 보낸다 (broker/tests/fixtures/subagent-failures-clear-kill.jsonl)
   { at: 38050, label: "r2 실패 직후 Thinking(A3) — `!`가 이어진 뒤 `...`", msg: session("s2", "r2", "thinking", { failures: 1 }) },
   { at: 39000, label: "r3 실패 3회 — Error 루프(A9), 위쪽 방 r1이 구경(B3)", msg: session("s3", "r3", "working", { error_loop: true }) },
   { at: 44000, label: "r3 오류 60초 경과 — 조용한 작업(A4)", msg: session("s3", "r3", "working") },
   { at: 46000, label: "r3 도구 연속 — 우다다(A5)", msg: session("s3", "r3", "working", { zoomies: true }) },
-  { at: 47000, label: "r1 받은 소음 60 이상 — 옆방이 시끄러움(B1)", msg: session("s1", "r1", "idle", { annoyed: true }) },
-  { at: 52000, label: "r3 Stop, 소음 가라앉음 — 깜빡임(E1) 뒤 Idle(A2)", msg: session("s3", "r3", "idle") },
+  { at: 47000, label: "r1 받은 소음 60 이상 — 옆방이 시끄러움(B1). 시끄러운 r3이 아래쪽이라 제자리에서 하악질", msg: session("s1", "r1", "idle", { annoyed: true }) },
+  // [의도] r4에 잠깐 세션(s5)을 두어, 왼쪽으로 맞닿은 r3의 우다다에 짜증 나 벽까지 달려가 두들기는 것을 r1의 제자리 하악질과 함께 본다.
+  //        우다다가 52초에 꺼지면 달려 돌아와 하악질을 잇고, 53.5초에 세션을 지워 r4는 다시 잔다(62초에 s4로 세션 시작). r1과 같은
+  //        시각을 피해 0.5초씩 늦춘다
+  // [이유] specs/2026-12-06-work-variety.md A7·D4. 위아래 이웃(r1–r3)만 시끄러우면 제자리 하악질이다. 짜증은 6초로, 하악질 1.5초와
+  //        달려가기(길어야 0.5초) 뒤 2.5초쯤 두들긴다. 뒤의 유휴 동작 단계가 그대로 나오게 r4를 53.5초 뒤에는 전처럼 비워 둔다.
+  //        화면(main.ts)은 한 틱에 넘어간 단계의 설명을 덮어쓰므로 같은 시각에 단계를 둘 두지 않는다
+  {
+    at: 47500,
+    label: "r4 세션 시작, 왼쪽 옆방 r3의 소음 60 이상 — 짜증(B1): 하악질 1.5초 뒤 r3 쪽 벽까지 달려가 앞발로 두들김",
+    msg: session("s5", "r4", "idle", { annoyed: true }),
+  },
+  { at: 52000, label: "r3 Stop, 소음 가라앉음 — 깜빡임(E1) 뒤 Idle(A2). r4는 벽에서 달려 돌아와 제자리 하악질", msg: session("s3", "r3", "idle") },
   { at: 53000, label: "r1 받은 소음 40 미만 — Idle(A2)", msg: session("s1", "r1", "idle") },
+  { at: 53500, label: "r4 받은 소음 40 미만, 세션 종료 — 다시 잠(A1)", msg: { type: "removed", session_id: "s5" } },
   { at: 55000, label: "r1 프롬프트 제출 — Thinking(A3)", msg: session("s1", "r1", "thinking") },
-  { at: 56000, label: "r1 서브에이전트가 도구 실행 — 조용한 작업(A4)", msg: session("s1", "r1", "working", { subagents: 1 }) },
-  { at: 58000, label: "r1 주 세션 Stop, 서브에이전트는 생각 중 — Idle이 아니라 Thinking(A3)", msg: session("s1", "r1", "thinking", { subagents: 1 }) },
-  { at: 61000, label: "r1 서브에이전트 종료 — 깜빡임(E1) 뒤 Idle(A2)", msg: session("s1", "r1", "idle") },
+  // 새끼 고양이: 서브에이전트 수만큼(많아야 3) 엄마 품종의 새끼가 엄마 제자리 둘레를 걷다 앉다 한다 (specs/2026-12-06-work-variety.md D3)
+  { at: 56000, label: "r1 서브에이전트가 도구 실행 — 조용한 작업(A4), 새끼 고양이 1마리", msg: session("s1", "r1", "working", { subagents: 1, tool: "edit" }) },
+  {
+    at: 57000,
+    label: "r1 서브에이전트 3개 — 새끼 3마리가 엄마 둘레를 걷다 앉다 함(엄마 그림이 바뀔 때만 움직임)",
+    msg: session("s1", "r1", "working", { subagents: 3, tool: "edit" }),
+  },
+  { at: 58000, label: "r1 주 세션 Stop, 서브에이전트는 생각 중 — Idle이 아니라 Thinking(A3), 새끼 3마리", msg: session("s1", "r1", "thinking", { subagents: 3 }) },
+  { at: 60000, label: "r1 서브에이전트 둘이 끝남 — 번호가 큰 새끼부터 사라져 1마리", msg: session("s1", "r1", "thinking", { subagents: 1 }) },
+  { at: 61000, label: "r1 서브에이전트 종료 — 새끼가 사라지고 깜빡임(E1) 뒤 Idle(A2)", msg: session("s1", "r1", "idle") },
   { at: 62000, label: "r4 세션 시작 — Idle(A2)", msg: session("s4", "r4", "idle") },
   { at: 64000, label: "r4를 분할 — 새 방 r5에 입주(C1), 좁아진 r4는 두리번(C2)", rooms: FIVE },
   { at: 69000, label: "탭 전환 — 방이 모두 사라짐", rooms: [] },

@@ -28,7 +28,7 @@ export function session(
   id: string,
   room: string | null,
   phase: Phase,
-  flags: Partial<Pick<SessionView, "zoomies" | "annoyed" | "error_loop" | "failures" | "prompts" | "turns" | "turn_ms">> = {},
+  flags: Partial<Pick<SessionView, "zoomies" | "annoyed" | "error_loop" | "failures" | "prompts" | "turns" | "turn_ms" | "tool" | "subagents">> = {},
 ): SessionMessage {
   return {
     type: "session",

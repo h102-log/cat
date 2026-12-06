@@ -35,6 +35,13 @@ export const FRAME_MS: Record<string, number> = {
   sit_tail_up: 125,
   loaf_doze: 500,
   yawn: 250,
+  // 작업 변주의 다섯 그림도 시작값이다 (specs/2026-12-06-work-variety.md D5의 킁킁·위 보기 250ms, 벽 두들기기·새끼 걸음 125ms).
+  // 새끼 앉기는 한 프레임이라 넘길 그림이 없다. 1000은 스펙에 없는 값으로, 수면처럼 격자의 배수로 둔 자리값이다
+  sniff_floor: 250,
+  look_up: 250,
+  wall_bang: 125,
+  kitten_walk: 125,
+  kitten_sit: 1000,
 };
 
 /** 모든 고양이를 한 번에 표본하는 빈도. 03 문서 4.14의 "6–12fps 공유 타이머" 안에서 골라 사용자가 확정한 값이고, 타이머는 호스트가 돌린다. */

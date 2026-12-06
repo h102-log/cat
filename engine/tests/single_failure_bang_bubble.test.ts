@@ -4,6 +4,8 @@
 //    스냅숏, 처음 보는 세션, `failures`가 없는 녹화에서는 그려지지 않는다
 // A3 A3에서는 `bubble_dots` 대신 `bubble_bang`이 그려지고, A6·A7·A9·B1·C1·C2에서는 더 그려지지 않는다
 // D6 `!`는 상황을 바꾸지 않고 덧그린다. 방이 보이지 않을 때 온 실패는 나중에도 띄우지 않는다
+// 스펙: specs/2026-12-06-work-variety.md
+// A3 A4의 네 그림(꾹꾹이, 킁킁, 위 보기, 상자) 모두에 `!`가 뜬다. 그래서 첫 테스트를 도구 갈래마다 돌린다
 import { expect, it } from "vitest";
 import recorded from "../../experiments/07-hook-latency/two-sessions.broker.jsonl?raw";
 import { oneShotMs } from "../src/situation";
@@ -34,22 +36,24 @@ function samples(w: World, from: number, to: number) {
   return out;
 }
 
-it("실패가 늘면 그 방에 !가 약 1초 떴다 사라지고, 그동안 상황은 그대로다", () => {
-  const w = settled(session("s1", "r1", "working"));
-  expect(bangs(w.frame(T0, 1).sprites)).toEqual([]);
+for (const tool of [undefined, "read", "web", "shell", "edit"] as const) {
+  it(`실패가 늘면 그 방에 !가 약 1초 떴다 사라지고, 그동안 상황은 그대로다 (도구 ${tool ?? "없음"})`, () => {
+    const w = settled(session("s1", "r1", "working", { tool }));
+    expect(bangs(w.frame(T0, 1).sprites)).toEqual([]);
 
-  w.apply(session("s1", "r1", "working", { failures: 1 }));
-  const shown = samples(w, 0, 4000);
-  const on = shown.map((s) => bangs(s.sprites).length);
-  // 첫 표본부터 이어서 뜨고, 한 번 사라지면 다시 뜨지 않는다
-  expect(on[0]).toBe(1);
-  const count = on.indexOf(0);
-  expect(on.slice(0, count).every((n) => n === 1)).toBe(true);
-  expect(on.slice(count).every((n) => n === 0)).toBe(true);
-  expect(count * STEP).toBeGreaterThanOrEqual(500);
-  expect(count * STEP).toBeLessThanOrEqual(2000);
-  expect(new Set(shown.map((s) => s.rooms[0].situation))).toEqual(new Set(["A4"]));
-});
+    w.apply(session("s1", "r1", "working", { failures: 1, tool }));
+    const shown = samples(w, 0, 4000);
+    const on = shown.map((s) => bangs(s.sprites).length);
+    // 첫 표본부터 이어서 뜨고, 한 번 사라지면 다시 뜨지 않는다
+    expect(on[0]).toBe(1);
+    const count = on.indexOf(0);
+    expect(on.slice(0, count).every((n) => n === 1)).toBe(true);
+    expect(on.slice(count).every((n) => n === 0)).toBe(true);
+    expect(count * STEP).toBeGreaterThanOrEqual(500);
+    expect(count * STEP).toBeLessThanOrEqual(2000);
+    expect(new Set(shown.map((s) => s.rooms[0].situation))).toEqual(new Set(["A4"]));
+  });
+}
 
 it("우다다 고양이는 !가 떠도 달리던 대로 달리고, !는 고양이를 따라가며 함께 뒤집힌다", () => {
   // 방이 좁아 1초 안에 벽에서 돌아선다

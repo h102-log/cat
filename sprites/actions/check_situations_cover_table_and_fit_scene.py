@@ -24,13 +24,14 @@ TABLE = {
     "A1": ({"sleep_curl"}, set()),
     "A2": ({"idle_loaf"}, set()),
     "A3": ({"chatter_alert"}, {"bubble_dots"}),
-    "A4": ({"knead_sit"}, set()),
+    # A4·B1의 다른 그림은 specs/2026-12-06-work-variety.md D2(도구 갈래)·D4(벽 두들기기)로 더했다. 미리보기 컷은 그대로다
+    "A4": ({"knead_sit", "sniff_floor", "look_up", "box_peek"}, set()),
     "A5": ({"zoomies_run"}, {"dust_1", "dust_2"}),
     "A6": ({"paw_push"}, {"cup"}),
     "A7": ({"paw_push", "sit_look"}, {"cup_lying"}),
     "A8": (ANY, {"bubble_bang"}),
     "A9": ({"startle_jump"}, {"bubble_bang"}),
-    "B1": ({"annoyed_hiss"}, {"bubble_anger"}),
+    "B1": ({"annoyed_hiss", "wall_bang"}, {"bubble_anger"}),
     "B2": ({"sit_look"}, set()),
     "B3": ({"sit_look"}, set()),
     "C1": ({"box_peek"}, {"box_closed", "box_open"}),
@@ -92,7 +93,7 @@ def check_bubbles_leave_the_face_visible():
         if not (prop or "").startswith("bubble_"):
             continue
         cat = ga.ACTIONS[action][frame]
-        x, bottom = ga.prop_at(cat, prop)
+        x, bottom = ga.prop_at(cat, prop, action)
         w, h = len(ga.PROPS[prop][0]), len(ga.PROPS[prop])
         top = len(cat) + bottom - h      # 고양이 격자의 줄 번호로 바꾼 말풍선 윗줄
         hidden = [(i, j) for j, row in enumerate(cat) for i, ch in enumerate(row)
