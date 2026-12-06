@@ -18,12 +18,23 @@
 - 유휴 CPU 30분 다시 재기(이 묶음의 마지막 조각 뒤에 한 번 잰다)
 
 ## 완료 조건
-- [ ] A1 `atlas.json`에 `sniff_floor`·`look_up`·`wall_bang`·`kitten_walk`·`kitten_sit`이 있고 `box_peek`에 `bubble_bang` 자리가 있으며, 9품종의 모든 프레임이 스프라이트 점검(외곽선, 칸·바닥선, 반투명 없음, 말풍선이 얼굴을 가리지 않음, 새끼의 구슬 눈과 품종 표지)을 통과하고, 커밋한 산출물이 생성기 출력과 같다
-- [ ] A2 브로커: phase가 `working`일 때만 `tool`을 싣고, 갈래 다섯과 모르는 이름(other), 묶음 안의 우선순위, 주체가 여럿일 때 가장 늦게 시작한 주체, 권한 대기가 풀린 뒤의 갈래를 테스트한다. 녹화한 세션 재생 테스트가 그대로 통과한다
-- [ ] A3 엔진: A4가 `tool`마다 D2의 그림을 그리고, 값이 없거나 모르는 값이면 꾹꾹이다. A4의 네 그림 모두에 `!`가 뜬다
-- [ ] A4 엔진: `subagents`만큼(많아야 3) 새끼가 엄마 품종으로 엄마 제자리 둘레 ±40도트(벽 안)에 그려지고, 수가 줄면 사라지며, 엄마 그림이 멈춘 상황에서는 새끼 때문에 다시 그리지 않는다. 새끼는 `spots`와 잡히는 칸에 들지 않는다
-- [ ] A5 엔진: B1 고양이는 1.5초 하악질 뒤 좌우 이웃 가운데 `zoomies`인 방 쪽 벽으로 달려가 `wall_bang`을 하고, 위아래 이웃만이면 제자리, 짜증이 풀리면 달려 돌아온다. 방 너비가 흔들려도 대상과 자리가 튀지 않는다
-- [ ] A6 비용: 쉬는 고양이 4마리 30분 테스트(평균 초당 0.5회 이하)가 그대로 통과한다
-- [ ] A7 플레이그라운드 타임라인에 도구 갈래·새끼·좌우 이웃 벽 두들기기 단계가 있어 위 연출을 본다
-- [ ] A8 실제 오버레이 창에서 도구 그림(셸·웹·읽기), 새끼 고양이, 벽 두들기기를 본다(세션 상태는 짝지은 세션에 hook을 직접 보내 만들어도 됨)
-- [ ] A9 broker·engine·overlay의 테스트와 스프라이트 점검 스크립트가 모두 통과한다
+- [x] A1 `atlas.json`에 `sniff_floor`·`look_up`·`wall_bang`·`kitten_walk`·`kitten_sit`이 있고 `box_peek`에 `bubble_bang` 자리가 있으며, 9품종의 모든 프레임이 스프라이트 점검(외곽선, 칸·바닥선, 반투명 없음, 말풍선이 얼굴을 가리지 않음, 새끼의 구슬 눈과 품종 표지)을 통과하고, 커밋한 산출물이 생성기 출력과 같다
+- [x] A2 브로커: phase가 `working`일 때만 `tool`을 싣고, 갈래 다섯과 모르는 이름(other), 묶음 안의 우선순위, 주체가 여럿일 때 가장 늦게 시작한 주체, 권한 대기가 풀린 뒤의 갈래를 테스트한다. 녹화한 세션 재생 테스트가 그대로 통과한다
+- [x] A3 엔진: A4가 `tool`마다 D2의 그림을 그리고, 값이 없거나 모르는 값이면 꾹꾹이다. A4의 네 그림 모두에 `!`가 뜬다
+- [x] A4 엔진: `subagents`만큼(많아야 3) 새끼가 엄마 품종으로 엄마 제자리 둘레 ±40도트(벽 안)에 그려지고, 수가 줄면 사라지며, 엄마 그림이 멈춘 상황에서는 새끼 때문에 다시 그리지 않는다. 새끼는 `spots`와 잡히는 칸에 들지 않는다
+- [x] A5 엔진: B1 고양이는 1.5초 하악질 뒤 좌우 이웃 가운데 `zoomies`인 방 쪽 벽으로 달려가 `wall_bang`을 하고, 위아래 이웃만이면 제자리, 짜증이 풀리면 달려 돌아온다. 방 너비가 흔들려도 대상과 자리가 튀지 않는다
+- [x] A6 비용: 쉬는 고양이 4마리 30분 테스트(평균 초당 0.5회 이하)가 그대로 통과한다
+- [x] A7 플레이그라운드 타임라인에 도구 갈래·새끼·좌우 이웃 벽 두들기기 단계가 있어 위 연출을 본다
+- [x] A8 실제 오버레이 창에서 도구 그림(셸·웹·읽기), 새끼 고양이, 벽 두들기기를 본다(세션 상태는 짝지은 세션에 hook을 직접 보내 만들어도 됨)
+- [x] A9 broker·engine·overlay의 테스트와 스프라이트 점검 스크립트가 모두 통과한다
+
+## 남은 것
+- [ ] R1 (미검증) 사용자가 새 그림(`sniff_floor`·`look_up`·`wall_bang`·`kitten_walk`·`kitten_sit`)과 작업 변주의 수치를 보지 않았다 — engine/src/tuning.ts:163 하악질 1.5초 뒤 달려감(달려 돌아오기와 같은 빠르기), 새끼 많아야 3마리·엄마 제자리 둘레 ±40도트·한 걸음 2도트·닿으면 1–3초 앉음, 프레임 시간 250·250·125·125ms. 06의 Q27
+- [ ] R2 (미결) 수십 ms에 끝나는 읽기·편집 그림은 8fps 격자에 거의 잡히지 않는다 — broker/src/state.rs:230 `PostToolUse`를 받지 않아 한 묶음 안에서는 셸 > 웹 > 편집 > 읽기 > 그 밖 순으로 앞세우고, 도구를 실행 중인 주체가 여럿이면 가장 늦게 도구를 시작한 주체의 갈래다. 녹화에 없는 도구 이름(WebSearch·Grep·Glob·Edit 등)은 실제 세션에서 보지 않았다. 06의 Q27
+- [ ] R3 (미결) 새끼는 엄마 앞에 그려 엄마의 가슴·발과 상자를 덮는다 — engine/src/world.ts:1050 엄마 뒤에 그리면 제자리 가까이에서 1/3의 시간 동안 보이지 않았다(검토). 얼굴과 말풍선은 가리지 않지만 셸 상자에서는 엄마 턱 아래를 가릴 수 있다(실제 창 프레임). 새끼 너비는 세운 꼬리 때문에 29도트로 D5의 20–24도트보다 넓고, 오른쪽으로 걷다 앉은 새끼가 왼쪽으로 돌아설 때 머리가 약 11도트 옮겨 간다(어른 어슬렁이 돌아설 때와 같음)
+- [ ] R4 (수용) 엄마 그림이 멈춘 상황에서는 새끼도 앉아 있다 — engine/src/world.ts:254 쉼(A2), 권한 대기·지연(A6·A7), 옆방 구경(B2·B3), 셸 상자, 조는 생각. A6은 엄마 그림이 바뀌어도 앉힌다. 엄마가 쥠·낙하·착지·입주 상자 중이면 새끼를 그리지 않고, 엄마를 끌어 옮기면 새 제자리 둘레에 다시 나타난다
+- [ ] R5 (수용) 벽까지 가는 쪽은 달려가기 시작할 때 정하고, 벽에 닿은 뒤에는 지금 방의 그쪽 벽에 붙어 두들긴다 — engine/src/situation.ts:501 달려가는 0.5초 안에 방이 넓어지면 닿는 순간 넓어진 만큼 옮겨 그려진다. 양쪽이 같은 거리면 왼쪽, 달리는 동안에는 💢가 없고, 고른 쪽만 조용해지면 제자리로 달려 돌아온 뒤 반대쪽 벽으로 간다(engine/src/world.ts:902). 창 하단·탭 머리 고양이와 위아래 이웃만 시끄러운 고양이는 제자리 하악질 그대로다
+- [ ] R6 (미검증) 실제 창에서 보지 않은 것이 있다 — overlay/README.md:585 실제 세션이 돈 도구(hook을 직접 보냈음), 양쪽 옆방이 모두 시끄러운 경우와 왼쪽 벽, 두들기는 동안 분할선을 옮기거나 방을 나누는 경우, 새끼가 있는 고양이를 끄는 경우는 엔진 테스트로만 봤다. 이 조각의 유휴 CPU 30분은 5.2.10 뒤에 함께 잰다
+- [ ] R7 (수용) 위 보기 1번은 귀 움찔이고, 귀 블록이 귀를 덮는 스코티시 폴드·아비시니안은 코를 씰룩인다 — sprites/actions/gen_actions.py:1289 D5의 "눈 깜빡 또는 귀 움찔" 가운데 눈 깜빡은 250ms마다 반을 감은 눈으로 보내고 홍채 점검(품종 스펙 D9)에 걸려 버렸다. 킁킁은 고개를 3도트 숙였다(1–2도트는 생각 중 그림과 구별되지 않음)
+
+닿는 곳: broker/README.md, broker/src/state.rs, broker/tests/state_tool_kind_follows_the_latest_working_actor.rs, engine/README.md, engine/playground/main.ts, engine/playground/timeline.ts, engine/src/rooms.ts, engine/src/situation.ts, engine/src/timing.ts, engine/src/tuning.ts, engine/src/world.ts, engine/tests/annoyed_cats_run_to_the_noisy_wall_and_bang_on_it.test.ts, engine/tests/atlas_manifest_frame_rects.test.ts, engine/tests/clicked_cats_show_a_heart_over_what_they_do.test.ts, engine/tests/fixtures.ts, engine/tests/paint_grid_palette_alpha.test.ts, engine/tests/playground_timeline_shows_tool_pictures_kittens_and_wall_banging.test.ts, engine/tests/quiet_work_draws_what_the_running_tool_does.test.ts, engine/tests/single_failure_bang_bubble.test.ts, engine/tests/situation_actions_props_match_table.test.ts, engine/tests/subagent_kittens_walk_near_home_only_when_the_mother_moves.test.ts, overlay/shots/work-variety-2026-12-06.png, sprites/actions/README.md, sprites/actions/check_atlas_cells_manifest_and_regen.py, sprites/actions/check_atlas_grids_palettes_anchors.py, sprites/actions/check_every_action_frame_has_a_heart_spot.py, sprites/actions/check_grids_outline_parity_size.py, sprites/actions/check_situations_cover_table_and_fit_scene.py, sprites/actions/check_work_variety_keyposes_and_kittens.py, sprites/actions/coats.py, sprites/actions/gen_actions.py
