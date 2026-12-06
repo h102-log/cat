@@ -156,6 +156,11 @@ impl Menu {
     }
 
     /// 커서 자리에 메뉴를 띄운다. 떠 있는 메뉴가 있으면 닫고 띄운다. 항목을 고르면 id를 `Wake::Picked`로 돌려준다.
+    /// 메뉴가 떠 있는지.
+    pub fn is_open(&self) -> bool {
+        self.open.load(Ordering::Relaxed)
+    }
+
     pub fn show(&self, id: u32, checked: bool) {
         self.post(SHOW, id as usize, checked as isize);
     }

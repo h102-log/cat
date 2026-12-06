@@ -92,6 +92,24 @@ pub fn cursor() -> Option<(i32, i32)> {
     Some((point.x, point.y))
 }
 
+/// 화면의 (x, y)에 보이는 최상위 창. 클릭 투과인 오버레이 창은 건너뛴다(`mouse.rs`의 칸 판정과 같은 호출).
+pub fn root_at(point: (i32, i32)) -> isize {
+    use windows::Win32::UI::WindowsAndMessaging::{GA_ROOT, GetAncestor, WindowFromPoint};
+    unsafe { GetAncestor(WindowFromPoint(POINT { x: point.0, y: point.1 }), GA_ROOT).0 as isize }
+}
+
+/// 마지막 입력(`GetLastInputInfo`)이 시각 mouse(ms, 훅이 본 마지막 마우스 사건)보다 늦은지. 그 사이에 마우스가 아닌 입력,
+/// 곧 키보드를 쳤다는 뜻이다. 두 시각은 같은 `GetTickCount` 시계이고 49.7일마다 한 바퀴 돈다.
+pub fn typed_after(mouse: u32) -> bool {
+    use windows::Win32::UI::Input::KeyboardAndMouse::{GetLastInputInfo, LASTINPUTINFO};
+    let mut info = LASTINPUTINFO { cbSize: size_of::<LASTINPUTINFO>() as u32, dwTime: 0 };
+    if !unsafe { GetLastInputInfo(&mut info) }.as_bool() {
+        return false;
+    }
+    // 같은 사건이 두 시각에 몇 ms 어긋나 적힐 수 있어 여유를 둔다. 50ms는 시작값이다
+    (info.dwTime.wrapping_sub(mouse) as i32) > 50
+}
+
 /// DWM cloak 값(`DWMWA_CLOAKED`). 0이 아니면 창이 보이는 것으로 취급되지만 화면에 합성되지 않는다.
 pub fn cloaked(window: isize) -> u32 {
     let mut cloaked = 0u32;
@@ -212,6 +230,8 @@ pub enum Wake {
     Menu { wt: isize, x: i32, y: i32 },
     /// 메뉴의 "놓으면 떨어지기"를 골랐다. id는 그 메뉴를 띄울 때 준 번호다.
     Picked { id: u32 },
+    /// 커서가 고양이 구역 안에서 움직였다(live) 또는 커서를 지울 때다(구역을 나감, 단추·휠). 자리는 추적 스레드가 읽는다.
+    Near { live: bool },
 }
 
 thread_local! {

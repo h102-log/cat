@@ -14,7 +14,6 @@ paths:
   - 'engine/tests/paint_grid_palette_alpha.test.ts'
   - 'engine/tests/situation_actions_props_match_table.test.ts'
   - 'engine/tests/timeline_covers_every_situation.test.ts'
-  - 'experiments/06-cost/drag-cost.ps1'
   - 'overlay/Cargo.toml'
   - 'overlay/README.md'
   - 'overlay/src/drag.rs'
@@ -76,7 +75,6 @@ paths:
 - R5 (보류) 메뉴가 뜬 채 그 방이 마우스 누름도 전경 창 변경도 없이 사라지면 메뉴가 남는다 — overlay/src/tracker.rs:136
 - R6 (수용) 메뉴 창에 `WS_EX_NOACTIVATE`를 다는 것은 문서에 없는 방식이다 — overlay/src/menu.rs:66
 - R7 (미검증) 세션이 있는 방, 화면 가장자리에서 뜨는 메뉴, 단추를 바꾼 마우스(`SM_SWAPBUTTON`), WT 창이 여럿일 때, 메뉴가 뜬 채 다른 고양이를 우클릭하는 경우는 실제 창에서 보지 않았다 — overlay/src/mouse.rs:88
-- R8 (미검증) 마우스 훅의 비용과 유휴 CPU는 다시 재지 않았다 — overlay/src/mouse.rs:80
 - R9 (미검증) 메뉴 스레드와 훅을 잇는 코드에는 자동 테스트가 없다 — overlay/src/menu.rs:96
 - R10 (보류) 검증 스크립트의 우클릭 한 번이 사용자의 실제 마우스 조작과 섞였고 어디에 닿았는지 가르지 못했다 — overlay/README.md:383
 

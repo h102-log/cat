@@ -124,12 +124,24 @@ pub struct Room {
     /// (specs/2026-12-05-cat-gravity.md D9).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub gravity: bool,
+    /// 이 방 고양이의 구역(제자리 칸을 사방으로 칸 한 변만큼 넓혀 방으로 자른 곳)에 든 마우스 커서. 제자리 칸의 왼쪽 위에서 잰
+    /// 도트이고 4도트 단위로 내렸다. 구역 밖이면 내보내지 않는다. 자리처럼 방에 실어 세션 메시지에 섞이지 않게 한다
+    /// (specs/2026-12-06-cursor-proximity.md D7).
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub cursor: Option<Dot>,
+}
+
+/// 도트 단위의 자리. 엔진의 `Dot`과 같다.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Dot {
+    pub x: i32,
+    pub y: i32,
 }
 
 impl Room {
-    /// 처음 기본 자리에 놓인, 쥐지 않은, 떨어지지 않는 방.
+    /// 처음 기본 자리에 놓인, 쥐지 않은, 떨어지지 않는, 커서가 없는 방.
     pub fn new(runtime_id: impl Into<String>, rect: Rect) -> Room {
-        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, gravity: false }
+        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, gravity: false, cursor: None }
     }
 }
 

@@ -4,6 +4,7 @@ paths:
   - 'engine/playground/main.ts'
   - 'engine/src/world.ts'
   - 'engine/tests/falling_cats_ask_for_every_screen_frame_until_landed.test.ts'
+  - 'experiments/06-cost/results-overlay-near-idle-30.json'
   - 'overlay/README.md'
 ---
 <!-- speclite 생성물 — 직접 고치지 않는다. 고칠 곳은 스펙 파일이다. -->

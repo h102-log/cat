@@ -3,7 +3,7 @@
 use std::collections::HashMap;
 use std::path::Path;
 
-use cat_broker::state::{At, Rect};
+use cat_broker::state::{At, Dot, Rect};
 
 /// 고양이 칸 한 변의 도트 수. `sprites/actions/atlas.json`의 `cell`과 같다.
 /// 테스트: tests/cat_cell_matches_the_engine_home.rs
@@ -35,6 +35,25 @@ pub fn hit(rect: Rect, at: At, size: i32) -> Option<Rect> {
     let (left, top) = (cell.x.max(rect.x), cell.y.max(rect.y));
     let (right, bottom) = ((cell.x + cell.w).min(rect.x + rect.w), (cell.y + cell.h).min(rect.y + rect.h));
     (left < right && top < bottom).then_some(Rect { x: left, y: top, w: right - left, h: bottom - top })
+}
+
+// [의도] 커서에 반응하는 구역은 칸을 사방으로 칸 한 변만큼 넓혀 그 방 안으로 자른 곳이다
+// [이유] 사용자가 반응 거리 "칸 한 개 폭"을 골랐다(specs/2026-12-06-cursor-proximity.md D2). 방끼리는 겹치지 않으므로
+//        한 창에서 커서에 반응하는 고양이는 저절로 한 마리다
+/// 커서에 반응하는 구역. 방 안에 남는 곳이 없으면 None이다.
+/// 테스트: tests/cursor_zone_and_dots_match_the_engine_cell.rs
+pub fn zone(rect: Rect, at: At, size: i32) -> Option<Rect> {
+    let cell = cell(rect, at, size);
+    let (left, top) = ((cell.x - size).max(rect.x), (cell.y - size).max(rect.y));
+    let (right, bottom) = ((cell.x + 2 * size).min(rect.x + rect.w), (cell.y + 2 * size).min(rect.y + rect.h));
+    (left < right && top < bottom).then_some(Rect { x: left, y: top, w: right - left, h: bottom - top })
+}
+
+/// 칸 cell의 왼쪽 위에서 잰 point(px)의 도트. 도트 하나가 scale px이고, 4도트 단위로 내린다(음수 쪽으로도 내린다).
+/// 엔진은 이 값을 제자리 칸 기준 도트로 읽는다.
+pub fn dots(cell: Rect, scale: i32, point: (i32, i32)) -> Dot {
+    let along = |px: i32| px.div_euclid(scale).div_euclid(4) * 4;
+    Dot { x: along(point.0 - cell.x), y: along(point.1 - cell.y) }
 }
 
 pub fn contains(rect: Rect, x: i32, y: i32) -> bool {
