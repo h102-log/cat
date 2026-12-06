@@ -12,6 +12,10 @@
 // (2026-12-06) specs/2026-12-06-cursor-follow.md D1·D3이 가로로 움직이는 동작에 덮치기(`pounce`)와 눌러앉았던 고양이의 걸어 돌아가기
 //    (`homing`)를 더하고, 다가가는 거리의 24도트 상한을 없앴다. 그래서 `moving`에 둘을 더하고, 커서 반응의 단계와 걸음·앞발의
 //    프레임 차례를 고쳤다
+// (2026-12-06) specs/2026-12-06-neighbor-cats.md D2가 쉬는 고양이끼리의 짝 동작을 더해, 쉬는 창에도 분할선 쪽 벽까지 달려가고
+//    (`pair: "run"`) 달려 돌아오는(`dash`) 고양이가 생긴다. 달리는 동안은 smooth이므로 `moving`에 더하고(D6 "달리는 동안만 초당
+//    30번까지"), 달리기는 A5의 한 표본 1도트 대상(어슬렁·다가가기·우다다)이 아니라 1도트 검사에서 뺀다. 이웃 달리기는 엔진이 초당
+//    TUNING.neighborRunFps번으로 묶어 그려, A7의 횟수는 표본을 촘촘히 떠도 늘지 않는다
 import { expect, it } from "vitest";
 import type { Dot } from "../src/near";
 import { homeOf } from "../src/rooms";
@@ -44,7 +48,8 @@ function moving(room: RoomState): boolean {
   return (
     room.situation === "D4" || room.situation === "D5" || room.situation === "A5" ||
     room.act === "amble" || room.near === "walk" || room.near === "paw" || room.dash === true ||
-    room.near === "pounce" || room.homing === true
+    room.near === "pounce" || room.homing === true ||
+    room.pair === "run" || room.watch === "run"
   );
 }
 
@@ -77,6 +82,7 @@ it("A4·A5: 쉬는 고양이 4마리 20분 — 어슬렁하는 동안만 smooth�
     const w = resting(FOUR, seeded(21 + scale));
     const acts = new Set<string>();
     const last = new Map<string, number>();
+    const ran = new Set<string>();
     let smooth = 0;
     host(w, 0, 20 * 60_000, scale, (frame, t) => {
       expect(frame.smooth).toBe(frame.rooms.some(moving));
@@ -90,8 +96,12 @@ it("A4·A5: 쉬는 고양이 4마리 20분 — 어슬렁하는 동안만 smooth�
       cats.forEach((cat, i) => {
         const id = frame.rooms[i].runtime_id;
         const before = last.get(id);
-        // 도트 단위로만 옮기고, 한 표본에 1도트를 넘지 않는다
-        if (before !== undefined) expect(Math.abs(cat.x - before)).toBeLessThanOrEqual(scale);
+        // 도트 단위로만 옮기고, 한 표본에 1도트를 넘지 않는다. 짝 동작하러 달려가거나 달려 돌아오는 고양이는 이 표본과 다음 표본
+        // (벽·제자리에 닿은 표본)을 빼고 본다
+        const running = frame.rooms[i].pair === "run" || frame.rooms[i].dash === true;
+        if (before !== undefined && !running && !ran.has(id)) expect(Math.abs(cat.x - before)).toBeLessThanOrEqual(scale);
+        if (running) ran.add(id);
+        else ran.delete(id);
         expect(Math.abs(cat.x - homeOf(RECTS[id], { x: 0.5, y: 1 }, atlas.cell * scale).x) % scale).toBe(0);
         last.set(id, cat.x);
       });
@@ -218,8 +228,8 @@ it("A7: 쉬는 고양이 4마리 30분을 호스트처럼 세어도 그림이 �
     });
     // 어슬렁이 섞인 30분이어야 걷는 동안의 다시 그리기를 센 것이다
     expect(ambles).toBeGreaterThan(1);
-    // 걷는 동안에는 도트마다 다시 그려 어슬렁 한 번이 8×걸음 수+3회다. 시드 1–24로 재면 평균 0.41이고, 어슬렁이 유난히 잦은
-    // 시드(19, 22)는 0.54·0.51로 이 상한을 넘는다(스펙의 남은 것)
+    // 걷는 동안에는 도트마다 다시 그려 어슬렁 한 번이 8×걸음 수+3회다. 시드 1–24로 재면 평균 0.41이고, 어슬렁·짝 동작이 유난히 잦은
+    // 시드(2, 6)는 0.52·0.53으로 이 상한을 넘는다(스펙의 남은 것, neighbor_cats_keep_the_idle_redraw_budget.test.ts)
     expect(changes / (minutes * 60)).toBeLessThanOrEqual(0.5);
   }
 });

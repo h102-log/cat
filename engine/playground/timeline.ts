@@ -2,6 +2,8 @@
 // 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·D3–D5·E1이 한 번씩 나오고,
 // 끝에 쉬는 고양이의 유휴 동작 여섯 가지가 한 번씩 나온다. 작업 변주(specs/2026-12-06-work-variety.md A7)의 도구 그림(10–13초의 r1,
 // 37초의 r2), 좌우로 맞닿은 옆방 쪽 벽 두들기기(47.5–53.5초의 r4), 새끼 고양이(56–61초의 r1)도 그 사이에 나온다.
+// 같이 일하는 리듬(turnScript)과 이웃 고양이끼리(pairScript, busyScript)는 타임라인 뒤에 단추로 재생하는 각본이다.
+import type { PairKind } from "../src/neighbors";
 import type { Rect } from "../src/rooms";
 import type { IdleAct, Phase } from "../src/situation";
 import { TUNING } from "../src/tuning";
@@ -14,8 +16,8 @@ export interface Step {
   /** 이 시각에 보이는 방 전체 */
   rooms?: Room[];
   msg?: BrokerMessage;
-  /** 이 방의 쉬는 고양이에게 시킬 유휴 동작 */
-  act?: { room: string; kind: IdleAct };
+  /** 이 방의 쉬는 고양이에게 시킬 유휴 동작이나 짝 동작 (짝 동작은 specs/2026-12-06-neighbor-cats.md) */
+  act?: { room: string; kind: IdleAct | PairKind };
 }
 
 // 2×2 분할. 창 사이 간격 6px은 150% 모니터에서 잰 값이고(experiments/01-uia-tree-dump/README.md),
@@ -170,4 +172,44 @@ export function turnScript(at: number, from: { prompts: number; turns: number } 
     msg: session(RHYTHM_SESSION, RHYTHM_ROOM, "idle", { prompts: prompts + 1, turns: turns + 1, turn_ms: turnMs }),
   });
   return steps;
+}
+
+// [의도] 이웃 고양이끼리도 타임라인 뒤에 단추로 본다. 짝 동작 단추는 아래쪽의 좌우 이웃 r3·r4의 쉬는 고양이에게 코 인사나 앞발 톡을
+//        시키고(앞발은 r3이 내밂), 바쁜 이웃 단추는 r3의 세션 s3을 75초 동안 생각하게 해 60초가 지나면 오른쪽 옆방 r4의 쉬는 고양이가
+//        r3 쪽 벽에서 구경하게 한다. 위 타임라인은 그대로 둔다
+// [이유] specs/2026-12-06-neighbor-cats.md A6. 타임라인 끝(87초)에서 r3 고양이는 위쪽에 놓아 둔 채라 배율 1·2에서는 r4와 제자리 높이
+//        차이가 칸 한 변보다 커 짝이 아니다(D1). 그래서 짝 동작 각본은 먼저 r3 고양이를 쥐었다 "놓으면 떨어지기"로 바닥에 내려놓는다
+export const NEIGHBOR_ROOMS = { west: "r3", east: "r4" } as const;
+// 바닥에 내려놓은 r3 고양이의 자리. 가로는 놓아 둔 그대로다
+const R3_FLOOR: Partial<Room> = { at: { x: R3_PLACED.at!.x, y: 1 }, gravity: true };
+// 내려놓은 고양이가 낙하·착지를 마치고 다시 쉬도록 짝 동작을 시키기 전에 두는 시간(ms)
+const LANDED_MS = 2000;
+
+/**
+ * 짝 동작 각본. r3 고양이에게 짝 동작 kind를 시킨다. floored가 거짓이면 먼저 at에 r3 고양이를 쥐고 0.5초 뒤 바닥에 놓아(낙하·착지)
+ * 그 뒤에 시킨다. 짝(r4)이 쉬고 있지 않으면 엔진이 시킨 것을 흘려보낸다
+ */
+export function pairScript(at: number, kind: PairKind, floored: boolean): Step[] {
+  const name = kind === "boop" ? "코 인사" : "앞발 톡(r3이 앞발을 내밂)";
+  const ask = (when: number): Step => ({
+    at: when,
+    label: `r3·r4 짝 동작 ${name} — 둘이 분할선 쪽 벽까지 달려가 마주 보고 ${TUNING.pairMs / 1000}초 한 뒤 달려 돌아옴`,
+    act: { room: NEIGHBOR_ROOMS.west, kind },
+  });
+  if (floored) return [ask(at)];
+  return [
+    { at, label: "r3 고양이를 쥠(D3) — r4와 짝이 되도록 바닥에 내려놓음", rooms: four({ r1: R1_LANDED, r3: { ...R3_PLACED, held: true, gravity: true } }) },
+    { at: at + 500, label: "r3 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5). 이제 r4와 높이가 같아 짝", rooms: four({ r1: R1_LANDED, r3: R3_FLOOR }) },
+    ask(at + 500 + LANDED_MS),
+  ];
+}
+
+/** 바쁜 이웃 각본. at에 r3의 세션 s3이 생각을 시작해 75초 뒤 Stop한다. */
+export function busyScript(at: number): Step[] {
+  const busy = TUNING.watchBusyMs;
+  return [
+    { at, label: `r3 프롬프트 제출 — Thinking(A3). ${busy / 1000}초 동안 쉬지 않으면 오른쪽 옆방 r4가 구경하러 감`, msg: session("s3", NEIGHBOR_ROOMS.west, "thinking") },
+    { at: at + busy, label: `r3이 쉬지 않은 지 ${busy / 1000}초 — r4의 쉬는 고양이가 r3 쪽 벽까지 달려가 그쪽을 보고 앉음` },
+    { at: at + busy + 15_000, label: "r3 Stop — 깜빡임(E1) 뒤 Idle(A2). r4는 달려 돌아옴", msg: session("s3", NEIGHBOR_ROOMS.west, "idle") },
+  ];
 }

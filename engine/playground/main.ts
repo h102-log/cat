@@ -14,7 +14,7 @@ import type { IdleAct, Situation } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World, type Frame, type Presence, type Room, type Spot } from "../src/world";
 import { paced, sampleClock } from "../overlay/route";
-import { RHYTHM_ROOM, STAGE, TIMELINE, turnScript, type Step } from "./timeline";
+import { busyScript, pairScript, RHYTHM_ROOM, STAGE, TIMELINE, turnScript, type Step } from "./timeline";
 
 const atlas: SceneAtlas = atlasJson;
 const names = Object.keys(atlas.actions);
@@ -186,8 +186,11 @@ function drawRooms(frame: Frame): void {
       // 작업 변주 (specs/2026-12-06-work-variety.md)
       const wall = room.wall === "run" ? " + 벽까지 달려감" : room.wall === "bang" ? " + 벽 두들김" : "";
       const kittens = room.kittens ? ` + 새끼 ${room.kittens}` : "";
+      // 이웃 고양이끼리 (specs/2026-12-06-neighbor-cats.md)
+      const pair = room.pair === "run" ? " + 짝 동작하러 달려감" : room.pair === "boop" ? " + 코 인사" : room.pair === "tap" ? " + 앞발 톡" : "";
+      const watch = room.watch === "run" ? " + 구경하러 달려감" : room.watch === "sit" ? " + 바쁜 이웃 구경" : "";
       roomsCtx.fillText(
-        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance}${rhythm}${wall}${kittens} · ${room.palette}`,
+        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance}${rhythm}${wall}${kittens}${pair}${watch} · ${room.palette}`,
         rect.x + pad, rect.y + pad, rect.w - 2 * pad,
       );
     }
@@ -231,6 +234,16 @@ function tick(onGrid = false): void {
     if (step.msg) world.apply(step.msg);
     stepInfo.textContent = `각본 · ${(step.at / 1000).toFixed(1)}초 · ${step.label}`;
   }
+  for (; neighborScript.length > 0 && neighborScript[0].at <= clock; ) {
+    const step = neighborScript.shift()!;
+    if (step.rooms) {
+      stageRooms = step.rooms;
+      resend();
+    }
+    if (step.msg) world.apply(step.msg);
+    if (step.act) world.ask(step.act.room, step.act.kind);
+    stepInfo.textContent = `각본 · ${(step.at / 1000).toFixed(1)}초 · ${step.label}`;
+  }
   const frame = world.frame(clock, scale);
   sampledAt = now;
   pace = frame.pace;
@@ -261,6 +274,11 @@ let typingOff: ReturnType<typeof setTimeout> | undefined;
 const presence: Presence = { away: false, nudges: 0 };
 let script: Step[] = [];
 let counts: { prompts: number; turns: number } | null = null;
+// [의도] 이웃 고양이 단추(짝 동작, 바쁜 이웃)는 timeline.ts의 pairScript·busyScript를 지금 타임라인 시각부터 재생한다. 리듬 각본과 따로
+//        두고 앞서 넣은 이웃 각본과는 시각 순서로 섞는다. floored는 r3 고양이를 이미 바닥에 내려놓았는지다
+// [이유] specs/2026-12-06-neighbor-cats.md A6. 바쁜 이웃 각본은 75초라 뒤에 이어 붙이면 그동안 짝 동작 단추가 듣지 않는다
+let neighborScript: Step[] = [];
+let floored = false;
 
 /** 타임라인의 방 목록에 무대 위 마우스의 커서와 클릭 횟수, 타자를 더한 것. 오버레이가 보내는 방 목록의 모양이다. */
 function live(rooms: Room[]): Room[] {
@@ -387,6 +405,18 @@ function playTurn(thinkMs: number, turnMs: number): void {
   script = [...script, ...steps];
 }
 document.querySelector<HTMLButtonElement>("#prompt")!.addEventListener("click", () => playTurn(3000, 3000));
+
+/** 이웃 고양이 각본을 앞서 넣은 이웃 각본과 시각 순서로 섞는다. */
+function playNeighbors(steps: Step[]): void {
+  neighborScript = [...neighborScript, ...steps].sort((a, b) => a.at - b.at);
+}
+for (const kind of ["boop", "tap"] as const) {
+  document.querySelector<HTMLButtonElement>(`#${kind}`)!.addEventListener("click", () => {
+    playNeighbors(pairScript(clock, kind, floored));
+    floored = true;
+  });
+}
+document.querySelector<HTMLButtonElement>("#busy")!.addEventListener("click", () => playNeighbors(busyScript(clock)));
 document.querySelector<HTMLButtonElement>("#long-think")!.addEventListener("click", () => playTurn(50_000, 130_000));
 
 playButton.addEventListener("click", () => {
@@ -405,6 +435,8 @@ document.querySelector<HTMLButtonElement>("#restart")!.addEventListener("click",
   presence.nudges = 0;
   script = [];
   counts = null;
+  neighborScript = [];
+  floored = false;
   clock = 0;
   gridClock = 0;
   nextStep = 0;

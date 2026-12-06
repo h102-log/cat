@@ -42,6 +42,9 @@ export const FRAME_MS: Record<string, number> = {
   wall_bang: 125,
   kitten_walk: 125,
   kitten_sit: 1000,
+  // 이웃 고양이끼리의 두 그림도 시작값이다 (specs/2026-12-06-neighbor-cats.md D5의 250ms). 짝 동작 2초 동안 넘길 그림이 적어 다시 그리기가 적다
+  nose_boop: 250,
+  paw_tap: 250,
 };
 
 /** 모든 고양이를 한 번에 표본하는 빈도. 03 문서 4.14의 "6–12fps 공유 타이머" 안에서 골라 사용자가 확정한 값이고, 타이머는 호스트가 돌린다. */

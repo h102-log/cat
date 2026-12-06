@@ -26,11 +26,13 @@ const r1 = (frame: Frame) => frame.rooms.find((room) => room.runtime_id === "r1"
 /** r1 방 안에 그린 고양이. r2는 r1의 오른쪽 방이다 */
 const r1Cat = (frame: Frame) => frame.sprites.find((sprite) => sprite.kind === "cat" && sprite.x < RECTS.r1.x + RECTS.r1.w)!;
 
-/** r1에는 쉬는 세션, 옆방 r2에는 생각 중인 세션을 두고 r1이 멈출 때까지 돌린다. 하는 동작이 없는 첫 틱의 시각을 낸다. */
+/** r1에는 쉬는 세션을 두고(옆방 r2는 잔다) r1이 멈출 때까지 돌린다. 하는 동작이 없는 첫 틱의 시각을 낸다. */
 function rested(w: World): number {
   w.setRooms(rooms("r1", "r2"), 0);
   w.apply(session("a", "r1", "idle"));
-  w.apply(session("b", "r2", "thinking"));
+  // [의도] r2에는 세션을 두지 않는다(잔다). 그래야 r1만 쉬는 고양이다
+  // [이유] 전에는 생각 중인 세션을 두었는데, 좌우 옆방이 60초 넘게 쉬지 않으면 쉬는 r1이 그 벽까지 달려가 구경하게 되어
+  //        이 테스트가 보는 제자리의 r1이 없어진다 (specs/2026-12-06-neighbor-cats.md D3)
   let t = 0;
   for (; t < PAUSED; t += STEP) w.frame(t, 1);
   for (; r1(w.frame(t, 1)).act !== undefined; t += STEP) {
