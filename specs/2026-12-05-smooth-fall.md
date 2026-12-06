@@ -24,6 +24,6 @@
 - [ ] R1 (미검증) 고친 낙하를 사용자가 어떻게 봤는지 듣지 못했다 — overlay/README.md:409 최종 빌드를 붙인 테스트 창에서 사용자가 주입 없이 중력을 켠 고양이를 10번 놓은 것이 `rooms` 로그에 남았다. 사용자가 부드럽게 이어진다고 하면 닫는다. 그림과 수치의 확정은 중력 스펙 R1(06의 Q21) 그대로다
 - [ ] R2 (미검증) 화면 갱신 알림이 오지 않을 때 격자의 틱으로 그리는 예비 경로(D3)는 일어나게 해 보지 않았다 — engine/overlay/main.ts:76 오버레이 창이 완전히 가려졌거나 웹뷰가 화면 갱신 알림을 멈춘 경우다. 그때는 엔진의 `next`가 건 격자의 틱이 고치기 전처럼 8fps로 그려야 한다. 테스트 창을 다른 창으로 덮은 채 놓고 `PrintWindow`로 찍어 본다
 - [ ] R3 (미검증) 100% 모니터와 60Hz 화면에서는 보지 않았다 — overlay/README.md:411 150%·약 143Hz 주 모니터에서만 쟀다. 60Hz에서는 165도트 낙하(0.47초)가 28번쯤 그려진다 (산술). 중력을 끈 고양이의 착지도 실제 창에서는 따로 찍지 않았다(플레이그라운드의 r3뿐)
-- [ ] R4 (미검증) 낙하·착지 동안의 CPU와 유휴 CPU 30분은 재지 않았다 — engine/src/world.ts:370 범위 밖으로 둔 것이다. `smooth`는 낙하·착지 동안만 참이고(A1) 플레이그라운드에서 그 밖의 화면 갱신 요청은 0번이었다(A3). 낙하 한 번은 1초 안쪽이고 착지는 0.25초다. 재려면 `experiments/06-cost/`의 측정에 놓기를 섞는다
+- [ ] R4 (미검증) 낙하·착지 동안의 CPU와 유휴 CPU 30분은 재지 않았다 — engine/src/world.ts:370 범위 밖으로 둔 것이다. `smooth`는 낙하·착지 동안만 참이고(A1) 플레이그라운드에서 그 밖의 화면 갱신 요청은 0번이었다(A3). 낙하 한 번은 1초 안쪽이고 착지는 0.25초다. 재려면 `experiments/06-cost/`의 측정에 놓기를 섞는다. 유휴 CPU 30분은 2026-12-06에 이 고침이 들어간 빌드로 쟀다(웹뷰 포함 0.492%, experiments/06-cost/results-overlay-near-idle-30.json). 그동안 놓기가 없어 화면 갱신 요청은 들지 않았다. 낙하·착지 동안의 CPU는 아직 재지 않았다
 
 닿는 곳: engine/overlay/main.ts, engine/playground/main.ts, engine/src/world.ts, engine/tests/falling_cats_ask_for_every_screen_frame_until_landed.test.ts

@@ -37,7 +37,7 @@ TABLE = {
     "C2": ({"sit_look"}, {"bubble_question"}),
     "C3": (set(), set()),
     "C4": (ANY, set()),
-    "D1": ({"loaf_gaze"}, set()),
+    "D1": ({"loaf_gaze", "walk_amble", "paw_swat"}, set()),
     "D2": ({"loaf_blink"}, {"bubble_heart"}),
     "D3": ({"held_dangle"}, set()),
     "D4": ({"fall_flail"}, set()),

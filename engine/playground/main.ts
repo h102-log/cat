@@ -1,12 +1,14 @@
 // 플레이그라운드. 위쪽은 가짜 2×2 방에 가짜 이벤트 타임라인을 재생하는 무대이고,
-// 아래쪽은 동작 18종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다.
+// 아래쪽은 동작 19종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다. 무대 위의 마우스는 오버레이의 커서처럼 고양이가 본다.
 // 파일 불러오기, 타이머, DOM은 여기서 맡고 엔진(../src)은 그리기만 한다 (스펙 D4).
 import atlasJson from "../../sprites/actions/atlas.json";
 import atlasUrl from "../../sprites/actions/atlas.png";
 import type { SceneAtlas } from "../src/atlas";
 import { drawFrame, drawSprites, type SheetImages } from "../src/draw";
 import { paintProps, paintSheet, type Bitmap } from "../src/paint";
+import type { NearPhase } from "../src/near";
 import { frameAt } from "../src/player";
+import { HOME_AT, homeOf } from "../src/rooms";
 import type { IdleAct, Situation } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World, type Frame, type Room } from "../src/world";
@@ -63,6 +65,8 @@ const SITUATIONS: Record<Situation, string> = {
 };
 // 쉬는 고양이가 Idle 위에 얹어 하는 유휴 동작의 이름 (sprites/actions/README.md 3장)
 const ACTS: Record<IdleAct, string> = { amble: "어슬렁", groom: "그루밍", stretch: "기지개", blink: "깜빡임", gaze: "눈길", look: "두리번" };
+// 커서에 반응하는 단계의 이름 (specs/2026-12-06-cursor-proximity.md)
+const NEAR: Record<NearPhase, string> = { notice: "알아챔", gaze: "바라봄", walk: "다가감", paw: "앞발", watch: "지켜봄", heart: "♥" };
 
 const roomsCanvas = document.querySelector<HTMLCanvasElement>("#rooms")!;
 const roomsCtx = roomsCanvas.getContext("2d")!;
@@ -157,7 +161,8 @@ function drawRooms(frame: Frame): void {
       const { rect } = stageRooms.find((r) => r.runtime_id === room.runtime_id)!;
       // 화면 배율이 높으면 글자가 방보다 길어지므로 방 너비 안으로 눌러 쓴다
       const act = room.act ? ` + ${ACTS[room.act]}` : "";
-      roomsCtx.fillText(`${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act} · ${room.palette}`, rect.x + pad, rect.y + pad, rect.w - 2 * pad);
+      const near = room.near ? ` + 커서 ${NEAR[room.near]}` : "";
+      roomsCtx.fillText(`${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near} · ${room.palette}`, rect.x + pad, rect.y + pad, rect.w - 2 * pad);
     }
     roomsCtx.restore();
   });
@@ -176,7 +181,7 @@ function tick(): void {
     const step = TIMELINE[nextStep];
     if (step.rooms) {
       stageRooms = step.rooms;
-      world.setRooms(step.rooms, clock);
+      world.setRooms(withCursor(step.rooms), clock);
     }
     if (step.msg) world.apply(step.msg);
     if (step.act) world.ask(step.act.room, step.act.kind);
@@ -189,6 +194,43 @@ function tick(): void {
   stale = false;
   if (frame.smooth) painting = requestAnimationFrame(tick);
 }
+
+// [의도] 무대 위의 마우스를 오버레이가 보내는 커서처럼 넘겨, 커서 근접과 ♥를 진짜 마우스로 본다
+// [이유] 오버레이의 추적 스레드는 구역(제자리 칸을 사방으로 한 칸 넓혀 방으로 자른 곳) 안의 커서를 제자리 칸 왼쪽 위에서 잰
+//        도트(4도트 단위로 내림)로 보내고, 단추를 누르거나 휠을 굴리거나 구역을 나가면 지운다(specs/2026-12-06-cursor-proximity.md D2·D7·D8).
+//        두 띠(어두운 배경, 밝은 배경)는 같은 방을 그리므로 어느 띠에서 움직여도 같다
+let pointer: { id: string; x: number; y: number } | null = null;
+
+function withCursor(rooms: Room[]): Room[] {
+  return rooms.map((room) => (pointer?.id === room.runtime_id ? { ...room, cursor: { x: pointer.x, y: pointer.y } } : room));
+}
+
+function pointAt(event: MouseEvent): typeof pointer {
+  if (event.buttons !== 0) return null;
+  const px = event.offsetX * dpr;
+  const py = (event.offsetY * dpr) % STAGE.height;
+  const size = atlas.cell * scale;
+  for (const { runtime_id, rect, at = HOME_AT } of stageRooms) {
+    const cell = homeOf(rect, at, size);
+    const inside =
+      px >= Math.max(rect.x, cell.x - size) && px < Math.min(rect.x + rect.w, cell.x + 2 * size) &&
+      py >= Math.max(rect.y, cell.y - size) && py < Math.min(rect.y + rect.h, cell.y + 2 * size);
+    const dots = (from: number) => Math.floor(Math.floor(from / scale) / 4) * 4;
+    if (inside) return { id: runtime_id, x: dots(px - cell.x), y: dots(py - cell.y) };
+  }
+  return null;
+}
+
+function point(next: typeof pointer): void {
+  if (next?.id === pointer?.id && next?.x === pointer?.x && next?.y === pointer?.y) return;
+  pointer = next;
+  world.setRooms(withCursor(stageRooms), clock);
+}
+
+roomsCanvas.addEventListener("mousemove", (event) => point(pointAt(event)));
+roomsCanvas.addEventListener("mousedown", () => point(null));
+roomsCanvas.addEventListener("mouseleave", () => point(null));
+roomsCanvas.addEventListener("wheel", () => point(null), { passive: true });
 
 playButton.addEventListener("click", () => {
   playing = !playing;

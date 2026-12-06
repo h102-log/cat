@@ -2,8 +2,11 @@
 # 사용: powershell -NoProfile -ExecutionPolicy Bypass -File drag-cost.ps1 -Exe <nyang-overlay.exe> -Hwnd <테스트 WT 창 핸들(10진수)>
 #         [-Seconds 30] [-WarmupSeconds 75] [-Json results-drag-cost.json]
 #         [-MoveHz 125] [-FastHz 1000]
-# 구간: still(주입 없음) → move(초당 MoveHz회로 원을 그림) → move-fast(초당 FastHz회) → drag(첫 방의 고양이를 쥐고 초당 MoveHz회로 원을 그림).
-#       원은 첫 방의 가운데를 2초에 한 바퀴 돈다. 앞의 WarmupSeconds는 쉬는 고양이가 멈출 때(1분)까지 기다리는 시간이다.
+# 구간: still(주입 없음) → move(초당 MoveHz회로 원을 그림) → move-outside(초당 MoveHz회, 고양이 구역 밖) → move-fast(초당 FastHz회)
+#       → drag(첫 방의 고양이를 쥐고 초당 MoveHz회로 원을 그림).
+#       원은 첫 방의 가운데를 2초에 한 바퀴 돈다. 그 아래쪽 일부는 고양이 구역(칸을 사방으로 한 칸 넓힌 곳)을 지난다.
+#       move-outside의 원은 방 위쪽 절반 안이라 구역에 들지 않는다(specs/2026-12-06-cursor-proximity.md A12에서 더함).
+#       앞의 WarmupSeconds는 쉬는 고양이가 멈출 때(1분)까지 기다리는 시간이다. 그 뒤 사람의 입력이 1.5초 멎기를 기다린 뒤 넣는다.
 #       results-drag-cost-64hz.json은 이동 사이를 Sleep(8)로 쉬던 첫 실행의 기록이다(실제로는 초당 64회만 보내졌다).
 # 전제: 테스트 창은 사용자의 WT와 다른 프로세스(포터블 WT)이고 방의 고양이는 처음 기본 자리(아랫변 가운데)에 있다.
 #       오버레이는 NYANG_ONLY_HWND로 그 창에만 붙이고 --settings를 주어 저장한 주소·자리를 읽지도 쓰지도 않게 한다. 끝나면 이 스크립트가 띄운 프로세스 트리만 끝낸다.
@@ -202,7 +205,11 @@ try {
     $radius = [Math]::Max(20, [Math]::Min(250, [int]([Math]::Min($room.rect.w, $room.rect.h) / 2) - $size))
     $catX = $frame[0] + $room.rect.x + [int][Math]::Floor(($room.rect.w - $size) * 0.5) + [int]($size / 2)
     $catY = $frame[1] + $room.rect.y + ($room.rect.h - $size) + [int]($size / 2)
-    foreach ($point in @(@($cx, $cy), @($catX, $catY))) {
+    # 구역 밖의 원: 방 위쪽 절반 안. 구역 위쪽 변은 칸 위로 한 칸(overlay/src/place.rs의 zone)
+    $cyOut = $frame[1] + $room.rect.y + [int]($room.rect.h / 4)
+    $radiusOut = [Math]::Max(10, [Math]::Min($radius, [int]($room.rect.h / 4) - 10))
+    if ($cyOut + $radiusOut -ge $frame[1] + $room.rect.y + $room.rect.h - 2 * $size) { throw '방이 낮아 구역 밖의 원을 그릴 수 없습니다' }
+    foreach ($point in @(@($cx, $cy), @($catX, $catY), @($cx, $cyOut))) {
         if ([NyangDragCost.M]::RootAt($point[0], $point[1]) -ne $Hwnd) { throw "테스트 창이 $($point -join ',')에서 다른 창에 가려 있습니다" }
     }
 
@@ -228,8 +235,17 @@ try {
     }
 
     Measure-Phase 'still' { Start-Sleep -Seconds $Seconds; 0 }
+    # 사람의 입력이 1.5초 멎은 뒤에 넣는다. 90초 안에 멎지 않으면 넣지 않고 끝낸다
+    $waited = [Diagnostics.Stopwatch]::StartNew()
+    while ([NyangDragCost.M]::IdleSeconds() -lt 1.5) {
+        if ($waited.Elapsed.TotalSeconds -gt 90) { throw '사람의 입력이 90초 동안 멎지 않아 넣지 않았습니다' }
+        Start-Sleep -Milliseconds 200
+    }
     [NyangDragCost.M]::MoveTo($cx + $radius, $cy); Start-Sleep -Milliseconds 100
     Measure-Phase 'move' { [NyangDragCost.M]::Circle($cx, $cy, $radius, $Seconds, $MoveHz) }
+    [NyangDragCost.M]::MoveTo($cx + $radiusOut, $cyOut); Start-Sleep -Milliseconds 100
+    Measure-Phase 'move-outside' { [NyangDragCost.M]::Circle($cx, $cyOut, $radiusOut, $Seconds, $MoveHz) }
+    [NyangDragCost.M]::MoveTo($cx + $radius, $cy); Start-Sleep -Milliseconds 100
     Measure-Phase 'move-fast' { [NyangDragCost.M]::Circle($cx, $cy, $radius, $Seconds, $FastHz) }
     # 고양이 칸 가운데를 눌러 원의 시작점까지 끈 뒤 원을 그린다
     [NyangDragCost.M]::MoveTo($catX, $catY); Start-Sleep -Milliseconds 100
@@ -259,6 +275,7 @@ $result = [ordered]@{
         WarmupSeconds = $WarmupSeconds
         SecondsPerPhase = $Seconds
         CircleRadiusPx = $radius
+        OutsideCircle = '{0},{1} r{2}' -f $cx, $cyOut, $radiusOut
         CellPx = $size
     }
     Phases = $phases

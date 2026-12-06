@@ -23,7 +23,7 @@ PAIRS = {
     "sit_look": ["cup_lying", "bubble_question", "bubble_bang"], "startle_jump": ["bubble_bang"],
     "annoyed_hiss": ["bubble_anger"], "box_peek": ["box_closed", "box_open"],
     # 단발 오류(A8)의 `!`를 얹는 동작 (specs/2026-12-04-stage1-3-leftovers.md A4)
-    "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang"], "knead_sit": ["bubble_bang"],
+    "idle_loaf": ["bubble_bang"], "loaf_blink": ["bubble_bang", "bubble_heart"], "knead_sit": ["bubble_bang"],
 }
 LEG_TOP = 33    # 컵 밀기 격자에서 선 다리만 남는 첫 줄 (check_motion_lift_lean_gaze.py와 같은 값)
 
