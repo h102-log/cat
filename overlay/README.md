@@ -601,7 +601,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File overlay\package\package.ps1 
   - 짝 동작·구경 중에 분할선을 옮기거나 커서·타자·쥠이 오는 경우
   - 자리 비움 중에 구경하지 않는 것, 배율 2(200% 화면)
 
-  이 묶음(5.2.7–5.2.10)의 유휴 CPU 30분은 머지한 뒤 [실험 항목 6](../experiments/06-cost/README.md)에 적습니다.
+  이 묶음(5.2.7–5.2.10)을 머지한 뒤 잰 유휴 CPU 30분은 웹뷰 포함 0.327%로 합격했습니다([실험 항목 6](../experiments/06-cost/README.md)의 "2026-12-07: 같이 노는 고양이 묶음 뒤 30분").
 
 ## 알려진 한계
 
