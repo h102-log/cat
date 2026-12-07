@@ -5,8 +5,8 @@ import { advance, here, nearNext, nearPose, notice, playing, type Dot, type Mood
 import { duetPose, PAIR_KINDS, running, runTo, stepped, watchPose, type Duet, type PairKind, type Watch } from "./neighbors";
 import { frameAt } from "./player";
 import {
-  actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, muse, oneShotMs, ownSituation, paceEnds, pose, type Act, type IdleAct,
-  type Muse, type PaceEnds, type SessionView, type Situation, type Wall,
+  actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, muse, oneShotMs, ownSituation, paceEnds, pose, runMs, zoomiesEnds,
+  type Act, type IdleAct, type Muse, type PaceEnds, type SessionView, type Situation, type Wall, type ZoomEnds,
 } from "./situation";
 import { TUNING } from "./tuning";
 
@@ -205,8 +205,13 @@ interface Cat {
    * 돌아오는 것이라 이웃 달리기처럼 묶어 그리는지다(neighbors.ts의 stepped)
    */
   dash: { from: number; since: number; ms: number; stepped?: true } | null;
-  /** 우다다(A5)를 시작한 자리(도트). 떠나 있던 고양이는 있던 자리에서 달리기 시작한다 */
-  runFrom: number;
+  /**
+   * 지금 그리는 우다다(A5)의 시작 시각(그 A5의 since)과, 시작한 자리(도트)와 오갈 두 끝(`zoomiesEnds`). 우다다를 시작하는 표본에
+   * 정한다. 떠나 있던 고양이는 있던 자리에서 달리기 시작한다. 우다다를 한 적이 없으면 null이다
+   */
+  zoom: { since: number; from: number; ends: ZoomEnds } | null;
+  /** 다음 우다다가 두 끝까지 같은 거리일 때 오른쪽부터 갈지. 우다다를 시작할 때마다 이번에 먼저 간 쪽의 반대로 바꾼다 */
+  zoomRight: boolean;
   /** 놀고 난 뒤 눌러앉은 자리(도트). 아니면 null이다 */
   stay: number | null;
   /** 눌러앉았던 자리에서 걸어서 제자리로 돌아가는 중이면 떠난 자리(도트)와 걷기 시작한 시각 */
@@ -482,7 +487,7 @@ export class World {
     return {
       palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity,
       shown: "A1", since: t, still: fresh(t), act: null, cursor: null, movedAt: -Infinity, goneAt: -Infinity, speed: 0, near: null, nearSeen: -Infinity,
-      restUntil: -Infinity, away: 0, dash: null, runFrom: 0, stay: null, homing: null, playedAt: t, pets, heartAt: -Infinity,
+      restUntil: -Infinity, away: 0, dash: null, zoom: null, zoomRight: false, stay: null, homing: null, playedAt: t, pets, heartAt: -Infinity,
       typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null, wall: null, brood: null, duet: null, watch: null,
     };
   }
@@ -634,15 +639,15 @@ export class World {
 
   /**
    * 짝 동작을 하던 고양이와 구경하던 고양이가 그만둔다. 있던 자리를 지금 방의 벽 안으로 자른 데서 시각 t부터 제자리로 달려 돌아온다.
-   * 빠르기와 상한은 달려 돌아오기(settle)와 같고, 그리는 횟수는 벽까지 달려간 것과 같이 묶는다 (specs/2026-12-06-neighbor-cats.md D6)
+   * 빠르기는 달려 돌아오기(settle)와 같고(상한 없음, specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2), 그리는 횟수는 벽까지
+   * 달려간 것과 같이 묶는다 (specs/2026-12-06-neighbor-cats.md D6)
    */
   private quit({ cat, left, right }: Staged, t: number): void {
     cat.duet = null;
     cat.watch = null;
     cat.away = Math.max(Math.min(0, -left), Math.min(Math.max(0, right), cat.away));
     if (cat.away === 0) return;
-    const ms = Math.min((Math.abs(cat.away) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs);
-    cat.dash = { from: cat.away, since: t, ms, stepped: true };
+    cat.dash = { from: cat.away, since: t, ms: runMs(cat.away), stepped: true };
   }
 
   /** 반응하지 않은 커서가 이 고양이의 방에 있어 react()가 곧 반응을 시작할지. */
@@ -661,7 +666,8 @@ export class World {
 
   // [의도] 짝 동작은 두 고양이가 같은 표본에 함께 시작한다. 왼쪽 방 고양이는 오른쪽 벽, 오른쪽 방 고양이는 왼쪽 벽으로 달려가고,
   //        둘 다 닿은 때(늦게 닿는 쪽)부터 TUNING.pairMs 동안 한다. 앞발 톡은 tapper가 앞발을 내밀고 짝은 그쪽을 보고 앉는다
-  // [이유] specs/2026-12-06-neighbor-cats.md D2. 달려가는 빠르기와 걸리는 시간의 상한은 달려 돌아오기·벽 두들기기와 같다
+  // [이유] specs/2026-12-06-neighbor-cats.md D2. 달려가는 빠르기는 달려 돌아오기·벽 두들기기와 같고 걸리는 시간의 상한은 없다
+  //        (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2)
   /** 짝 [west, east]에게 짝 동작 kind를 시각 t에 시작하게 한다. */
   private pairUp([west, east]: [Staged, Staged], kind: PairKind, tapper: string | null, t: number): void {
     const run = ({ cat, left, right }: Staged, side: -1 | 1) => runTo(side, cat.away, side < 0 ? Math.min(0, -left) : Math.max(0, right), t);
@@ -927,8 +933,10 @@ export class World {
   // [의도] 제자리를 떠나 있는 고양이가 이번 표본에 스스로 움직이지 않으면(우다다가 끝남, 걷다 만 어슬렁·다가가기) 있던 자리에서
   //        제자리까지 달려 돌아오게 한다. 손에 쥐이면 곧바로 손으로 가고, 달려오다 우다다·걸음을 시작하면 그 움직임이 잇는다
   // [이유] 사용자가 "갑자기 원 위치로 순간이동 해버린다"고 했고, 그만두게 된 고양이를 "달려 돌아온 뒤 새 상태"로 그리기를
-  //        골랐다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1). 돌아오는 데는 길어야 TUNING.dashMaxMs라
-  //        상태 표시가 그만큼만 늦는다. 방의 상황(`rooms[].situation`)은 곧바로 새 상황이다(같은 스펙 D6)
+  //        골랐다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1). 빠르기는 거리와 상관없이 우다다와 같아, 멀리 있던
+  //        고양이는 그만큼 오래 달리고 상태 그림도 그만큼 늦는다. 0.5초에 맞춰 더 빨리 달리던 것을 사용자가 "급가속"이라 해 "늘 같은
+  //        빠르기"를 골랐다(specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2). 방의 상황(`rooms[].situation`)은 곧바로 새
+  //        상황이다(no-teleport D6). 돌아오는 동안 가려지는 `!`·꼬리 세우기(E1)·두리번(C2)은 도착한 뒤에 띄운다(frame(), 같은 스펙 D4)
   /**
    * 제자리를 떠나 있고 스스로 움직이지 않는 고양이의 달려 돌아오기를 시작하거나 끝낸다. pondering은 생각하며 서성이거나 조는 중인지다.
    * 짜증 나 벽까지 달려가거나 벽을 두들기는 고양이(cat.wall)도 스스로 움직이는 중이다 (specs/2026-12-06-work-variety.md D4).
@@ -948,8 +956,7 @@ export class World {
       // 프롬프트 받기(E2)는 서 있던 자리에서 하고, 떠나 있었으면 끝난 뒤에 새 상황의 규칙대로 돌아온다
       cat.dash = null;
     } else if (!cat.dash && cat.away !== 0) {
-      const ms = Math.min((Math.abs(cat.away) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs);
-      cat.dash = { from: cat.away, since: t, ms };
+      cat.dash = { from: cat.away, since: t, ms: runMs(cat.away) };
     }
     if (cat.dash && t >= cat.dash.since + cat.dash.ms) {
       cat.dash = null;
@@ -1012,6 +1019,8 @@ export class World {
         shown = "C1";
       } else if (t < cat.shrunkAt + oneShotMs("C2", frameMs) && MAY_LOOK_AROUND.includes(base)) {
         shown = "C2";
+        // 달려 돌아오는 동안에는 두리번을 시작하지 않는다(아래 `!`와 같다)
+        if (cat.dash) cat.shrunkAt = t;
       } else if (t < cat.perkAt + oneShotMs("E2", frameMs) && MAY_PERK.includes(base)) {
         shown = "E2";
       } else if (base === "A2") {
@@ -1019,7 +1028,11 @@ export class World {
           session.blink = false;
           cat.blinkAt = t;
         }
-        if (t < cat.blinkAt + oneShotMs("E1", frameMs)) shown = "E1";
+        if (t < cat.blinkAt + oneShotMs("E1", frameMs)) {
+          shown = "E1";
+          // 달려 돌아오는 동안에는 꼬리 세우기를 시작하지 않는다(아래 `!`와 같다)
+          if (cat.dash) cat.blinkAt = t;
+        }
       } else {
         // Idle을 벗어나면 하던 꼬리 세우기를 잇지 않는다
         cat.blinkAt = -Infinity;
@@ -1030,8 +1043,6 @@ export class World {
       if (shown !== cat.shown) {
         cat.shown = shown;
         cat.since = t;
-        // 떠나 있던 고양이가 우다다를 시작하면 돌아오지 않고 있던 자리에서 달리기 시작한다
-        if (shown === "A5") cat.runFrom = cat.away;
       }
       const starts: Partial<Record<Situation, number>> = { C1: cat.bornAt, C2: cat.shrunkAt, D4: cat.droppedAt, D5: landedAt, E1: cat.blinkAt, E2: cat.perkAt };
       const since = starts[shown] ?? cat.since;
@@ -1039,8 +1050,25 @@ export class World {
       // `!`를 얹지 않는 상황으로 그려진 실패는 버린다. 그 상황이 끝난 뒤에 뜨면 무엇에 대한 `!`인지 알 수 없다
       const bang = session !== undefined && t < session.bangAt + TUNING.bangMs && MAY_BANG.includes(shown);
       if (session && !bang) session.bangAt = -Infinity;
+      // [의도] 제자리로 달려 돌아오는 동안에는 `!`·꼬리 세우기(E1)·두리번(C2)의 시작 시각을 지금으로 미뤄, 제자리에 닿은 때부터 제
+      //        길이만큼 보이게 한다. cat.dash는 앞 표본의 것이라 닿는 표본까지 민다
+      // [이유] 달려 돌아오는 동안에는 새 상황의 그림·말풍선을 그리지 않는데(no-teleport D6), 달리기가 늘 같은 빠르기가 되어 넓은 창에서
+      //        2–3초 걸리자 1초짜리 `!`와 1.5초짜리 꼬리 세우기가 통째로 가려졌다. 사용자가 "제자리에 닿은 뒤 띄움"을 골랐다
+      //        (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D4)
+      if (session && bang && cat.dash) session.bangAt = t;
       const left = Math.floor((homeX - rect.x) / scale);
       const right = Math.floor((rect.x + rect.w - homeX - size) / scale);
+      // [의도] 우다다를 시작하는 표본에 그 길(있던 자리와 오갈 두 끝)을 한 번 정한다. 떠나 있던 고양이(우다다가 깜빡이는 동안 달려
+      //        돌아오던, 벌떡 일어난 E2 뒤)는 돌아오지 않고 있던 자리에서 이어 달린다. 두 끝까지 같은 거리면 지난번에 먼저 간 쪽의
+      //        반대부터 간다
+      // [이유] 사용자가 우다다가 "한방향으로만 간다"고 해 "제자리 양옆 칸 한 칸"을 왔다갔다 하기를 골랐다
+      //        (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D1·D3). 길을 표본마다 그때의 방으로 다시 정하면 방 너비가
+      //        흔들릴 때 튄다(paceEnds와 같은 까닭). 있던 자리에서 이어 달리기는 no-teleport D6이다
+      if (shown === "A5" && cat.zoom?.since !== since) {
+        const ends = zoomiesEnds(cat.away, left, right, cat.zoomRight);
+        cat.zoom = { since, from: cat.away, ends };
+        cat.zoomRight = ends[0] < ends[1];
+      }
       // 길어지는 생각: 10초가 지나면 서성이고 40초가 지나면 존다. 제자리를 떠나 있는 동안의 자리는 이 모습이 정한다(settle).
       // 서성일 두 끝은 서성이기 시작한 표본의 방으로 정해 그 A3 동안 그대로 쓴다(paceEnds)
       if (shown === "A3" && t - since >= TUNING.thinkPaceMs && cat.pace?.since !== since) cat.pace = { since, ends: paceEnds(left, right) };
@@ -1070,7 +1098,8 @@ export class World {
       //        정하고, 벽에 닿은 뒤에는 지금 방의 그쪽 벽에 붙어 두들긴다(situation.ts). 그쪽 벽에 맞닿은 시끄러운 방이 없어지거나 짜증이
       //        풀리면 버린다. 그러면 있던 자리를 벽 안으로 자른 데서 달려 돌아온다(settle). 버린 표본과 달려 돌아오는 동안에는 새로
       //        달려가지 않아, 다른 쪽 벽도 시끄러우면 제자리에 닿은 다음에 그쪽으로 간다. 위아래 이웃만 시끄러우면 제자리에서 하악질을 잇는다
-      // [이유] specs/2026-12-06-work-variety.md D4. 두 방이 서로 시끄러우면 둘 다 B1이라 그림에는 A5가 없으므로 브로커의 `zoomies`로
+      // [이유] specs/2026-12-06-work-variety.md D4. 달려가는 빠르기는 거리와 상관없이 늘 같다(상한 없음,
+      //        specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2). 두 방이 서로 시끄러우면 둘 다 B1이라 그림에는 A5가 없으므로 브로커의 `zoomies`로
       //        본다. 표본마다 다시 고르면 양쪽 벽이 다 시끄러운 방에서 너비가 1px 바뀔 때마다 쪽이 뒤집힌다(길어지는 생각의 paceEnds와
       //        같은 까닭). 한쪽 벽에 시끄러운 방이 둘 맞닿아 있으면(키 큰 방 옆에 쌓인 두 방) 하나가 조용해져도 그 벽은 아직 시끄럽다.
       //        분할로 시끄러운 방과의 사이에 새 방이 생기면 벽을 버리는 표본에 방도 좁아져, 자르지 않으면 넓던 방의 벽 자리(새 방 안)에서
@@ -1088,8 +1117,7 @@ export class World {
         const to = (side: -1 | 1) => (side < 0 ? lo : hi);
         const gap = (side: -1 | 1) => Math.abs(to(side) - cat.away);
         const side = loud.reduce((best, other) => (gap(other) < gap(best) || (gap(other) === gap(best) && other < best) ? other : best));
-        const ms = Math.min((gap(side) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs);
-        cat.wall = { side, since: t, from: cat.away, to: to(side), ms };
+        cat.wall = { side, since: t, from: cat.away, to: to(side), ms: runMs(gap(side)) };
       }
       const busy = session?.busy ?? null;
       return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought, busy };
@@ -1219,7 +1247,7 @@ export class World {
         act,
         near: (cat.near && nearPose(cat.near, pointer, t, frameMs, atlas.actions.walk_amble.frames)) ?? pairing ?? watching ?? homing ?? rousing ?? typing ?? doze ?? glance,
         rest,
-        runFrom: cat.runFrom,
+        zoom: cat.zoom ? { from: cat.zoom.from, ends: cat.zoom.ends } : undefined,
         dash,
         heart,
         muse: thought,

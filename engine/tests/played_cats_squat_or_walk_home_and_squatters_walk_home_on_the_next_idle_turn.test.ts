@@ -8,7 +8,7 @@ import { expect, it } from "vitest";
 import { spotsSender } from "../overlay/route";
 import type { Dot } from "../src/near";
 import { HOME_AT, homeOf, type At, type Rect } from "../src/rooms";
-import { oneShotMs } from "../src/situation";
+import { oneShotMs, runMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, World } from "../src/world";
@@ -167,7 +167,7 @@ it("눌러앉은 고양이는 1분 안에 멈추고, 그 창의 다음 유휴 �
   }
 });
 
-it("눌러앉은 고양이의 세션 상태가 바뀌면 그 자리에서 달려 돌아와 0.5초 안에 제자리에서 새 상황을 그린다", () => {
+it("눌러앉은 고양이의 세션 상태가 바뀌면 그 자리에서 초당 96도트로 달려 돌아와 제자리에서 새 상황을 그린다", () => {
   const { w, roll } = rolling();
   const { t: done, frame } = playUntilDone(w, roll, 0.55, rested(w));
   const x = awayOf(frame);
@@ -178,7 +178,9 @@ it("눌러앉은 고양이의 세션 상태가 바뀌면 그 자리에서 달려
   expect(room(first, "r1").stay).toBeUndefined();
   expect(r1Cat(first).name).toBe("zoomies_run");
   expect(Math.abs(awayOf(first))).toBeLessThanOrEqual(Math.abs(x));
-  for (; room(w.frame(t, 1), "r1").dash; t += STEP) expect(t - done).toBeLessThan(TUNING.dashMaxMs + 2 * STEP);
+  // [의도] 달려 돌아오는 데는 거리만큼(초당 96도트) 걸린다
+  // [이유] specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2. 전에는 길어야 0.5초로 맞춰 먼 데서는 더 빨리 달렸다
+  for (; room(w.frame(t, 1), "r1").dash; t += STEP) expect(t - done).toBeLessThan(runMs(x) + 2 * STEP);
   expect(r1Cat(w.frame(t, 1))).toMatchObject({ name: "chatter_alert", x: HOME.x });
 });
 

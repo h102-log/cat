@@ -104,7 +104,8 @@ it("왼쪽 옆방 r3이 우다다인 동안 짜증 난 r4는 벽까지 달려가
   // 하악질 → 벽까지 달려감 → 벽 두들김 → (r3 우다다가 꺼져) 달려 돌아와 하악질
   expect(runs(r4.map(({ room }) => room.wall ?? (room.dash ? "dash" : "hiss")))).toEqual(["hiss", "run", "bang", "dash", "hiss"]);
   const banging = r4.filter(({ room }) => room.wall === "bang");
-  // 2.5초쯤 두들긴다(47.5초에 짜증, 하악질 1.5초와 달려가기 0.5초 뒤 52초에 r3의 우다다가 꺼질 때까지)
+  // 2.5초쯤 두들긴다(47.5초에 짜증, 하악질 1.5초와 달려가기 약 1.9초 뒤 53.5초에 r3의 우다다가 꺼질 때까지. 달리기는 늘 초당 96도트다:
+  // specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2)
   expect(banging.length * STEP).toBeGreaterThanOrEqual(2000);
   for (const { entry } of banging) {
     const body = drawnIn(entry, "r4").find((sprite) => sprite.kind === "cat")!;

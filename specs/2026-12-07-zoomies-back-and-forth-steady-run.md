@@ -1,0 +1,43 @@
+# 우다다는 제자리 양옆을 왔다갔다, 달리기는 늘 초당 96도트 — 한쪽으로만 달리다 급가속하던 것 고치기
+잇는 스펙: specs/2026-12-06-no-teleport-smooth-walk-click-heart.md (변경)
+
+## 요구
+좌우로 이동시 한방향으로만 가고 이따금 급가속 하는경향이 있다 .왔다갔다 이동하도록 하고 급가속 현상은 발생하지 않도록 개선.
+
+## 결정
+- D1 우다다(A5) 고양이는 제자리 양옆 48도트(칸 한 변, `TUNING.zoomiesReachDots`) 사이를 초당 96도트로 오간다. 그쪽 벽이 48도트보다 가까우면 벽에서 돌아선다. 먼저 가는 쪽은 우다다마다 번갈아 바뀌고(첫 우다다는 왼쪽, 정하는 규칙은 D3), 우다다가 끝나면 같은 빠르기로 돌아오므로 길어야 0.5초다. 상황 스펙 A9의 "벽에서 방향과 뒤집기가 바뀐다"를 바꾼다 (답) — 근거: 사용자 "한방향으로만 가고". 지금은 늘 왼쪽으로 출발해 방 끝 벽에서만 돌아선다(`(start + v·elapsed) % (2·span)`). 브로커의 우다다(소음 30 이상, 도구마다 +15, 초당 −5)는 보통 몇 초뿐이라, 넓은 분할 창(제자리에서 벽까지 약 450도트면 4.7초 (산술))에서는 왼쪽으로만 달리다 끝났고 켜질 때마다 다시 왼쪽으로 출발했다 · 버린 대안: 제자리 양옆 칸 두 칸(96도트), 지금처럼 벽에서 벽까지 가되 먼저 가는 쪽만 번갈아
+- D2 모든 달리기(우다다 뒤·그만둔 뒤의 달려 돌아오기, 짜증 나 벽까지 달리기와 돌아오기, 짝 동작·구경하러 분할선 쪽 벽까지 달리기와 돌아오기)는 늘 초당 96도트이고 걸리는 시간의 상한이 없다(거리 ÷ 96초, `runMs`). 그동안 방의 상황(`rooms[].situation`)은 곧바로 새 상황이고 그림만 도착 뒤에 바뀐다. 순간이동 스펙 D1(답)의 "길어야 0.5초"와 D6(가정)의 "0.5초를 넘길 거리면 0.5초에 맞춰 더 빠르다", 작업 변주 스펙 D4·이웃 고양이 스펙 D2(가정)의 "상한"을 바꾼다 (답) — 근거: 사용자 "이따금 급가속". 0.5초 상한(`TUNING.dashMaxMs`, 이번에 지움) 때문에 48도트가 넘는 거리는 더 빨리 달려, 넓은 창에서는 평소의 4–6배였다. D1의 한쪽으로만 달리던 우다다가 끝나면 "오른쪽으로 휙 돌아옴"이 됐다 · 버린 대안: 상한을 1.5초로 늘림(아주 넓은 창에서는 급가속이 드물게 남음), 0.5초를 지키되 서서히 빨라졌다 느려짐(평소보다 빠른 달리기 자체는 남음)
+- D3 우다다의 길(시작 자리, 두 끝, 먼저 갈 끝)은 우다다를 시작하는 표본의 방으로 한 번 정하고(`zoomiesEnds`), 표본마다는 그 길을 따라간 자리(`zoomiesAt`)를 지금 방의 벽 안으로 자르기만 한다. 먼저 갈 끝은 시작 자리에서 먼 끝이고, 두 끝까지 같은 거리면 지난 우다다에 먼저 간 쪽의 반대다. 떠나 있던 고양이(벽 두들기기, 달려 돌아오던 중, 벌떡 일어난 E2 뒤)가 우다다를 시작하면 순간이동 스펙 D6처럼 있던 자리에서 이어 달린다. 우다다가 깜빡여(A5 → A4 → A5) 다시 시작해도 새 길이다 (가정 · 대안: 늘 제자리 쪽 끝을 먼저) — 근거: 표본마다 그때의 방으로 다시 정하면 방 너비가 1px만 흔들려도 길이 밀려 튄다(생각 중 서성이기의 `paceEnds`와 같은 까닭). 범위 밖에서 시작하면 먼 끝이 곧 범위 쪽이고, 범위 안에서 시작하면 몇 도트 만에 돌아서지 않는다
+- D4 달려 돌아오는 동안 온 단발 오류 `!`(1초), 턴이 끝난 꼬리 세우기(E1, `sit_tail_up` 1.5초), 두리번(C2, `?`)은 그 시작 시각을 달려 돌아오는 표본마다 지금으로 미뤄, 제자리에 닿은 표본부터 제 길이만큼 보인다. 방의 상황은 곧바로 E1·C2다. 순간이동 스펙 D6(가정)의 "새 상황의 시계는 미루지 않는다"를 이 셋만큼 바꾼다. 프롬프트 받기(E2)는 지금처럼 달려 돌아오는 고양이는 건너뛰고(같이 일하는 리듬 스펙 D1, 답), `!`의 1초와 `!`를 띄우는 상황 목록(1–3단계 잔여 스펙 D1, 잔여 확인 스펙 D1, 둘 다 답)은 그대로다 (답) — 근거: 달리기가 넓은 창에서 2–3초로 길어지면 1–1.5초짜리 연출은 통째로 가려진다 · 버린 대안: `!`만 달리는 고양이 위에 곧바로 띄움, 그대로 둠
+- D5 쉬는 고양이 4마리 30분의 다시 그리기 예산(평균 초당 0.5회 이하, 유휴 동작 스펙 D6·이웃 고양이 스펙 D6의 가정)을 넘어, 짝 동작 비율 `pairChance`를 0.35에서 0.1로 낮춘다. 창마다 짝 동작은 평균 10분에 한 번쯤이다(유휴 동작 차례가 평균 1분, 그 가운데 0.1 (산술)). 이웃 예산 테스트는 고정 시드 대신 시드 1–24의 평균을 배율 1·2에서 보고, 짝 동작 한 번의 다시 그리기 상한은 다른 고양이의 첫 1분(꼬리 살랑임)을 빼고 센다 (답, 0.1은 "상한 안에 드는 값"을 0.05 단위로 잰 결과) — 근거: 달리기가 길어져(배율 1의 400px 방에서 분할선까지 한쪽 약 1.8초 (산술)) 0.35에서 배율 1 시드 1–24 평균이 초당 0.603회였다. 0.15에서 0.517, 0.1에서 0.481이다(배율 2는 0.448 → 0.428). 고를 때 알린 예상(0.15–0.2, 창마다 5–7분에 한 번)보다 낮다. 고정 시드로 보던 이웃 예산 테스트는 비율을 낮춰도 그 시드에 어슬렁·짝 동작이 몰려 통과하지 않았다 · 버린 대안: 이웃 달리기를 초당 15번에서 8번만 그림(한 번에 12도트씩 옮겨 보임), 상한을 넘어도 받아들임
+
+## 범위 밖
+- 오버레이(Rust)와 브로커. 우다다가 켜지고 꺼지는 규칙(소음 수치)은 그대로다
+- 걷기의 빠르기: 어슬렁(초당 16도트), 커서에 다가가기(32도트), 생각 중 서성이기, 눌러앉은 고양이가 걸어 돌아가기, 새끼 걸음
+- 움직이는 동안 표본을 초당 30번까지 뜨는 것(남은 것 닫기 스펙 D1)과 이웃 달리기의 그림을 초당 15번 바꾸는 것
+- 우다다 그림(`zoomies_run`)과 먼지, 달려 돌아오는 그림(먼지 없는 `zoomies_run`)
+
+## 완료 조건
+- [x] A1 `zoomiesEnds`의 두 끝은 제자리 양옆 48도트이고 벽이 가까우면 벽이며, 먼 끝이 먼저이고 같으면 `rightFirst` 쪽이 먼저다(−0 없음). `zoomiesAt`은 첫 끝까지 간 뒤 두 끝을 같은 빠르기로 오가고 1도트씩 움직이며 범위를 넘지 않는다 → engine/tests/cats_run_at_one_speed_and_zoomies_go_back_and_forth.test.ts::zoomiesEnds: 두 끝은 제자리 양옆 48도트이고 벽이 가까우면 벽이다. 있던 자리에서 먼 끝이 먼저이고, 같으면 rightFirst 쪽이 먼저다 외 1개
+- [x] A2 우다다하는 방 고양이는 제자리 양옆 48도트(벽이 더 가까우면 벽) 안을 초당 96도트로 오가며 3초에 3번 넘게 돌아서고, 그 두 끝에서만 돌아선다(배율 1·2·3) → engine/tests/cats_run_at_one_speed_and_zoomies_go_back_and_forth.test.ts::D1: 우다다하는 방 고양이는 제자리 양옆 48도트 안을 초당 96도트로 오가며 3초에 3번 넘게 돌아선다, engine/tests/zoomies_stays_in_room_and_turns.test.ts::배율 ${scale}: 방 안의 제자리 양옆 칸 한 칸 안에서만 달리고 그 두 끝에서 돌아선다
+- [x] A3 제자리에서 시작한 연이은 세 우다다의 먼저 가는 쪽이 왼쪽 → 오른쪽 → 왼쪽이고, 끝나면 0.5초 안에 돌아온다 → engine/tests/cats_run_at_one_speed_and_zoomies_go_back_and_forth.test.ts::D1·D3: 제자리에서 시작한 우다다는 먼저 가는 쪽이 왼쪽 → 오른쪽 → 왼쪽으로 번갈아 바뀌고, 끝나면 0.5초 안에 돌아온다
+- [x] A4 우다다 중에 방 너비가 표본마다 1px씩 흔들려도 튀지 않고, 도중에 방이 좁아져도 칸은 방 안에 그린다 → engine/tests/cats_run_at_one_speed_and_zoomies_go_back_and_forth.test.ts::D3: 우다다 중에 방 너비가 표본마다 1px씩 흔들려도 자리가 튀지 않고 두 끝에서만 돌아선다 외 1개
+- [x] A5 1600px 방(배율 1·2)의 144Hz 표본에서 벽까지 달려가기와 달려 돌아오기, 짝 동작하러 오가기와 그만두고 돌아오기, 구경하러 오가기, 벽에서 시작한 우다다가 표본 사이에 초당 96도트보다 많이 움직이지 않고(이웃 달리기는 그림이 바뀔 때마다 ceil(96/15)+1도트) 거리만큼 걸린다 → engine/tests/cats_run_at_one_speed_and_zoomies_go_back_and_forth.test.ts::D2: 넓은 창에서 벽까지 달려가기와 달려 돌아오기는 늘 초당 96도트이고 거리만큼 걸린다(배율 1·2) 외 4개
+- [x] A6 제자리를 떠나 있던 고양이는 거리만큼 걸려(`runMs`) 초당 96도트로 달려 돌아온 뒤 새 상황을 그리고, 짜증이 풀리면 벽에서 거리만큼 걸려 돌아온다 → engine/tests/displaced_cats_run_home_before_the_new_situation.test.ts::${label} 고양이의 세션이 생각을 시작하면 그 표본부터 A3이고, 있던 자리에서 달려와 제자리에서 Thinking을 그린다 외, engine/tests/annoyed_cats_run_to_the_noisy_wall_and_bang_on_it.test.ts::짜증이 풀리면 벽에서 거리만큼 걸려 달려 돌아와 제자리에서 새 상황을 그린다
+- [x] A7 멀리서 달려 돌아오는 동안 온 `!`·E1·C2는 돌아오는 동안 그리지 않고 제자리에 닿은 표본부터 제 길이만큼 보이며, 방의 상황은 곧바로 E1·C2다 → engine/tests/cats_run_at_one_speed_and_zoomies_go_back_and_forth.test.ts::D4: 멀리서 달려 돌아오는 동안 온 `!`는 돌아오는 동안 그리지 않고, 제자리에 닿은 표본부터 1초 뜬다 외 2개
+- [x] A8 짝 동작 비율은 0.1이고, 쉬는 고양이 4마리 30분의 그림 바뀜이 시드 1–24 평균으로 배율 1·2에서 초당 0.5회 이하이며, 짝 동작 한 번의 다시 그리기는 상한을 넘지 않는다 → engine/tests/neighbor_cats_keep_the_idle_redraw_budget.test.ts::A5·D6: ${label}의 쉬는 고양이 30분을 시드 1–${SEEDS}, 배율 ${scale}로 144Hz로 세면 평균 초당 0.5회 이하이고, 짝 동작 한 번은 ${pairMax(scale)}번 넘게 다시 그리지 않는다, engine/tests/moving_cats_step_one_dot_every_screen_frame.test.ts::A7: 쉬는 고양이 4마리 30분을 호스트처럼 세어도 그림이 바뀌는 횟수는 평균 초당 0.5회 이하다, engine/tests/resting_neighbors_meet_at_the_split_for_a_nose_boop_or_paw_tap.test.ts::짝 동작의 수치: 비율 0.1, 2초, 새 그림의 프레임 시간 250ms
+- [x] A9 플레이그라운드 타임라인의 47.5–56.5초에서 짜증 난 r4가 벽까지 달려가 두들기는 것이 보이고 단계 시각은 엄격히 는다 → engine/tests/playground_timeline_shows_tool_pictures_kittens_and_wall_banging.test.ts::왼쪽 옆방 r3이 우다다인 동안 짜증 난 r4는 벽까지 달려가 두들기고, 위아래로만 맞닿은 r1은 제자리에서 하악질한다 외 1개
+- [x] A10 엔진 타입 검사, 테스트 전체(503개), 오버레이가 쓰는 번들 빌드가 통과한다 → 수동: `engine`에서 `npm run typecheck`, `npm test`, `npm run build`
+- [x] A11 플레이그라운드(`npm run dev`)를 브라우저로 열어 우다다 구간과 짜증 장면에서 고양이의 가로 자리를 표본으로 뽑으면, 우다다는 제자리 양옆을 오가고 표본 사이 이동량이 고르다 → 수동: Playwright(배율 1, 이 세션에서만 봄)
+- [ ] A12 실제 WT 창에서 우다다하는 고양이가 제자리 양옆을 왔다갔다 하고, 우다다가 끝나거나 상태가 바뀌어 돌아올 때 빨라지지 않는지 본다 → 수동
+
+## 남은 것
+- [ ] R1 (미검증) 사용자가 실제 창에서 보지 않았다(A12) — engine/src/tuning.ts:20 왔다갔다 하는 폭(48도트), 넓은 창에서 2–3초 걸려 달려 돌아오는 모습, 도착 뒤의 `!`·꼬리 세우기·두리번, 드물어진 짝 동작은 엔진 테스트와 플레이그라운드로만 봤다. 이 세션에 붙은 Windows PC가 없었다. 보려면 `engine`의 `npm run build` 뒤 오버레이를 다시 빌드하거나 `overlay/package/package.ps1`로 ZIP을 다시 만든다
+- [ ] R2 (미검증) 긴 달리기 동안의 CPU와 유휴 30분 CPU를 다시 재지 않았다 — experiments/06-cost/measure-overlay.ps1:1 달려 돌아오기·벽까지 달리기는 초당 30번까지 표본을 떠, 우다다(웹뷰 포함 15–18%, 남은 것 닫기 스펙 R1)와 비슷한 비용을 거리만큼 더 오래 쓴다(추론). 짝 동작은 드물어졌지만 한 번이 길어졌다. 확인: `experiments/06-cost/idle-window.ps1`의 창에 이 빌드를 붙여 `measure-overlay.ps1`로 30분
+- [ ] R3 (수용) 멀리서 시작한 우다다(벽을 두들기던 고양이 등)가 양옆 48도트 안에 들어오기 전에 끝나면 돌아오는 데 0.5초보다 오래 걸린다 — engine/src/world.ts:959 D1의 "길어야 0.5초"는 제자리 둘레를 오가던 우다다에만 맞고, 그 밖에는 D2대로 거리만큼 걸린다
+- [ ] R4 (수용) 우다다 도중에 방이 좁아져 정해 둔 끝이 새 벽 너머가 되면, 길이 벽 너머로 나가 있는 동안 고양이는 벽에 붙은 채 달리는 그림만 이어진다 — engine/src/situation.ts:514 D3대로 길은 시작할 때 정하고 그리는 자리만 자른다. 다음 우다다부터 새 벽으로 정한다
+- [ ] R5 (수용) 시드에 따라 쉬는 고양이 4마리 30분의 그림 바뀜이 여전히 초당 0.5회를 넘는다 — engine/tests/moving_cats_step_one_dot_every_screen_frame.test.ts:232 배율 1의 시드 1–24 평균은 0.48이고 어슬렁이 잦은 시드 10·18·20은 0.63–0.65다. 순간이동 스펙 R3·이웃 고양이 스펙 R4와 같은 성질이고, 테스트는 평균과 고정 시드(7·8·9)로 본다
+- [ ] R6 (미결) 짝 동작 비율 0.1은 고를 때 알린 예상(0.15–0.2)보다 낮아, 코 인사·앞발 톡이 창마다 평균 10분에 한 번쯤이다 — engine/src/tuning.ts:190 더 자주 보려면 이웃 달리기의 그림을 덜 바꾸거나(초당 15번 → 8번, D5에서 버린 대안) 예산 상한을 다시 정해야 한다. 이웃 고양이 스펙 R1·docs/06의 Q28과 함께 본다
+- [ ] R7 (수용) 넓은 창에서는 짝 동작·구경하러 분할선까지 오가는 데 한쪽 몇 초가 걸리고, 그동안 상태가 바뀌면 새 상황 그림도 그만큼 늦다 — engine/src/neighbors.ts:95 1920px 화면을 반으로 나눈 150%의 방(약 960px, 배율 2)에서 약 2.2초, 100% 화면의 1600px 방에서 약 8.1초다 (산술). D2의 결과다
+
+닿는 곳: engine/src/tuning.ts, engine/src/situation.ts, engine/src/neighbors.ts, engine/src/world.ts, engine/playground/timeline.ts, engine/tests/cats_run_at_one_speed_and_zoomies_go_back_and_forth.test.ts, engine/tests/zoomies_stays_in_room_and_turns.test.ts, engine/tests/displaced_cats_run_home_before_the_new_situation.test.ts, engine/tests/annoyed_cats_run_to_the_noisy_wall_and_bang_on_it.test.ts, engine/tests/neighbor_cats_keep_the_idle_redraw_budget.test.ts, engine/tests/moving_cats_step_one_dot_every_screen_frame.test.ts, engine/tests/resting_neighbors_meet_at_the_split_for_a_nose_boop_or_paw_tap.test.ts, engine/tests/playground_timeline_shows_tool_pictures_kittens_and_wall_banging.test.ts 외 테스트 9개, engine/README.md, overlay/README.md, docs/05-nyang-terminal-work-plan.md, docs/06-nyang-terminal-decision-ledger.md
