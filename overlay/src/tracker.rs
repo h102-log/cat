@@ -43,8 +43,10 @@ struct Tracked {
     bounds: Option<Rect>,
     /// 마지막으로 본 오버레이 창의 cloak 값. 바뀔 때만 로그를 남긴다.
     cloaked: u32,
-    /// 보관한 분할 창 요소와, 마지막으로 읽은 창 기준 사각형.
+    /// 보관한 분할 창 요소와 그 방 사각형(창 기준). 사각형은 마지막으로 읽은 값에서 겹침을 푼 값이다(`geometry::untangle`).
     panes: Vec<(PaneElement, Option<Rect>)>,
+    /// `panes`와 같은 순서로, 마지막으로 UIA에서 읽은 그대로의 창 기준 사각형. 바뀜과 다시 찾기는 이 값으로 본다.
+    read: Vec<Option<Rect>>,
     found_at: Instant,
     /// 보관한 탭 머리 요소. 분할 창을 다시 찾을 때만 함께 찾는다.
     tabs: Vec<TabElement>,
@@ -253,8 +255,8 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             for wt in present {
                 if !windows.contains_key(&wt) {
                     if let Some(overlay) = attach(&handle, wt, port, &token) {
-                        let (panes, tabs, memory) = (Vec::new(), Vec::new(), BTreeMap::new());
-                        windows.insert(wt, Tracked { overlay, bounds: None, cloaked: 0, panes, found_at: Instant::now(), tabs, memory, unsettled: false });
+                        let (panes, read, tabs, memory) = (Vec::new(), Vec::new(), Vec::new(), BTreeMap::new());
+                        windows.insert(wt, Tracked { overlay, bounds: None, cloaked: 0, panes, read, found_at: Instant::now(), tabs, memory, unsettled: false });
                         changed_at = Instant::now();
                         eprintln!("WT 창 {wt}에 오버레이 창 {overlay}를 붙였습니다");
                     }
@@ -531,6 +533,25 @@ fn follow(wt: isize, overlay: isize, bounds: Rect) {
     }
 }
 
+// [의도] 읽은 그대로의 사각형(`read`)에서 겹침을 풀어 방 사각형(`panes`)으로 둔다. 방 목록, 마우스로 잡히는 칸, 커서 구역,
+//        타자 친 방이 모두 이 값을 쓰므로 그려진 고양이와 잡히는 칸이 같은 방 안에 있다. 자른 값이 앞 주기와 달라질 때만 로그를 남긴다.
+// [이유] 분할 직후 UIA가 원래 분할 창의 사각형을 새 분할 창과 겹치게 내는 동안 그 방의 고양이가 이웃 방 한가운데에 그려졌다
+//        (specs/2026-12-07-split-stale-pane-rect.md)
+fn untangle(wt: isize, tracked: &mut Tracked) {
+    let shown = geometry::untangle(&tracked.read);
+    for (((element, rect), raw), cut) in tracked.panes.iter_mut().zip(&tracked.read).zip(shown) {
+        if let (Some(raw), Some(cut)) = (*raw, cut) {
+            if raw != cut && *rect != Some(cut) {
+                eprintln!(
+                    "WT 창 {wt}의 분할 창 사각형이 겹쳐 {}을(를) ({}, {}, {}×{})에서 ({}, {}, {}×{})(으)로 잘랐습니다",
+                    element.runtime_id, raw.x, raw.y, raw.w, raw.h, cut.x, cut.y, cut.w, cut.h
+                );
+            }
+        }
+        *rect = cut;
+    }
+}
+
 /// 분할 창과 탭 머리를 읽어 가려진 탭 목록, 표식 목록(표식, RuntimeId)을 낸다. 사각형은 WT 창 기준이고, 방 목록은 `rooms_of`가 낸다.
 /// titles가 거짓이면 분할 창 제목을 읽지 않아 표식 목록이 비어 있다. 마지막 값은 보관한 분할 창의 사각형이 바뀌었거나 사라졌는지다.
 fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool, titles: bool) -> (Vec<Tab>, Vec<(String, String)>, bool) {
@@ -538,7 +559,10 @@ fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool, t
     let within = |rect: Option<Rect>| rect.filter(|r| geometry::overlaps(bounds, *r)).map(|r| geometry::relative(bounds, r));
     let place = |element: &PaneElement| within(element.rect());
     let mut seen = Vec::with_capacity(tracked.panes.len());
-    for (element, last) in tracked.panes.iter_mut() {
+    // [의도] 바뀜은 UIA가 낸 그대로의 값으로 본다. 방에 쓰는 사각형(`panes`)은 아래에서 겹침을 푼 값이다.
+    // [이유] 바로잡은 값과 견주면 UIA가 옛 사각형을 계속 내는 동안 주기마다 바뀐 것으로 보여 `FindAll`을 되풀이한다. 매 주기
+    //        `FindAll`은 WT 메모리를 늘린다(CLAUDE.md "실험으로 확인된 구현 제약", specs/2026-12-07-split-stale-pane-rect.md D2)
+    for ((element, _), last) in tracked.panes.iter().zip(tracked.read.iter_mut()) {
         let now = place(element);
         seen.push(match (&*last, &now) {
             (_, None) => Seen::Gone,
@@ -553,18 +577,21 @@ fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool, t
     if refound {
         // 사각형을 읽지 못한 요소는 보관하지 않는다. 보관하면 다음 주기에 또 사라진 것으로 보여 계속 다시 찾게 된다.
         let (panes, tabs) = uia.find(wt);
-        tracked.panes = panes
+        let found: Vec<(PaneElement, Rect)> = panes
             .into_iter()
             .filter_map(|element| {
                 let rect = place(&element)?;
-                Some((element, Some(rect)))
+                Some((element, rect))
             })
             .collect();
+        tracked.read = found.iter().map(|(_, rect)| Some(*rect)).collect();
+        tracked.panes = found.into_iter().map(|(element, rect)| (element, Some(rect))).collect();
         tracked.tabs = tabs;
         tracked.unsettled = true;
         tracked.found_at = Instant::now();
         eprintln!("WT 창 {wt}의 분할 창을 다시 찾았습니다: {}개, 탭 머리 {}개", tracked.panes.len(), tracked.tabs.len());
     }
+    untangle(wt, tracked);
     let visible: Vec<&str> = tracked.panes.iter().filter(|(_, rect)| rect.is_some()).map(|(element, _)| element.runtime_id.as_str()).collect();
     if tracked.unsettled && !refound {
         // [의도] 탭 기억은 다시 찾은 뒤 처음 맞는 조용한 주기에 고친다.
