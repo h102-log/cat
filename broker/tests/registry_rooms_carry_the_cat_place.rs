@@ -2,6 +2,9 @@
 // A5 `rooms` 메시지와 스냅숏은 `at`·`held`를 싣고 기본값이면 지금과 같은 JSON이다. 자리만 바뀌면 `rooms`만 나가고 `session`은 나가지 않는다
 //    (이 파일은 앞 문장, registry_dragging_a_cat_sends_no_session_message.rs가 뒤 문장)
 // D5 `rooms` 메시지의 방마다 선택 필드 `at`(기본값이면 뺌)과 `held`(끄는 동안)를 싣는다
+// 스펙: specs/2026-12-07-always-floor-no-gravity-menu.md
+// A6 `rooms` 메시지와 스냅숏의 방에는 `gravity`가 없다. 쥐었다 놓인 방은 `held`가 빠지고 `at`이 바뀐 메시지로만 알려진다
+// D5 `rooms[].gravity`를 없앤다. 엔진은 `held`가 참에서 거짓으로 바뀐 방을 새 `at`까지 떨어뜨린다
 use cat_broker::server::App;
 use cat_broker::state::{At, Rect, Room, Tab};
 use serde_json::{Value, json};
@@ -82,4 +85,27 @@ fn update_rooms_keeps_the_hidden_tabs() {
     assert_eq!(after["tabs"], before["tabs"]);
     assert_eq!(after["rooms"][0]["at"], json!({ "x": 0.0, "y": 1.0 }));
     assert!(rx.try_recv().is_err());
+}
+
+#[test]
+fn a_room_never_carries_gravity_and_an_older_message_with_it_still_reads() {
+    let app = App::new("test-token".into(), None, None);
+    let (_, mut rx) = app.subscribe();
+    // 공중에서 쥐고 있다가 바닥에 놓았다
+    let air = At { x: 0.25, y: 0.2 };
+    app.update_window(WT, vec![Room { at: air, held: true, ..room("r1") }], Vec::new(), &[]);
+    let held = parsed(&rx.try_recv().expect("rooms message"));
+    app.update_rooms(WT, vec![Room { at: At { x: 0.25, y: 1.0 }, ..room("r1") }]);
+    let dropped = parsed(&rx.try_recv().expect("rooms message"));
+    let mut landed = plain("r1");
+    landed["at"] = json!({ "x": 0.25, "y": 1.0 });
+    assert_eq!(dropped, json!({ "type": "rooms", "window": 7, "rooms": [landed] }));
+    let (hello, _) = app.subscribe();
+    for message in [held, dropped, parsed(&hello)] {
+        assert!(!message.to_string().contains("gravity"), "{message}");
+    }
+    // 예전 빌드가 남긴 방(`gravity`가 실린 JSON)은 그 필드만 버리고 읽는다
+    let mut older = plain("r1");
+    older["gravity"] = json!(true);
+    assert_eq!(serde_json::from_value::<Room>(older).expect("room"), room("r1"));
 }

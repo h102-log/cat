@@ -2,7 +2,8 @@
 // A6 플레이그라운드에서 짝 동작(코 인사·앞발 톡)과 바쁜 이웃 구경을 일으켜 본다
 //    (엔진 쪽: 단추가 재생하는 각본이 타임라인 뒤의 아래쪽 r3·r4에서 짝 동작과 구경을 낸다. 화면의 단추와 방 이름 글자는
 //     playground/main.ts가 맡는다)
-// D1 제자리 높이 차이가 칸 한 변 이내여야 짝이다. 타임라인 끝에서 r3 고양이는 위쪽에 놓아 둔 채라, 짝 동작 각본은 먼저 바닥에 내려놓는다
+// D1 제자리 높이 차이가 칸 한 변 이내여야 짝이다. 놓인 고양이는 늘 바닥에 있어(specs/2026-12-07-always-floor-no-gravity-menu.md D2)
+//    타임라인 끝에서 r3·r4는 그대로 짝이다
 // D3 이웃 방의 세션이 60초 넘게 쉬지 않으면 옆방의 쉬는 고양이가 구경하고, 이웃이 쉬면 달려 돌아온다
 import { expect, it } from "vitest";
 import { busyScript, NEIGHBOR_ROOMS, pairScript, TIMELINE, type Step } from "../playground/timeline";
@@ -65,7 +66,7 @@ const stages = (seen: { frame: Frame }[], id: string, of: "pair" | "watch") =>
   seen.map(({ frame }) => roomOf(frame, id)[of] ?? "-").filter((stage, i, all) => stage !== all[i - 1]);
 
 it("이웃 각본은 시간 순서이고 단계마다 설명이 있다", () => {
-  for (const steps of [pairScript(1000, "boop", false), pairScript(1000, "tap", true), busyScript(1000)]) {
+  for (const steps of [pairScript(1000, "boop"), pairScript(1000, "tap"), busyScript(1000)]) {
     steps.forEach((step, i) => {
       expect(step.label).not.toBe("");
       if (i > 0) expect(step.at).toBeGreaterThanOrEqual(steps[i - 1].at);
@@ -73,11 +74,11 @@ it("이웃 각본은 시간 순서이고 단계마다 설명이 있다", () => {
   }
 });
 
-it("A6: 짝 동작 단추 — r3 고양이를 바닥에 내려놓은 뒤 r3·r4가 코 인사를 하고, 이어서 앞발 톡을 한다", () => {
+it("A6: 짝 동작 단추 — r3·r4가 코 인사를 하고, 이어서 앞발 톡을 한다", () => {
   const { w, t } = afterTimeline();
-  const boop = play(w, t, pairScript(t, "boop", false), 8000);
-  expect(stages(boop, west, "pair")).toEqual(["-", "run", "boop", "-"]);
-  expect(stages(boop, east, "pair")).toEqual(["-", "run", "boop", "-"]);
+  const boop = play(w, t, pairScript(t, "boop"), 8000);
+  expect(stages(boop, west, "pair")).toEqual(["run", "boop", "-"]);
+  expect(stages(boop, east, "pair")).toEqual(["run", "boop", "-"]);
   // 마주 보고 코를 맞댄다: 왼쪽 방(r3) 고양이는 그대로, 오른쪽 방(r4) 고양이는 뒤집는다
   const nose = boop.find(({ frame }) => roomOf(frame, west).pair === "boop")!.frame;
   const noses = nose.sprites.filter((sprite) => sprite.name === "nose_boop");
@@ -85,7 +86,7 @@ it("A6: 짝 동작 단추 — r3 고양이를 바닥에 내려놓은 뒤 r3·r4�
 
   // 짝 동작 동안 지난 유휴 동작 차례가 끝난 뒤에 누른다
   const u = settle(w, boop.at(-1)!.t + STEP);
-  const tap = play(w, u, pairScript(u, "tap", true), 4000);
+  const tap = play(w, u, pairScript(u, "tap"), 4000);
   expect(stages(tap, west, "pair")).toEqual(["run", "tap", "-"]);
   const paw = tap.find(({ frame }) => roomOf(frame, west).pair === "tap")!.frame;
   expect(paw.sprites.some((sprite) => sprite.name === "paw_tap" && !sprite.flip)).toBe(true);

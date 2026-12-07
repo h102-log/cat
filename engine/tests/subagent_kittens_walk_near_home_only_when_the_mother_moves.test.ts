@@ -495,10 +495,10 @@ it("엄마가 입주 상자·?·쥠·낙하·착지 중이면 새끼를 그리�
   // 자리로부터 많아야 한 걸음 잇는다
   t += oneShotMs("C2", FRAME_MS) + 1000;
   const before = kittensOf(w.frame(t, SCALE));
-  w.setRooms([{ ...narrow[0], at: { x: 0.5, y: 0.2 }, held: true, gravity: true }, narrow[1]], t);
+  w.setRooms([{ ...narrow[0], at: { x: 0.5, y: 0.2 }, held: true }, narrow[1]], t);
   const grab = play(w, t, 1000);
   t += 1000;
-  w.setRooms([{ ...narrow[0], at: HOME_AT, gravity: true }, narrow[1]], t);
+  w.setRooms([{ ...narrow[0], at: HOME_AT }, narrow[1]], t);
   const fall = play(w, t, 2000);
   expect([...situations([...grab, ...fall])].sort()).toEqual(["A4", "D3", "D4", "D5"]);
   hidden([...grab, ...fall]);

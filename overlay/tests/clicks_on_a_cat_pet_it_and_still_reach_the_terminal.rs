@@ -1,6 +1,7 @@
 // 스펙: specs/2026-12-06-no-teleport-smooth-walk-click-heart.md
 // A10 방 고양이의 칸 위에서 끌지 않고 뗀 왼쪽 클릭은 터미널로 다시 보내지면서 그 방의 `pets`를 1 올린 `rooms`가 나간다.
-//     끌어 놓기·우클릭·칸 밖 클릭은 올리지 않는다
+//     끌어 놓기·칸 밖 클릭은 올리지 않는다(우클릭은 상태 기계에 들어오지 않는다.
+//     tests/right_clicks_on_a_cat_reach_the_terminal.rs)
 // D3 방 고양이의 칸을 끌지 않고 클릭하면 ♥다
 // D5 클릭은 지금처럼 뗄 때 터미널에도 다시 보낸다(끌기 스펙 D3 그대로). 클릭 횟수는 추적 스레드가 방마다 센다
 use cat_broker::state::At;
@@ -65,14 +66,6 @@ fn dragging_and_dropping_does_not_pet() {
 }
 
 #[test]
-fn a_right_click_asks_for_the_menu_and_does_not_pet() {
-    let mut d = drag();
-    assert_eq!(d.step(Event::RightDown { x: 100, y: 100, cat: Some(WT) }), Step { swallow: true, signal: None, replay: false });
-    // 메뉴는 뗄 때 알린다. 터미널로 다시 보내지도, 쓰다듬은 것으로 치지도 않는다
-    assert_eq!(d.step(Event::RightUp), Step { swallow: true, signal: Some(Signal::Menu { wt: WT, x: 100, y: 100 }), replay: false });
-}
-
-#[test]
 fn a_click_outside_a_cat_does_not_pet() {
     let mut d = drag();
     assert_eq!(d.step(Event::Down { x: 5, y: 5, cat: None }), PASS);
@@ -81,16 +74,15 @@ fn a_click_outside_a_cat_does_not_pet() {
 
 #[test]
 fn pets_are_counted_per_room_and_touch_neither_the_place_nor_the_default() {
-    let mut places = Places::new(At { x: 0.25, y: 0.5 });
+    let mut places = Places::new(At { x: 0.25, y: 1.0 });
     assert_eq!(places.pets("r1"), 0);
     assert_eq!(places.petted("r1"), 1);
     assert_eq!(places.petted("r1"), 2);
     assert_eq!(places.petted("r2"), 1);
     assert_eq!((places.pets("r1"), places.pets("r2"), places.pets("r3")), (2, 1, 0));
-    // 자리와 중력, 새 방이 받을 기본값은 그대로다
-    assert_eq!(places.of("r1"), At { x: 0.25, y: 0.5 });
-    assert!(!places.gravity("r1"));
-    assert_eq!(places.default_place(), At { x: 0.25, y: 0.5 });
+    // 자리와 새 방이 받을 기본 자리는 그대로다
+    assert_eq!(places.of("r1"), At { x: 0.25, y: 1.0 });
+    assert_eq!(places.default_place(), At { x: 0.25, y: 1.0 });
     // 끌어 놓아도 센 횟수는 남는다
     places.dropped("r1", At { x: 0.75, y: 0.5 });
     assert_eq!(places.pets("r1"), 2);

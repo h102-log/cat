@@ -1,6 +1,6 @@
-//! 고양이 끌기·클릭·우클릭 메뉴의 상태 기계. 마우스 훅(`mouse.rs`)이 단추와 이동 사건을 넣으면, 그 사건을 삼킬지와
-//! 추적 스레드에 알릴 것을 낸다. Win32를 부르지 않는다 (specs/2026-12-05-cat-drag.md D1·D3, specs/2026-12-05-cat-gravity.md D1·D6,
-//! specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3·D5).
+//! 고양이 끌기·클릭의 상태 기계. 마우스 훅(`mouse.rs`)이 왼쪽 단추와 이동 사건을 넣으면, 그 사건을 삼킬지와
+//! 추적 스레드에 알릴 것을 낸다. Win32를 부르지 않는다 (specs/2026-12-05-cat-drag.md D1·D3,
+//! specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3·D5, specs/2026-12-07-always-floor-no-gravity-menu.md D1).
 
 /// 훅이 본 사건. 좌표는 화면 기준 물리 px다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -10,10 +10,29 @@ pub enum Event {
     Move { x: i32, y: i32 },
     /// 왼쪽 단추를 뗐다.
     Up { x: i32, y: i32 },
-    /// 오른쪽 단추를 눌렀다. cat은 `Down`과 같다.
-    RightDown { x: i32, y: i32, cat: Option<isize> },
-    /// 오른쪽 단추를 뗐다.
-    RightUp,
+}
+
+/// Windows 마우스 메시지 번호(`WM_MOUSEMOVE`, `WM_LBUTTONDOWN`, `WM_LBUTTONUP`). windows 크레이트의 값과 같은지는
+/// `mouse.rs`가 컴파일할 때 본다.
+pub const MOVE: u32 = 0x0200;
+pub const LEFT_DOWN: u32 = 0x0201;
+pub const LEFT_UP: u32 = 0x0202;
+
+// [의도] 훅이 본 메시지 가운데 이동과 왼쪽 단추만 상태 기계에 넣는다. 오른쪽·가운데·옆 단추와 휠은 사건이 아니라서
+//        삼켜지지 않고, 그 자리가 고양이 칸인지도 찾지 않는다
+// [이유] 우클릭으로 띄우던 "놓으면 떨어지기" 메뉴를 사용자가 없앴다. 가로챌 까닭이 없어졌으므로 고양이 칸 위의 우클릭도
+//        여느 때처럼 터미널에 닿아야 한다(WT의 우클릭은 붙여넣기다. specs/2026-12-07-always-floor-no-gravity-menu.md D1).
+//        변환을 훅 밖의 순수 함수로 두어 Windows 없이 테스트한다
+/// 훅이 본 마우스 메시지를 상태 기계의 사건으로 바꾼다. 상태 기계가 보지 않는 메시지는 None이고, 훅은 그것을 그대로 넘긴다.
+/// cat은 그 자리가 방 고양이의 칸이면 그 고양이가 사는 WT 창을 내는 함수이고, 왼쪽 단추를 눌렀을 때만 부른다.
+/// 테스트: tests/right_clicks_on_a_cat_reach_the_terminal.rs
+pub fn event(message: u32, x: i32, y: i32, cat: impl FnOnce() -> Option<isize>) -> Option<Event> {
+    match message {
+        MOVE => Some(Event::Move { x, y }),
+        LEFT_UP => Some(Event::Up { x, y }),
+        LEFT_DOWN => Some(Event::Down { x, y, cat: cat() }),
+        _ => None,
+    }
 }
 
 /// 추적 스레드에 알릴 것.
@@ -23,8 +42,6 @@ pub enum Signal {
     Grab { wt: isize, x: i32, y: i32 },
     /// 놓았다. 좌표는 단추를 뗀 곳이다.
     Drop { x: i32, y: i32 },
-    /// 고양이를 우클릭했다. 좌표는 오른쪽 단추를 누른 곳이고, 메뉴가 누구의 것인지를 여기서 찾는다.
-    Menu { wt: isize, x: i32, y: i32 },
     /// 고양이를 끌지 않고 클릭했다(쓰다듬음). 좌표는 왼쪽 단추를 누른 곳이고, 어느 고양이인지를 여기서 찾는다.
     Pet { wt: isize, x: i32, y: i32 },
 }
@@ -56,22 +73,17 @@ enum State {
 // [이유] 사용자가 "클릭하면 하트"를 청했다. 클릭을 삼키기만 하면 고양이 밑의 터미널을 클릭할 수 없게 되므로 다시 보내기는
 //        그대로 둔다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3·D5). 문턱 안에서 조금 움직여 칸 밖에서 떼도
 //        누른 고양이의 클릭이다
-// [의도] 고양이 칸 위에서 누른 오른쪽 단추는 누름과 뗌을 모두 삼키고 다시 보내지 않는다. 뗄 때 메뉴를 알린다
-// [이유] WT의 우클릭은 붙여넣기라 터미널에 닿으면 안 된다(specs/2026-12-05-cat-gravity.md D6). 왼쪽 단추로 쥐었거나
-//        끄는 중에 뗀 것은 삼키기만 한다. 쥔 고양이 위에 메뉴가 뜨면 끌기와 메뉴가 같은 고양이를 두고 다툰다
-/// 테스트: tests/drag_swallows_only_presses_on_a_cat.rs, tests/right_click_on_a_cat_asks_for_the_menu.rs,
-///         tests/clicks_on_a_cat_pet_it_and_still_reach_the_terminal.rs
+/// 테스트: tests/drag_swallows_only_presses_on_a_cat.rs, tests/clicks_on_a_cat_pet_it_and_still_reach_the_terminal.rs,
+///         tests/right_clicks_on_a_cat_reach_the_terminal.rs
 pub struct Drag {
     state: State,
     /// 끌기 문턱(가로, 세로 px). 누른 곳에서 이보다 멀어져야 끌기다.
     slop: (i32, i32),
-    /// 삼킨 오른쪽 누름: 그 고양이가 사는 WT 창과 누른 곳. 뗌을 기다린다.
-    right: Option<(isize, i32, i32)>,
 }
 
 impl Drag {
     pub fn new(slop_x: i32, slop_y: i32) -> Drag {
-        Drag { state: State::Idle, slop: (slop_x, slop_y), right: None }
+        Drag { state: State::Idle, slop: (slop_x, slop_y) }
     }
 
     /// 문턱을 넘어 끄는 중인지.
@@ -81,16 +93,6 @@ impl Drag {
 
     pub fn step(&mut self, event: Event) -> Step {
         match (self.state, event) {
-            // 오른쪽 단추는 왼쪽 단추의 상태를 바꾸지 않는다. 칸 밖에서 다시 눌렸으면 기다리던 뗌은 놓친 것이다
-            (_, Event::RightDown { x, y, cat }) => {
-                self.right = cat.map(|wt| (wt, x, y));
-                Step { swallow: cat.is_some(), ..Step::default() }
-            }
-            (state, Event::RightUp) => {
-                let Some((wt, x, y)) = self.right.take() else { return Step::default() };
-                let signal = matches!(state, State::Idle).then_some(Signal::Menu { wt, x, y });
-                Step { swallow: true, signal, replay: false }
-            }
             (State::Idle, Event::Down { x, y, cat: Some(wt) }) => {
                 self.state = State::Pressed { wt, x, y };
                 Step { swallow: true, ..Step::default() }

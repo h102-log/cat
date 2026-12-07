@@ -42,15 +42,18 @@ const RECT: Record<string, Rect> = {
 const FOUR: Room[] = ["r1", "r2", "r3", "r4"].map((id) => ({ runtime_id: id, rect: RECT[id] }));
 const FIVE: Room[] = [...FOUR.slice(0, 3), { runtime_id: "r4", rect: RECT.r4_half }, { runtime_id: "r5", rect: RECT.r5 }];
 
-/** 방 네 개 가운데 적어 준 방의 자리·쥠·중력만 바꾼 방 목록. 사용자가 고양이를 끌 때 오버레이가 보내는 방 목록을 흉내 낸다. */
+/** 방 네 개 가운데 적어 준 방의 자리·쥠만 바꾼 방 목록. 사용자가 고양이를 끌 때 오버레이가 보내는 방 목록을 흉내 낸다. */
 function four(changes: Record<string, Partial<Room>>): Room[] {
   return FOUR.map((room) => ({ ...room, ...changes[room.runtime_id] }));
 }
 
-// r1은 "놓으면 떨어지기"를 켠 고양이다. 위에서 놓으면 오버레이가 같은 가로 자리의 바닥을 자리로 보낸다
-const R1_LANDED: Partial<Room> = { at: { x: 0.25, y: 1 }, gravity: true };
-// r3은 떨어지기를 끈 고양이다. 놓은 자리에 그대로 있다
-const R3_PLACED: Partial<Room> = { at: { x: 0.7, y: 0.3 } };
+// [의도] 놓인 고양이의 자리는 늘 바닥(y 1)이다. 위에서 놓으면 오버레이가 같은 가로 자리의 바닥을 자리로 보낸다
+// [이유] 사용자가 "놓으면 떨어지기"를 고르는 메뉴를 없애고 "항상 바닥에 위치함"을 골랐다
+//        (specs/2026-12-07-always-floor-no-gravity-menu.md D1·D2)
+const R1_LANDED: Partial<Room> = { at: { x: 0.25, y: 1 } };
+// r3 고양이를 쥐고 끌어 올린 자리와, 거기서 놓았을 때 떨어져 닿는 자리
+const R3_HELD: Partial<Room> = { at: { x: 0.7, y: 0.3 }, held: true };
+const R3_LANDED: Partial<Room> = { at: { x: 0.7, y: 1 } };
 
 /** 브로커의 `session` 메시지 모양으로 만든 가짜 세션 모습. 엔진은 방의 사각형을 방 목록에서 읽으므로 `pane.rect`는 뺐다. */
 function session(id: string, room: string, phase: Phase, flags: Partial<SessionMessage> = {}): SessionMessage {
@@ -123,16 +126,16 @@ export const TIMELINE: Step[] = [
   { at: 71000, label: "탭 복귀 — 같은 고양이가 상자 없이 돌아옴(C4)", rooms: FIVE },
   { at: 74000, label: "r5 닫기 — 연출 없이 사라짐(C3)", rooms: FOUR },
   { at: 77000, label: "r1 세션 종료 — 다시 잠(A1)", msg: { type: "removed", session_id: "s1" } },
-  { at: 80000, label: "r1 고양이를 마우스로 쥠 — 당황해 버둥거림(D3)", rooms: four({ r1: { held: true, gravity: true } }) },
+  { at: 80000, label: "r1 고양이를 마우스로 쥠 — 당황해 버둥거림(D3)", rooms: four({ r1: { held: true } }) },
   ...[
     { x: 0.45, y: 0.75 },
     { x: 0.4, y: 0.5 },
     { x: 0.3, y: 0.25 },
     { x: 0.25, y: 0.05 },
-  ].map((at, i) => ({ at: 80500 + i * 250, label: "r1 쥔 채 위로 끌어 올림(D3)", rooms: four({ r1: { at, held: true, gravity: true } }) })),
-  { at: 82500, label: "r1 \"놓으면 떨어지기\"를 켠 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 다시 잠(A1)", rooms: four({ r1: R1_LANDED }) },
-  { at: 85000, label: "r3 고양이를 쥐고 위로 옮김(D3)", rooms: four({ r1: R1_LANDED, r3: { ...R3_PLACED, held: true } }) },
-  { at: 87000, label: "r3 떨어지기를 끈 고양이를 놓음 — 놓은 자리에 착지(D5) 뒤 Idle(A2)", rooms: four({ r1: R1_LANDED, r3: R3_PLACED }) },
+  ].map((at, i) => ({ at: 80500 + i * 250, label: "r1 쥔 채 위로 끌어 올림(D3)", rooms: four({ r1: { at, held: true } }) })),
+  { at: 82500, label: "r1 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 다시 잠(A1)", rooms: four({ r1: R1_LANDED }) },
+  { at: 85000, label: "r3 고양이를 쥐고 위로 옮김(D3)", rooms: four({ r1: R1_LANDED, r3: R3_HELD }) },
+  { at: 87000, label: "r3 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 Idle(A2)", rooms: four({ r1: R1_LANDED, r3: R3_LANDED }) },
   // 아래 여섯은 쉬는 고양이가 가끔 혼자 하는 유휴 동작이다. 실제로는 창마다 45–75초에 한 번, 한 마리가 하나를 골라 한다.
   // 여기서는 차례로 시킨다. 그동안에도 상황은 Idle(A2)이다 (specs/2026-12-05-idle-acts.md D1·D2·D4)
   { at: 89000, label: "r4 쉬다가 어슬렁 — 걸어갔다가 제자리로 돌아옴", act: { room: "r4", kind: "amble" } },
@@ -177,30 +180,19 @@ export function turnScript(at: number, from: { prompts: number; turns: number } 
 // [의도] 이웃 고양이끼리도 타임라인 뒤에 단추로 본다. 짝 동작 단추는 아래쪽의 좌우 이웃 r3·r4의 쉬는 고양이에게 코 인사나 앞발 톡을
 //        시키고(앞발은 r3이 내밂), 바쁜 이웃 단추는 r3의 세션 s3을 75초 동안 생각하게 해 60초가 지나면 오른쪽 옆방 r4의 쉬는 고양이가
 //        r3 쪽 벽에서 구경하게 한다. 위 타임라인은 그대로 둔다
-// [이유] specs/2026-12-06-neighbor-cats.md A6. 타임라인 끝(87초)에서 r3 고양이는 위쪽에 놓아 둔 채라 배율 1·2에서는 r4와 제자리 높이
-//        차이가 칸 한 변보다 커 짝이 아니다(D1). 그래서 짝 동작 각본은 먼저 r3 고양이를 쥐었다 "놓으면 떨어지기"로 바닥에 내려놓는다
+// [이유] specs/2026-12-06-neighbor-cats.md A6. 놓인 고양이는 늘 바닥에 있어(specs/2026-12-07-always-floor-no-gravity-menu.md D2)
+//        타임라인 끝에서 r3·r4는 제자리 높이가 같은 짝이다(이웃 스펙 D1)
 export const NEIGHBOR_ROOMS = { west: "r3", east: "r4" } as const;
-// 바닥에 내려놓은 r3 고양이의 자리. 가로는 놓아 둔 그대로다
-const R3_FLOOR: Partial<Room> = { at: { x: R3_PLACED.at!.x, y: 1 }, gravity: true };
-// 내려놓은 고양이가 낙하·착지를 마치고 다시 쉬도록 짝 동작을 시키기 전에 두는 시간(ms)
-const LANDED_MS = 2000;
 
-/**
- * 짝 동작 각본. r3 고양이에게 짝 동작 kind를 시킨다. floored가 거짓이면 먼저 at에 r3 고양이를 쥐고 0.5초 뒤 바닥에 놓아(낙하·착지)
- * 그 뒤에 시킨다. 짝(r4)이 쉬고 있지 않으면 엔진이 시킨 것을 흘려보낸다
- */
-export function pairScript(at: number, kind: PairKind, floored: boolean): Step[] {
+/** 짝 동작 각본. at에 r3 고양이에게 짝 동작 kind를 시킨다. 짝(r4)이 쉬고 있지 않으면 엔진이 시킨 것을 흘려보낸다 */
+export function pairScript(at: number, kind: PairKind): Step[] {
   const name = kind === "boop" ? "코 인사" : "앞발 톡(r3이 앞발을 내밂)";
-  const ask = (when: number): Step => ({
-    at: when,
-    label: `r3·r4 짝 동작 ${name} — 둘이 분할선 쪽 벽까지 달려가 마주 보고 ${TUNING.pairMs / 1000}초 한 뒤 달려 돌아옴`,
-    act: { room: NEIGHBOR_ROOMS.west, kind },
-  });
-  if (floored) return [ask(at)];
   return [
-    { at, label: "r3 고양이를 쥠(D3) — r4와 짝이 되도록 바닥에 내려놓음", rooms: four({ r1: R1_LANDED, r3: { ...R3_PLACED, held: true, gravity: true } }) },
-    { at: at + 500, label: "r3 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5). 이제 r4와 높이가 같아 짝", rooms: four({ r1: R1_LANDED, r3: R3_FLOOR }) },
-    ask(at + 500 + LANDED_MS),
+    {
+      at,
+      label: `r3·r4 짝 동작 ${name} — 둘이 분할선 쪽 벽까지 달려가 마주 보고 ${TUNING.pairMs / 1000}초 한 뒤 달려 돌아옴`,
+      act: { room: NEIGHBOR_ROOMS.west, kind },
+    },
   ];
 }
 

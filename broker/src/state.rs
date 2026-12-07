@@ -116,14 +116,11 @@ pub struct Room {
     /// 처음 기본 자리면 내보내지 않는다.
     #[serde(default, skip_serializing_if = "At::is_home")]
     pub at: At,
-    /// 사용자가 마우스로 쥐고 끄는 중인지. 거짓이면 내보내지 않는다.
+    /// 사용자가 마우스로 쥐고 끄는 중인지. 거짓이면 내보내지 않는다. 놓인 고양이는 언제나 그 가로 자리의 바닥으로 떨어지고,
+    /// 떨어질 자리는 오버레이가 정해 `at`에 싣는다. 엔진은 이 값이 참에서 거짓으로 바뀐 방의 낙하를 그린다
+    /// (specs/2026-12-05-cat-gravity.md D9, specs/2026-12-07-always-floor-no-gravity-menu.md D2·D5).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub held: bool,
-    /// 놓으면 바닥으로 떨어지는 고양이인지(우클릭 메뉴 "놓으면 떨어지기"). 거짓이면 내보내지 않는다.
-    /// 떨어질 자리는 오버레이가 정해 `at`에 싣고, 이 값은 엔진이 그 사이의 낙하를 그릴지를 정한다
-    /// (specs/2026-12-05-cat-gravity.md D9).
-    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
-    pub gravity: bool,
     /// 이 방 고양이의 구역(그 방 사각형 전체)에 든 마우스 커서. 제자리 칸의 왼쪽 위에서 잰
     /// 도트이고 4도트 단위로 내렸다. 구역 밖이면 내보내지 않는다. 자리처럼 방에 실어 세션 메시지에 섞이지 않게 한다
     /// (specs/2026-12-06-cursor-proximity.md D7, 구역은 specs/2026-12-06-cursor-follow.md D1).
@@ -174,9 +171,9 @@ pub struct Spot {
 }
 
 impl Room {
-    /// 처음 기본 자리에 놓인, 쥐지 않은, 떨어지지 않는, 커서가 없는, 클릭한 적 없는, 타자를 치지 않는 방.
+    /// 처음 기본 자리에 놓인, 쥐지 않은, 커서가 없는, 클릭한 적 없는, 타자를 치지 않는 방.
     pub fn new(runtime_id: impl Into<String>, rect: Rect) -> Room {
-        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, gravity: false, cursor: None, pets: 0, typing: false }
+        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, cursor: None, pets: 0, typing: false }
     }
 }
 

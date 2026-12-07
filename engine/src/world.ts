@@ -18,8 +18,6 @@ export interface Room {
   at?: At;
   /** 사용자가 고양이를 마우스로 쥐고 끄는 중인지. 거짓이면 브로커가 보내지 않는다 */
   held?: boolean;
-  /** 놓으면 바닥으로 떨어지는 고양이인지("놓으면 떨어지기"). 거짓이면 브로커가 보내지 않는다 */
-  gravity?: boolean;
   /**
    * 이 방(분할 창 전체)에 든 마우스 커서. 제자리 칸의 왼쪽 위에서 잰 도트이고(음수일 수 있다) 오버레이가 4도트 단위로 내려
    * 보낸다. 방 밖이면 브로커가 보내지 않는다 (specs/2026-12-06-cursor-proximity.md D7, specs/2026-12-06-cursor-follow.md D1)
@@ -173,9 +171,9 @@ interface Cat {
   /** 방 안의 자리와, 사용자가 쥐고 있는지. 마지막으로 받은 방 목록의 값이다 */
   at: At;
   held: boolean;
-  /** 쥐였다 놓였거나, 중력이 켜진 채 자리가 옮겨진 시각. 없으면 -Infinity다 */
+  /** 쥐였다 놓인 시각. 없으면 -Infinity다 */
   droppedAt: number;
-  /** 그때 떨어지기 시작한 자리. 떨어지지 않고 놓인 자리에 내려앉으면 null이다 */
+  /** 그때 떨어지기 시작한 자리(마지막으로 쥐였던 자리). 놓인 적이 없으면 null이다 */
   fallFrom: At | null;
   /** 한 번만 재생하는 연출이 시작된 시각. 없으면 -Infinity다 */
   bornAt: number;
@@ -529,7 +527,7 @@ export class World {
         cat.rouse = null;
       }
     }
-    for (const { runtime_id, rect, at = HOME_AT, held = false, gravity = false, cursor = null, pets = 0, typing = false } of rooms) {
+    for (const { runtime_id, rect, at = HOME_AT, held = false, cursor = null, pets = 0, typing = false } of rooms) {
       const cat = this.cats.get(runtime_id);
       if (!cat) {
         this.cats.set(runtime_id, { ...this.newcomer(t, rect, at, held, pets), bornAt: t, shown: "C1", typing });
@@ -558,13 +556,14 @@ export class World {
       }
       // 새 방이 생기면서 좁아졌으면 분할된 것이다. 분할선만 옮긴 것은 치지 않는다
       if (hasNew && cat.rect && (rect.w < cat.rect.w || rect.h < cat.rect.h)) cat.shrunkAt = t;
-      // [의도] 쥐였다 놓인 고양이는 착지하고, 중력이 켜진 고양이는 그 전에 앞 자리에서 새 자리까지 떨어진다.
-      //        쥐지 않았어도 중력이 켜진 채 자리가 옮겨지면(공중에 있던 고양이의 중력을 메뉴로 켬) 똑같이 떨어진다
-      // [이유] 떨어질 자리는 오버레이의 추적 스레드가 정해 `at`으로 보내고 그 사이만 엔진이 그린다
-      //        (specs/2026-12-05-cat-gravity.md D8·D9). 사라졌다 돌아온 방은 그동안의 일을 본 적이 없으므로 치지 않는다
-      if (cat.rect && !held && (cat.held || (gravity && (at.x !== cat.at.x || at.y !== cat.at.y)))) {
+      // [의도] 쥐였다 놓인 고양이는 마지막으로 쥐였던 자리에서 새 자리까지 떨어진 뒤 착지한다. 두 자리의 높이가 같으면 착지만 한다
+      // [이유] 사용자가 "놓으면 떨어지기"를 고르는 메뉴를 없애고 "항상 바닥에 위치함"을 골랐다
+      //        (specs/2026-12-07-always-floor-no-gravity-menu.md D1·D2). 떨어질 자리(가로는 놓은 그대로, 세로는 바닥)는 오버레이의
+      //        추적 스레드가 정해 `at`으로 보내고 그 사이만 엔진이 그린다(specs/2026-12-05-cat-gravity.md D9). 엔진은 바닥이
+      //        어디인지 모른다. 사라졌다 돌아온 방은 그동안의 일을 본 적이 없으므로 치지 않는다
+      if (cat.rect && !held && cat.held) {
         cat.droppedAt = t;
-        cat.fallFrom = gravity ? cat.at : null;
+        cat.fallFrom = cat.at;
       }
       cat.rect = rect;
       cat.at = at;

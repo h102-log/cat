@@ -275,10 +275,9 @@ const presence: Presence = { away: false, nudges: 0 };
 let script: Step[] = [];
 let counts: { prompts: number; turns: number } | null = null;
 // [의도] 이웃 고양이 단추(짝 동작, 바쁜 이웃)는 timeline.ts의 pairScript·busyScript를 지금 타임라인 시각부터 재생한다. 리듬 각본과 따로
-//        두고 앞서 넣은 이웃 각본과는 시각 순서로 섞는다. floored는 r3 고양이를 이미 바닥에 내려놓았는지다
+//        두고 앞서 넣은 이웃 각본과는 시각 순서로 섞는다
 // [이유] specs/2026-12-06-neighbor-cats.md A6. 바쁜 이웃 각본은 75초라 뒤에 이어 붙이면 그동안 짝 동작 단추가 듣지 않는다
 let neighborScript: Step[] = [];
-let floored = false;
 
 /** 타임라인의 방 목록에 무대 위 마우스의 커서와 클릭 횟수, 타자를 더한 것. 오버레이가 보내는 방 목록의 모양이다. */
 function live(rooms: Room[]): Room[] {
@@ -411,10 +410,7 @@ function playNeighbors(steps: Step[]): void {
   neighborScript = [...neighborScript, ...steps].sort((a, b) => a.at - b.at);
 }
 for (const kind of ["boop", "tap"] as const) {
-  document.querySelector<HTMLButtonElement>(`#${kind}`)!.addEventListener("click", () => {
-    playNeighbors(pairScript(clock, kind, floored));
-    floored = true;
-  });
+  document.querySelector<HTMLButtonElement>(`#${kind}`)!.addEventListener("click", () => playNeighbors(pairScript(clock, kind)));
 }
 document.querySelector<HTMLButtonElement>("#busy")!.addEventListener("click", () => playNeighbors(busyScript(clock)));
 document.querySelector<HTMLButtonElement>("#long-think")!.addEventListener("click", () => playTurn(50_000, 130_000));
@@ -436,7 +432,6 @@ document.querySelector<HTMLButtonElement>("#restart")!.addEventListener("click",
   script = [];
   counts = null;
   neighborScript = [];
-  floored = false;
   clock = 0;
   gridClock = 0;
   nextStep = 0;
