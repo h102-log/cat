@@ -343,6 +343,13 @@ export interface PoseInput {
   tool?: string;
   /** 옆방 소음 짜증(B1)에서 벽까지 달려가는 길. 있으면 제자리 하악질 대신 그린다. 그때 t는 지금 시각이어야 한다 */
   wall?: Wall;
+  /**
+   * 몸의 높이. 바닥(제자리의 높이)에서 위로 잰 도트이고 없으면 바닥이다. 글자 줄 위에 올라앉았거나 건너뛰는 쉬는(A2) 고양이와,
+   * 거기서 뛰어내리는 고양이(dash)에만 준다 (specs/2026-12-07-text-cat-tower.md D5·D6)
+   */
+  lift?: number;
+  /** dash가 글자 줄 위에서 뛰어내리는 것인지. 참이면 달리는 그림 대신 뛰어드는 그림(pounce 2번)을 그린다 */
+  jump?: boolean;
 }
 
 /** 고양이 옆에 놓는 소품. 자리는 그 동작·프레임의 `atlas.anchors` 값이고, x·y는 고양이 칸이 제자리에서 옮겨진 도트 수다. */
@@ -357,8 +364,14 @@ function beside(atlas: SceneAtlas, name: string, action: string, frame: number, 
 //        먼지 없는 달리기 그림만 그린다
 // [이유] 사용자가 "갑자기 원 위치로 순간이동"한다고 했다. 세션 상태가 바뀌거나 우다다가 끝나면 곧바로 제자리에 그리던 것을
 //        "달려 돌아온 뒤 새 상태"로 골랐다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1·D6)
-/** 제자리에서 x도트 떨어진 데서 제자리 쪽으로 달리는 고양이. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다. */
-function dashParts(atlas: SceneAtlas, frameMs: Record<string, number>, t: number, x: number): Part[] {
+// [의도] 글자 줄 위에서 뛰어내리는 고양이는 달리는 그림이 아니라 뛰어드는 그림(pounce 2번)을 지금 높이에 그린다
+// [이유] 공중에서 달리는 그림은 어색하다. 새 그림 없이 덮치기의 뛰어듦을 쓴다 (specs/2026-12-07-text-cat-tower.md D6)
+/**
+ * 제자리에서 x도트 떨어진 데서 제자리 쪽으로 달리는 고양이. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다.
+ * jump면 바닥에서 lift도트 위를 뛰어내리는 고양이다(pounce도 머리가 왼쪽이다).
+ */
+function dashParts(atlas: SceneAtlas, frameMs: Record<string, number>, t: number, x: number, lift: number, jump: boolean): Part[] {
+  if (jump) return [{ kind: "cat", name: "pounce", frame: 2, x, y: -lift, flip: x < 0 }];
   return [{ kind: "cat", name: "zoomies_run", frame: frameAt(atlas.actions.zoomies_run.frames, frameMs.zoomies_run, t), x, y: 0, flip: x < 0 }];
 }
 
@@ -367,7 +380,8 @@ function dashParts(atlas: SceneAtlas, frameMs: Record<string, number>, t: number
  * 둘이 겹치면 ♥만 그린다.
  */
 export function pose(atlas: SceneAtlas, frameMs: Record<string, number>, input: PoseInput): Part[] {
-  const parts = input.dash !== undefined ? dashParts(atlas, frameMs, input.t, input.dash) : situationParts(atlas, frameMs, input);
+  const parts =
+    input.dash !== undefined ? dashParts(atlas, frameMs, input.t, input.dash, input.lift ?? 0, input.jump === true) : situationParts(atlas, frameMs, input);
   const body = parts.find((part) => part.kind === "cat");
   // 입주 상자가 떨어지는 동안에는 고양이가 보이지 않아 얹을 데가 없다
   if (!body) return parts;
@@ -399,12 +413,17 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
       return [cat("sleep_curl", loop("sleep_curl"))];
     case "A2": {
       const { act, near } = input;
+      // [의도] 글자 줄 위의 쉬는 고양이는 쉬는 그림·커서 바라보기·제자리 동작을 모두 올라앉은 자리(가로 rest, 높이 lift)에서 한다
+      // [이유] 올라앉은 채 제자리(바닥)에 그리면 순간이동이다(specs/2026-12-07-text-cat-tower.md D5). 바닥의 고양이는 lift가 없고,
+      //        제자리 동작은 제자리에 있는 고양이만 하므로 rest가 0이라 그림이 전과 같다
+      const y = -(input.lift ?? 0);
       if (near) {
-        const body = cat(near.name, near.frame, near.x, 0, near.flip);
+        const body = cat(near.name, near.frame, near.x, y, near.flip);
         // ♥ 말풍선은 `?`처럼 기호가 거울상이 되지 않게 뒤집지 않는다
-        return near.heart ? [body, prop("bubble_heart", near.name, near.frame, near.x)] : [body];
+        return near.heart ? [body, prop("bubble_heart", near.name, near.frame, near.x, y)] : [body];
       }
-      if (!act) return [cat("idle_loaf", loop("idle_loaf"), input.rest ?? 0)];
+      const rest = input.rest ?? 0;
+      if (!act) return [cat("idle_loaf", loop("idle_loaf"), rest, y)];
       // 단계로 센 시각. 그림은 단계가 넘어갈 때 바뀐다
       const beat = Math.max(0, (t - act.since) / actStepMs(act.kind, frameMs));
       const step = Math.min(Math.floor(beat), actSteps(act) - 1);
@@ -424,14 +443,14 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
         const frame = (back ? step - act.strides - 1 : step) % atlas.actions.walk_amble.frames;
         return [cat("walk_amble", frame, act.dir * Math.min(dots, room), 0, (back ? -act.dir : act.dir) > 0)];
       }
-      if (act.kind === "groom") return [cat("groom_paw", step % atlas.actions.groom_paw.frames)];
+      if (act.kind === "groom") return [cat("groom_paw", step % atlas.actions.groom_paw.frames, rest, y)];
       // stretch_bow도 머리가 왼쪽이다
-      if (act.kind === "stretch") return [cat("stretch_bow", TUNING.stretchFrames[step], 0, 0, act.dir > 0)];
-      if (act.kind === "blink") return [cat("loaf_blink", TUNING.blinkFrames[step])];
+      if (act.kind === "stretch") return [cat("stretch_bow", TUNING.stretchFrames[step], rest, y, act.dir > 0)];
+      if (act.kind === "blink") return [cat("loaf_blink", TUNING.blinkFrames[step], rest, y)];
       // loaf_gaze는 0번이 왼쪽, 1번이 오른쪽을 본다
-      if (act.kind === "gaze") return [cat("loaf_gaze", step)];
+      if (act.kind === "gaze") return [cat("loaf_gaze", step, rest, y)];
       // 두리번: C2와 같은 순서(오른쪽 → 정면 → 왼쪽 → 정면)이고 말풍선은 없다
-      return [cat("sit_look", step % 2 === 0 ? 1 : 0, 0, 0, step === 2)];
+      return [cat("sit_look", step % 2 === 0 ? 1 : 0, rest, y, step === 2)];
     }
     case "A3": {
       const { muse } = input;

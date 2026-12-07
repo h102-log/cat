@@ -3,6 +3,9 @@ import type { SceneAtlas } from "./atlas";
 import { HOME_AT, homeOf, touching, wallSide, type At, type Rect } from "./rooms";
 import { advance, here, nearNext, nearPose, notice, playing, type Dot, type Mood, type Near, type NearPhase, type NearPose, type Pointer } from "./near";
 import { duetPose, PAIR_KINDS, running, runTo, stepped, watchPose, type Duet, type PairKind, type Watch } from "./neighbors";
+import {
+  ahead, climbMs, climbOf, climbPose, descentMs, FLOOR, leapAt, route, shelvesOf, stands, type Climb, type Ledge, type Perch, type Shelf, type Walls,
+} from "./perch";
 import { frameAt } from "./player";
 import {
   actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, muse, oneShotMs, ownSituation, paceEnds, pose, type Act, type IdleAct,
@@ -127,12 +130,24 @@ export interface RoomState {
    * A2다. 아니면 없다 (같은 스펙 D3)
    */
   watch?: "run" | "sit";
+  /**
+   * 글자 줄 위에 올라앉아 있는지. 그동안에도 situation은 A2다. 글자 줄을 건너뛰어 오르는 동안은 climb이고, 뛰어내리는 동안은
+   * dash다. 아니면 없다 (specs/2026-12-07-text-cat-tower.md D5)
+   */
+  perch?: true;
+  /** 글자 줄을 건너뛰어 오르는 중인지(웅크림·뜀·착지). 그동안에도 situation은 A2다. 아니면 없다 (같은 스펙 D5) */
+  climb?: true;
 }
 
-/** 제자리를 떠나 그려진 방 고양이의 지금 가로 자리. x는 제자리에서 잰 도트이고 왼쪽이 음수다 (specs/2026-12-06-cursor-follow.md D4) */
+/**
+ * 제자리를 떠나 그려진 방 고양이의 지금 자리. x는 제자리에서 잰 가로 도트이고 왼쪽이 음수다 (specs/2026-12-06-cursor-follow.md D4).
+ * y는 바닥(제자리의 높이)에서 위로 잰 도트이고, 글자 줄 위에 있거나 건너뛰거나 뛰어내리는 동안에만 있다(0이면 뺌.
+ * specs/2026-12-07-text-cat-tower.md D8)
+ */
 export interface Spot {
   runtime_id: string;
   x: number;
+  y?: number;
 }
 
 export interface Frame {
@@ -148,7 +163,7 @@ export interface Frame {
   next: number;
   /**
    * 낙하(D4)·착지(D5)하거나 가로로 움직이는(우다다, 어슬렁, 커서에 다가가는 걸음·앞발·덮치기, 달려·걸어 돌아오기, 생각하며 걷기,
-   * 짜증 나 벽까지 달려가기, 짝 동작·구경하러 벽까지 달려가기) 방 고양이가 있는지.
+   * 짜증 나 벽까지 달려가기, 짝 동작·구경하러 벽까지 달려가기, 글자 줄을 건너뛰어 오르기) 방 고양이가 있는지.
    * 참인 동안 호스트는 공유 타이머의 격자를 기다리지 않고 화면이 갱신될 때 frame()을 부른다
    */
   smooth: boolean;
@@ -200,9 +215,9 @@ interface Cat {
   away: number;
   /**
    * 제자리로 달려 돌아오는 중이면 떠난 자리(도트), 달리기 시작한 시각, 걸리는 시간(ms). stepped는 짝 동작·구경을 마치거나 그만두고
-   * 돌아오는 것이라 이웃 달리기처럼 묶어 그리는지다(neighbors.ts의 stepped)
+   * 돌아오는 것이라 이웃 달리기처럼 묶어 그리는지다(neighbors.ts의 stepped). lift는 글자 줄 위에서 뛰어내리는 것이면 떠난 높이(도트)다
    */
-  dash: { from: number; since: number; ms: number; stepped?: true } | null;
+  dash: { from: number; since: number; ms: number; stepped?: true; lift?: number } | null;
   /** 우다다(A5)를 시작한 자리(도트). 떠나 있던 고양이는 있던 자리에서 달리기 시작한다 */
   runFrom: number;
   /** 놀고 난 뒤 눌러앉은 자리(도트). 아니면 null이다 */
@@ -233,6 +248,17 @@ interface Cat {
   duet: Duet | null;
   /** 오래 일하는 좌우 옆방을 구경하는 길. 그 벽까지 달려가거나 앉아 구경하는 동안에만 있다 (같은 스펙 D3) */
   watch: Watch | null;
+  /** 글자 줄 위에 올라앉은 자리. 방이 보이고 상황이 Idle(A2)인 동안에만 있다 (specs/2026-12-07-text-cat-tower.md D5) */
+  perch: Perch | null;
+  /** 글자 줄을 건너뛰어 오르는 길. 첫 웅크림부터 마지막 줄에 내려앉을 때까지만 있고, 그동안 perch는 null이다 */
+  climb: Climb | null;
+  /**
+   * 지금 있는 높이. 바닥(제자리의 높이)에서 위로 잰 도트이고 마지막으로 그린 몸의 높이다. 글자 줄 위에 있거나 건너뛰거나
+   * 뛰어내리는 동안에만 0이 아니다
+   */
+  lift: number;
+  /** 이 방의 글자 줄(제자리에서 잰 도트)과, 그것을 계산한 때의 값들(글자 줄의 판·방 사각형·제자리·배율). 글자 줄이 없으면 null이다 */
+  tower: { key: string; shelves: Shelf[] } | null;
 }
 
 /** 엄마 방에 나타난 새끼 고양이 하나 (specs/2026-12-06-work-variety.md D3). */
@@ -394,10 +420,19 @@ interface Staged {
   homeY: number;
   /** 그 방의 세션을 쉬지 않는 phase로 처음 본 시각. 세션이 없거나 쉬면 null이다 (specs/2026-12-06-neighbor-cats.md D3) */
   busy: number | null;
+  /** 그 방의 글자 줄(제자리에서 잰 도트)과 벽. 쉬지 않는 방과 글자 줄을 받지 못한 방은 빈 목록이다 (specs/2026-12-07-text-cat-tower.md) */
+  shelves: Shelf[];
+  walls: Walls;
 }
 
+/** ask()로 시킬 수 있는 것: 유휴 동작, 짝 동작, 글자 줄 건너뛰기. */
+export type Asked = IdleAct | PairKind | "climb";
+
 /** 시킬 수 있는 동작이 짝 동작인지. */
-const isPair = (kind: IdleAct | PairKind): kind is PairKind => (PAIR_KINDS as string[]).includes(kind);
+const isPair = (kind: Asked): kind is PairKind => (PAIR_KINDS as string[]).includes(kind);
+
+// 글자 줄이 없는 방의 빈 목록
+const NO_SHELVES: Shelf[] = [];
 
 /** 벽까지 dots 도트가 남았을 때 어슬렁으로 걸을 수 있는 걸음 수. */
 const stridesIn = (dots: number) => Math.floor(dots / TUNING.ambleStepDots);
@@ -445,8 +480,14 @@ export class World {
   // [이유] 웹뷰가 다시 그리는 비용은 넓이·마릿수와 무관해(초당 1회에 약 1%) 고양이마다가 아니라 창 단위로 세어야
   //        고양이가 늘어도 유휴 CPU가 같다. 사용자가 "창마다 평균 1분에 한 번"을 골랐다 (specs/2026-12-05-idle-acts.md D1·D6)
   private idleDue: number | null = null;
-  /** ask()로 시킨 유휴 동작이나 짝 동작. 다음 frame()에서 시작한다 */
-  private asked = new Map<string, IdleAct | PairKind>();
+  /** ask()로 시킨 유휴 동작이나 짝 동작, 글자 줄 건너뛰기. 다음 frame()에서 시작한다 */
+  private asked = new Map<string, Asked>();
+  // [의도] 세션마다 글자 줄을 내는 함수를 받아 둔다. 방 사각형이 바뀌면 엔진이 그 함수를 다시 불러 새 사각형의 글자 줄을 받는다.
+  //        stamp는 받을 때마다 오르는 판 번호다
+  // [이유] 글자 줄은 터미널 셀 단위로 오고 방 사각형·배율로 픽셀이 된다. 엔진은 터미널을 모르므로 그 계산은 호스트의 함수가 하고,
+  //        호스트는 세션과 방의 짝을 기억하지 않아도 된다 (specs/2026-12-07-text-cat-tower.md D3)
+  private ledges = new Map<string, { of: (rect: Rect) => Ledge[]; stamp: number }>();
+  private stamp = 0;
   // [의도] 커서가 마지막으로 든 방과, 그 커서의 캔버스 가로 자리(px). 다른 쉬는 방 고양이의 눈길(D5)에 쓴다
   // [이유] 오버레이에 창 단위 값을 더하지 않고, 커서가 든 방의 `cursor`와 제자리로 엔진이 계산한다
   //        (specs/2026-12-06-cursor-follow.md D5). 커서가 창을 떠난 뒤 1초 동안은 마지막 자리를 본다
@@ -482,6 +523,7 @@ export class World {
       shown: "A1", since: t, still: fresh(t), act: null, cursor: null, movedAt: -Infinity, goneAt: -Infinity, speed: 0, near: null, nearSeen: -Infinity,
       restUntil: -Infinity, away: 0, dash: null, runFrom: 0, stay: null, homing: null, playedAt: t, pets, heartAt: -Infinity,
       typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null, wall: null, brood: null, duet: null, watch: null,
+      perch: null, climb: null, lift: 0, tower: null,
     };
   }
 
@@ -525,6 +567,11 @@ export class World {
         cat.typing = false;
         cat.dozing = false;
         cat.rouse = null;
+        // 글자 줄 위에 있던 고양이도 돌아오면 바닥의 제자리에 있다
+        cat.perch = null;
+        cat.climb = null;
+        cat.lift = 0;
+        cat.tower = null;
       }
     }
     for (const { runtime_id, rect, at = HOME_AT, held = false, cursor = null, pets = 0, typing = false } of rooms) {
@@ -587,6 +634,8 @@ export class World {
           return [view.session_id, { view, blink: false, bang: false, bangAt: -Infinity, perk: false, toy, toyAt: toy ? old.toyAt : null, busy }];
         }),
       );
+      // 스냅숏에 없는 세션의 글자 줄은 버린다
+      for (const id of [...this.ledges.keys()]) if (!this.sessions.has(id)) this.ledges.delete(id);
     } else if (msg.type === "session") {
       const before = this.sessions.get(msg.session_id);
       // 턴이 끝나 Idle로 돌아온 세션은 Idle로 처음 그려질 때 한 번 꼬리를 세운다(E1). 처음 보는 세션과 스냅숏은 하지 않는다
@@ -607,7 +656,21 @@ export class World {
       });
     } else {
       this.sessions.delete(msg.session_id);
+      this.ledges.delete(msg.session_id);
     }
+  }
+
+  // [의도] 세션의 글자 줄을 받는다. 엔진은 다음 frame()부터 그 세션이 쉬는 방에서 이 줄들을 발판으로 쓰고, 올라앉은 고양이의
+  //        발밑 줄이 새 값에 없으면 내려오게 한다. null이면 그 세션의 글자 줄을 지운다
+  // [이유] 글자 줄의 모양은 Claude Code 플러그인이 보내고 브로커가 ws로 넘긴다. 내용은 오지 않는다
+  //        (specs/2026-12-07-text-cat-tower.md D1·D3). 세션이 사라지면(removed, 스냅숏에 없음) 엔진이 지운다
+  /**
+   * 세션 session_id의 화면에 있는 글자 줄을 알린다. of는 그 세션이 도는 방의 사각형(캔버스 픽셀)을 받아, 방의 왼쪽 위에서 잰
+   * 픽셀 사각형들을 낸다. 방 사각형이 바뀌면 다시 불린다.
+   */
+  setLedges(session_id: string, of: ((rect: Rect) => Ledge[]) | null): void {
+    if (of) this.ledges.set(session_id, { of, stamp: ++this.stamp });
+    else this.ledges.delete(session_id);
   }
 
   /**
@@ -615,20 +678,59 @@ export class World {
    * 그때 그 고양이가 Idle(A2)이 아니거나 걸을 틈이 없는 방의 어슬렁이면 하지 않는다. 플레이그라운드가 동작을 보이려고 쓴다.
    * kind가 짝 동작(boop 코 인사, tap 앞발 톡)이면 그 고양이와 짝(좌우로 맞닿은 방의 쉬는 고양이, 제자리 높이 차이가 칸 한 변 이내)이
    * 함께 하고, 앞발 톡은 시킨 고양이가 앞발을 내민다. 짝이 없으면 하지 않는다 (specs/2026-12-06-neighbor-cats.md D1·D2).
+   * kind가 climb이면 그 방의 글자 줄을 건너뛰어 올라가 눌러앉고, 이미 올라앉은 고양이는 다른 줄로 건너뛴다. 갈 줄이 없으면 하지
+   * 않는다 (specs/2026-12-07-text-cat-tower.md D5).
    */
-  ask(runtime_id: string, kind: IdleAct | PairKind): void {
+  ask(runtime_id: string, kind: Asked): void {
     this.asked.set(runtime_id, kind);
   }
 
   /** 유휴 동작 하나를 시각 t에 시작하게 짠다. 어느 쪽으로도 가장 적은 걸음 수만큼 틈이 없는 방의 어슬렁은 null이다. */
-  private cast(kind: IdleAct, { left, right }: Staged, t: number): Act | null {
+  private cast(kind: IdleAct, { cat, left, right }: Staged, t: number): Act | null {
     let dir: -1 | 1 = this.dice() < 0.5 ? -1 : 1;
     if (kind !== "amble") return { kind, since: t, dir, strides: 0 };
+    // 글자 줄 위에서는 걸을 데가 없다
+    if (cat.perch) return null;
     const [fewest, most] = TUNING.ambleStrides;
     const fits = (side: -1 | 1) => stridesIn(side < 0 ? left : right);
     if (fits(dir) < fewest) dir = dir < 0 ? 1 : -1;
     if (fits(dir) < fewest) return null;
     return { kind, since: t, dir, strides: Math.min(fits(dir), fewest + Math.floor(this.dice() * (most - fewest + 1))) };
+  }
+
+  /** 고양이가 글자 줄을 건너뛰어 오를 길. 지금 자리(바닥의 제자리나 올라앉은 자리)에서 갈 줄이 없으면 null이다. */
+  private ascend({ cat, shelves, walls }: Staged, t: number): Climb | null {
+    const from = cat.perch ?? FLOOR;
+    const stops = route(from, shelves, walls, this.atlas.cell, () => this.dice());
+    return stops.length > 0 ? climbOf(from, stops, t, walls.top) : null;
+  }
+
+  // [의도] 올라앉았거나 오르던 고양이가 그것을 그만둔다. 하던 제자리 동작·커서 바라보기·함께 하는 연출도 그만둔다. 그 뒤에는
+  //        있던 자리에서 제자리로 뛰어내린다(settle)
+  // [이유] 발밑 줄이 사라졌는데 하던 동작을 이으면 뛰어내린 뒤 제자리에서 남은 동작을 하거나, 바라보던 자리(줄 위의 가로 자리)의
+  //        바닥에 그려져 순간이동한다 (specs/2026-12-07-text-cat-tower.md D6)
+  private unseat(cat: Cat): void {
+    cat.perch = null;
+    cat.climb = null;
+    cat.act = null;
+    cat.rouse = null;
+    if (cat.near) cat.nearSeen = cat.movedAt;
+    cat.near = null;
+  }
+
+  /** 방 rect에 있는 고양이 cat의 세션 session_id의 글자 줄을 제자리(칸의 왼쪽 위가 homeX, homeY)에서 잰 도트로 낸다. */
+  private towerOf(cat: Cat, session_id: string, rect: Rect, homeX: number, homeY: number, scale: number): Shelf[] {
+    const source = this.ledges.get(session_id);
+    if (!source) {
+      cat.tower = null;
+      return NO_SHELVES;
+    }
+    // 글자 줄의 판, 방 사각형, 제자리, 배율이 그대로면 다시 계산하지 않는다
+    const key = `${source.stamp} ${rect.x} ${rect.y} ${rect.w} ${rect.h} ${homeX} ${homeY} ${scale}`;
+    if (cat.tower?.key !== key) {
+      cat.tower = { key, shelves: shelvesOf(source.of(rect), homeX - rect.x, homeY + this.atlas.floor * scale - rect.y, scale) };
+    }
+    return cat.tower.shelves;
   }
 
   /**
@@ -724,6 +826,8 @@ export class World {
       const { cat } = one;
       if (one.shown !== "A2" || one.bang || cat.away !== 0 || cat.dash || cat.homing || cat.rouse || cat.typing || cat.dozing) continue;
       if (cat.act || cat.near || cat.duet || cat.watch || cat.stay !== null || this.wantsCursor(cat, t)) continue;
+      // 글자 줄 위에 있거나 건너뛰는 고양이는 구경하러 내려오지 않는다 (specs/2026-12-07-text-cat-tower.md D7, 가정)
+      if (cat.perch || cat.climb || cat.lift !== 0) continue;
       let best: { room: Staged; side: -1 | 1; busy: number } | null = null;
       for (const room of staged) {
         const side = wallSide(one.rect, room.rect, gap);
@@ -750,7 +854,13 @@ export class World {
     // [이유] 지켜보는 도중 유휴 동작이 끼어들어 지켜보기가 끊겼다(실제 창, specs/2026-12-06-work-rhythm.md D2)
     // 짝 동작을 하거나 바쁜 이웃을 구경하는 고양이도 새 동작을 하지 않는다 (specs/2026-12-06-neighbor-cats.md D3). 칸보다 좁은 방에서는
     // 벽에 닿아도 제자리라 away만으로는 가르지 못한다
-    const ready = resting.filter(({ cat }) => cat.away === 0 && !cat.dash && !cat.homing && !cat.rouse && !cat.typing && !cat.duet && !cat.watch);
+    // 글자 줄 위에 올라앉은 고양이는 그 자리에서 새 동작을 한다. 건너뛰는 중이거나 뛰어내리는 고양이는 다 한 뒤에 한다
+    // (specs/2026-12-07-text-cat-tower.md D5)
+    const ready = resting.filter(
+      ({ cat }) =>
+        (cat.perch !== null || (cat.away === 0 && cat.lift === 0)) &&
+        !cat.climb && !cat.dash && !cat.homing && !cat.rouse && !cat.typing && !cat.duet && !cat.watch,
+    );
     for (const { cat } of staged) {
       if (!cat.homing) continue;
       if (t >= cat.homing.since + homeMs(cat.homing.from, this.frameMs)) {
@@ -766,7 +876,8 @@ export class World {
       if (t >= cat.act.since + actMs(cat.act, this.frameMs)) {
         // 끝까지 한 동작은 제자리에서 끝난다
         cat.act = null;
-        cat.away = 0;
+        // 글자 줄 위에서 한 동작은 그 줄 위에서 끝난다
+        if (!cat.perch) cat.away = 0;
       } else if (!resting.some((other) => other.cat === cat)) {
         // [의도] 세션 상태가 바뀌었거나 옆방을 구경하거나 쥐였으면 하던 동작을 끝까지 하지 않고 그만둔다
         // [이유] 상태 표시가 유휴 동작 때문에 늦어지면 안 된다 (specs/2026-12-05-idle-acts.md D4). 걷다 만 고양이는
@@ -775,15 +886,29 @@ export class World {
       }
     }
     for (const { cat } of staged) {
+      if (!cat.climb) continue;
+      if (t >= cat.climb.since + climbMs(cat.climb, this.frameMs)) {
+        // 다 오르면 마지막 줄에 눌러앉는다
+        cat.perch = cat.climb.hops[cat.climb.hops.length - 1].to;
+        cat.climb = null;
+      } else if (!resting.some((other) => other.cat === cat)) {
+        // 세션 상태가 바뀌었거나 `!`·옆방 구경·쥠이 되면 오르다 말고 있던 자리에서 뛰어내린다 (settle)
+        cat.climb = null;
+      }
+    }
+    for (const { cat } of staged) {
       // 함께 하는 연출도 끝까지 했거나, 세션 상태가 바뀌었거나 `!`·옆방 구경·쥠이 되면 그만둔다
       if (cat.rouse && (t >= cat.rouse.since + rouseMs(cat.rouse, this.frameMs) || !resting.some((other) => other.cat === cat))) cat.rouse = null;
     }
     for (const [id, kind] of this.asked) {
       const actor = ready.find((other) => other.id === id);
-      // 짝 동작은 시킨 고양이가 든 짝이 있을 때만 한다. 커서에 반응하는 고양이는 짝이 되지 않는다
-      const couple = actor && isPair(kind) ? this.couples(ready.filter(({ cat }) => !cat.near), size).find((two) => two.includes(actor)) : undefined;
-      const act = actor && !isPair(kind) ? this.cast(kind, actor, t) : null;
-      if (!act && !couple) continue;
+      // 글자 줄 건너뛰기는 그 고양이가 갈 줄이 있을 때만 한다
+      const climb = actor && kind === "climb" ? this.ascend(actor, t) : null;
+      // 짝 동작은 시킨 고양이가 든 짝이 있을 때만 한다. 커서에 반응하는 고양이와 글자 줄 위의 고양이는 짝이 되지 않는다
+      const couple =
+        actor && isPair(kind) ? this.couples(ready.filter(({ cat }) => !cat.near && !cat.perch), size).find((two) => two.includes(actor)) : undefined;
+      const act = actor && kind !== "climb" && !isPair(kind) ? this.cast(kind, actor, t) : null;
+      if (!act && !couple && !climb) continue;
       // [의도] 시킨 동작을 시작하면 하던 유휴 동작과 걸어 돌아가기, 짝 동작을 그만둔다. 걷다 만 고양이는 있던 자리에서 달려 돌아온다 (settle)
       // [이유] 유휴 동작은 창마다 한 번에 한 마리만 하고(specs/2026-12-05-idle-acts.md D1), 눌러앉았던 고양이가 걸어 돌아가는 것은
       //        그 차례의 동작이다 (specs/2026-12-06-cursor-follow.md D3). 짝 동작은 그 차례 하나다 (specs/2026-12-06-neighbor-cats.md D1)
@@ -792,7 +917,8 @@ export class World {
         one.cat.homing = null;
         if (one.cat.duet) this.quit(one, t);
       }
-      if (act) actor!.cat.act = act;
+      if (climb) this.embark(actor!.cat, climb);
+      else if (act) actor!.cat.act = act;
       else this.pairUp(couple!, kind as PairKind, kind === "tap" ? id : null, t);
     }
     this.asked.clear();
@@ -805,7 +931,7 @@ export class World {
     for (const kind of ["wake", "yawn"] as const) {
       if (kind === "wake" ? !this.woke || this.absent : !this.nudged) continue;
       for (const { cat } of resting) {
-        if (cat.act || cat.near || cat.dash || cat.homing || cat.rouse || cat.duet || cat.watch || (kind === "wake" && !cat.dozing)) continue;
+        if (cat.act || cat.near || cat.dash || cat.homing || cat.rouse || cat.duet || cat.watch || cat.climb || (kind === "wake" && !cat.dozing)) continue;
         cat.rouse = { kind, since: t, dir: this.dice() < 0.5 ? -1 : 1 };
         roused = true;
       }
@@ -822,7 +948,7 @@ export class World {
       // 쉬는 고양이가 다시 생기면 그때부터 간격을 새로 센다. 방금 일을 마친 고양이가 곧바로 돌아다니지 않는다.
       // 바쁜 이웃을 구경하는 고양이는 유휴 동작을 하지 않으므로 세지 않는다. 구경을 마치면 그때부터 센다 (specs/2026-12-06-neighbor-cats.md D3)
       this.idleDue = null;
-    } else if (!staged.some(({ cat }) => cat.act || cat.near || cat.homing || cat.rouse || cat.duet)) {
+    } else if (!staged.some(({ cat }) => cat.act || cat.near || cat.homing || cat.rouse || cat.duet || cat.climb)) {
       // [의도] 그 창의 다음 유휴 동작 차례에는 눌러앉은 고양이가 먼저 어슬렁 빠르기로 걸어서 제자리로 돌아간다. 그것이 그 차례의 동작이다
       // [이유] 사용자가 "잠깐 눌러앉았다 돌아감"을 골랐다 (specs/2026-12-06-cursor-follow.md D3)
       const squatter = resting.find(({ cat }) => cat.stay !== null && !cat.dash);
@@ -845,26 +971,49 @@ export class World {
         // [이유] specs/2026-12-06-neighbor-cats.md D1·D2. 짝 동작은 그 차례 하나로 세어 창의 다시 그리기가 늘지 않는다(D6). 짝이 없는 창은
         //        난수의 차례가 전과 같아 유휴 동작이 전과 같다. 비율은 큰 쪽 끝에서 잘라(1 − 비율 이상) 난수가 늘 작은 값인 테스트는 전처럼
         //        혼자 하는 동작이다(눌러앉기의 squatChance와 같은 방식)
-        const couples = this.couples(ready, size);
+        // 글자 줄 위의 고양이는 짝이 되지 않는다 (specs/2026-12-07-text-cat-tower.md D7, 가정)
+        const couples = this.couples(ready.filter(({ cat }) => !cat.perch), size);
         if (couples.length > 0 && this.dice() >= 1 - TUNING.pairChance) {
           const couple = couples[Math.floor(this.dice() * couples.length)];
           const kind: PairKind = this.dice() < 0.5 ? "boop" : "tap";
           this.pairUp(couple, kind, kind === "tap" ? couple[this.dice() < 0.5 ? 0 : 1].id : null, t);
         } else {
           const actor = ready[Math.floor(this.dice() * ready.length)];
-          const canWalk = Math.max(stridesIn(actor.left), stridesIn(actor.right)) >= TUNING.ambleStrides[0];
-          const kinds = IDLE_ACTS.filter((kind) => kind !== "amble" || canWalk);
-          let roll = this.dice() * kinds.reduce((sum, kind) => sum + TUNING.idleActWeights[kind], 0);
-          const kind = kinds.find((each) => (roll -= TUNING.idleActWeights[each]) < 0) ?? kinds[kinds.length - 1];
-          actor.cat.act = this.cast(kind, actor, t);
+          // [의도] 고른 고양이의 방에 글자 줄이 있으면 TUNING.perchChance의 비율로 혼자 하는 동작 대신 글자 줄을 건너뛰어 올라가
+          //        눌러앉는다. 이미 올라앉은 고양이는 다른 줄로 건너뛴다. 갈 줄이 없으면 혼자 하는 동작을 한다(줄 위에서는 어슬렁을
+          //        뺀다). 글자 줄이 없는 방에서는 난수를 더 굴리지 않는다
+          // [이유] 사용자가 "작업을 안할때 고양이가 글자를 캣 타워 마냥 밟으면서 여기저기 이동"을 바랐고 "올라가서 눌러앉기"를
+          //        골랐다(specs/2026-12-07-text-cat-tower.md D2·D5). 유휴 동작 차례 하나로 세어 창의 다시 그리기가 늘지 않는다.
+          //        비율은 큰 쪽 끝에서 잘라(pairChance·squatChance와 같은 방식) 글자 줄이 없는 창은 난수의 차례가 전과 같다
+          const climb = actor.shelves.length > 0 && this.dice() >= 1 - TUNING.perchChance ? this.ascend(actor, t) : null;
+          if (climb) {
+            this.embark(actor.cat, climb);
+          } else {
+            const canWalk = !actor.cat.perch && Math.max(stridesIn(actor.left), stridesIn(actor.right)) >= TUNING.ambleStrides[0];
+            const kinds = IDLE_ACTS.filter((kind) => kind !== "amble" || canWalk);
+            let roll = this.dice() * kinds.reduce((sum, kind) => sum + TUNING.idleActWeights[kind], 0);
+            const kind = kinds.find((each) => (roll -= TUNING.idleActWeights[each]) < 0) ?? kinds[kinds.length - 1];
+            actor.cat.act = this.cast(kind, actor, t);
+          }
         }
         this.idleDue = null;
       }
     }
   }
 
+  /** 고양이가 길 climb을 오르기 시작한다. 오르는 동안의 자리는 길이 정하므로 올라앉은 자리는 비운다. */
+  private embark(cat: Cat, climb: Climb): void {
+    cat.climb = climb;
+    cat.perch = null;
+    cat.act = null;
+  }
+
+  // [의도] 글자 줄 위에 올라앉은 고양이에게는 커서의 세로 자리를 그려진 칸에서 잰 값으로 바꿔 준다
+  // [이유] 방 목록의 `cursor`는 제자리 칸의 왼쪽 위에서 잰다. 올라앉은 고양이의 칸은 그만큼 위에 있어, 그대로 쓰면 칸 위에 올려 둔
+  //        커서의 ♥가 바닥의 빈 제자리에서 뜬다 (specs/2026-12-07-text-cat-tower.md D7)
   private pointer(cat: Cat, left: number, right: number): Pointer {
-    return { cursor: cat.cursor, movedAt: cat.movedAt, goneAt: cat.goneAt, speed: cat.speed, left, right, cell: this.atlas.cell };
+    const cursor = cat.cursor && cat.perch ? { x: cat.cursor.x, y: cat.cursor.y + cat.perch.lift } : cat.cursor;
+    return { cursor, movedAt: cat.movedAt, goneAt: cat.goneAt, speed: cat.speed, left, right, cell: this.atlas.cell };
   }
 
   // [의도] 반응을 시작할 때마다 유휴 동작의 난수(dice)로 기분을 굴린다. 마지막으로 논 뒤 TUNING.moodBoostMs마다 따라오기 비중에
@@ -887,25 +1036,36 @@ export class World {
     let ended = false;
     for (const { cat, shown, bang, left, right } of staged) {
       // 짝 동작·구경 중인 고양이는 커서가 오면 그만두고(neighbors) 달려 돌아온 뒤에 반응한다
-      if (shown !== "A2" || bang || cat.act || cat.homing || cat.rouse || cat.duet || cat.watch) {
+      // 글자 줄을 건너뛰는 고양이는 다 오른 뒤에 반응한다
+      if (shown !== "A2" || bang || cat.act || cat.homing || cat.rouse || cat.duet || cat.watch || cat.climb) {
         if (cat.near) cat.nearSeen = cat.movedAt;
         cat.near = null;
         continue;
       }
       // 달려 돌아오는 고양이는 도착한 뒤에 알아챈다. 눌러앉은 고양이는 그 자리에서 알아챈다
-      const settled = cat.away === 0 || cat.stay !== null;
+      // 글자 줄 위에 올라앉은 고양이도 그 자리에서 알아챈다
+      const settled = (cat.away === 0 && cat.lift === 0) || cat.stay !== null || cat.perch !== null;
       if (
         !cat.near && cat.cursor && cat.movedAt > cat.nearSeen && t - cat.movedAt < TUNING.nearBoredMs && settled && !cat.dash && t >= cat.restUntil
       ) {
-        const mood = this.mood(cat, t);
-        const stay = this.dice() >= 1 - TUNING.squatChance;
-        cat.near = notice(t, cat.stay ?? 0, mood, stay);
-        cat.stay = null;
+        if (cat.perch) {
+          // [의도] 글자 줄 위에 올라앉은 고양이는 내려오지 않고 그 자리에서 커서를 바라보기만 한다. 기분과 눌러앉기를 굴리지 않는다
+          // [이유] 줄 위에서는 걸을 데가 없다. 묻지 않고 둔 규칙이다 (specs/2026-12-07-text-cat-tower.md D7, 가정)
+          cat.near = notice(t, cat.perch.x, "look", false);
+        } else {
+          const mood = this.mood(cat, t);
+          const stay = this.dice() >= 1 - TUNING.squatChance;
+          cat.near = notice(t, cat.stay ?? 0, mood, stay);
+          cat.stay = null;
+        }
         cat.nearSeen = cat.movedAt;
         this.idleDue = null;
       }
       if (!cat.near) continue;
-      const { near, x } = advance(cat.near, this.pointer(cat, left, right), t, this.frameMs);
+      const step = advance(cat.near, this.pointer(cat, left, right), t, this.frameMs);
+      // 글자 줄 위의 고양이는 걸어 돌아갈 차례가 되면 걷지 않고 그 자리에서 반응을 끝낸다
+      const near = cat.perch && step.near?.phase === "walk" ? null : step.near;
+      const x = step.x;
       cat.near = near;
       if (near && playing(near)) cat.playedAt = t;
       // [의도] 드러누우면 그때부터 TUNING.flopMs 동안은 반응이 끊겨도(세션 상태 변화, 방 숨김, 쥠) 새 반응을 시작하지 않는다
@@ -916,7 +1076,7 @@ export class World {
         // 반응은 제자리에서 끝나거나(걸어 돌아온 뒤, 또는 제자리에서 바라보다가) 놀고 난 자리에 눌러앉아 끝난다
         cat.nearSeen = cat.movedAt;
         cat.away = x;
-        cat.stay = x === 0 ? null : x;
+        if (!cat.perch) cat.stay = x === 0 ? null : x;
         ended = true;
       }
     }
@@ -936,16 +1096,40 @@ export class World {
   private settle(cat: Cat, shown: Situation, bang: boolean, pondering: boolean, t: number): void {
     // [의도] 눌러앉은 고양이도 세션 상태가 바뀌거나 `!`·옆방 구경·쥠이 되면 그 자리에서 달려 돌아온다
     // [이유] specs/2026-12-06-cursor-follow.md D3. 상태 표시가 눌러앉기 때문에 늦어지면 안 된다
-    if (shown !== "A2" || bang) cat.stay = null;
+    if (shown !== "A2" || bang) {
+      cat.stay = null;
+      // 글자 줄 위에 있거나 오르던 고양이도 그것을 그만두고 내려온다 (specs/2026-12-07-text-cat-tower.md D6)
+      cat.perch = null;
+      cat.climb = null;
+    }
+    // 글자 줄 위에서 뛰어내리는 중인지. 그동안에는 무엇이 와도 바닥의 제자리까지 간다
+    const jumping = cat.dash?.lift !== undefined;
     if (IN_HAND.includes(shown)) {
       cat.dash = null;
       cat.away = 0;
+      cat.lift = 0;
+    } else if (cat.perch || cat.climb) {
+      // 글자 줄 위에 올라앉았거나 건너뛰는 고양이는 스스로 움직이는 중이다
+      cat.dash = null;
     } else if (
-      shown === "A5" || shown === "E2" || cat.act?.kind === "amble" || cat.near || cat.homing || cat.stay !== null || pondering || cat.wall ||
-      cat.duet || cat.watch
+      !jumping && cat.lift === 0 &&
+      (shown === "A5" || shown === "E2" || cat.act?.kind === "amble" || cat.near || cat.homing || cat.stay !== null || pondering || cat.wall ||
+        cat.duet || cat.watch)
     ) {
       // 프롬프트 받기(E2)는 서 있던 자리에서 하고, 떠나 있었으면 끝난 뒤에 새 상황의 규칙대로 돌아온다
       cat.dash = null;
+    } else if (!cat.dash && cat.lift !== 0) {
+      // [의도] 글자 줄 위에 있던 고양이는 있던 자리(마지막으로 그린 자리)에서 바닥의 제자리까지 한 번에 뛰어내린다. 우다다는
+      //        바닥에 닿은 때부터 제자리에서 달리기 시작한다
+      // [이유] specs/2026-12-07-text-cat-tower.md D6. "떠나 있던 고양이가 우다다를 시작하면 있던 자리에서 달리기 시작한다"
+      //        (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D6)를 공중에서는 할 수 없어, 우다다의 시계를 닿는 시각으로
+      //        미룬다. 그러지 않으면 뛰어내린 뒤 그동안 달린 거리만큼 건너뛴 자리에 그려진다
+      const ms = descentMs({ x: cat.away, lift: cat.lift });
+      cat.dash = { from: cat.away, since: t, ms, lift: cat.lift };
+      if (shown === "A5") {
+        cat.since = t + ms;
+        cat.runFrom = 0;
+      }
     } else if (!cat.dash && cat.away !== 0) {
       const ms = Math.min((Math.abs(cat.away) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs);
       cat.dash = { from: cat.away, since: t, ms };
@@ -953,6 +1137,7 @@ export class World {
     if (cat.dash && t >= cat.dash.since + cat.dash.ms) {
       cat.dash = null;
       cat.away = 0;
+      cat.lift = 0;
     }
   }
 
@@ -994,7 +1179,8 @@ export class World {
       //        고양이를 제자리에 그리면 순간이동이다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1)
       const perked = session?.perk === true;
       if (perked) {
-        cat.perkAt = !cat.dash && (cat.away === 0 || PERK_IN_PLACE.includes(cat.shown)) ? t : -Infinity;
+        // 글자 줄 위에 있는 고양이도 건너뛴다. 뛰어내린 뒤 새 상황을 그린다 (specs/2026-12-07-text-cat-tower.md D7, 가정)
+        cat.perkAt = !cat.dash && cat.lift === 0 && (cat.away === 0 || PERK_IN_PLACE.includes(cat.shown)) ? t : -Infinity;
         cat.perkX = cat.away;
       }
       let shown = base;
@@ -1040,6 +1226,15 @@ export class World {
       if (session && !bang) session.bangAt = -Infinity;
       const left = Math.floor((homeX - rect.x) / scale);
       const right = Math.floor((rect.x + rect.w - homeX - size) / scale);
+      // [의도] 쉬는(A2) 방의 글자 줄을 제자리에서 잰 도트로 바꿔 둔다. 올라앉았거나 오르는 고양이의 자리가 더는 설 수 없는 자리면
+      //        (줄이 사라지거나 밀림, 윗줄에 글자가 참, 방이 좁아짐, 고양이 자리가 옮겨짐) 그것을 그만두게 한다. 그러면 있던
+      //        자리에서 제자리로 뛰어내린다(settle)
+      // [이유] specs/2026-12-07-text-cat-tower.md D6. 글자 줄은 세션이 쉴 때의 화면이라, 쉬지 않는 방과 세션이 없는 방에는 없는
+      //        것으로 친다
+      const walls: Walls = { lo: Math.min(0, -left), hi: Math.max(0, right), top: Math.floor((homeY - rect.y) / scale) };
+      const shelves = shown === "A2" && session ? this.towerOf(cat, session.view.session_id, rect, homeX, homeY, scale) : NO_SHELVES;
+      const stays = (at: Perch) => stands(at, shelves, walls, atlas.cell);
+      if ((cat.perch && !stays(cat.perch)) || (cat.climb && !ahead(cat.climb, t, frameMs).every(stays))) this.unseat(cat);
       // 길어지는 생각: 10초가 지나면 서성이고 40초가 지나면 존다. 제자리를 떠나 있는 동안의 자리는 이 모습이 정한다(settle).
       // 서성일 두 끝은 서성이기 시작한 표본의 방으로 정해 그 A3 동안 그대로 쓴다(paceEnds)
       if (shown === "A3" && t - since >= TUNING.thinkPaceMs && cat.pace?.since !== since) cat.pace = { since, ends: paceEnds(left, right) };
@@ -1091,7 +1286,7 @@ export class World {
         cat.wall = { side, since: t, from: cat.away, to: to(side), ms };
       }
       const busy = session?.busy ?? null;
-      return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought, busy };
+      return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought, busy, shelves, walls };
     });
     // 방이 보이지 않는 세션의 프롬프트는 흘려보낸다. 그러지 않으면 방이 돌아온 뒤에 뒤늦게 벌떡 일어난다
     for (const session of this.sessions.values()) session.perk = false;
@@ -1133,6 +1328,7 @@ export class World {
         cat.near?.phase === "pounce" ||
         thought?.walking === true ||
         (cat.wall !== null && t < cat.wall.since + cat.wall.ms) ||
+        cat.climb !== null ||
         (cat.duet !== null && running(cat.duet.run, t)) ||
         (cat.watch !== null && running(cat.watch.run, t)),
     );
@@ -1148,10 +1344,23 @@ export class World {
       // 달려 돌아오는 고양이의 지금 자리. 떠난 자리에서 제자리까지 같은 빠르기로 온다. 올림이라 도착하기 전에는 0이 아니다.
       // 짝 동작·구경에서 돌아오는 고양이는 묶은 시각으로 그린다 (specs/2026-12-06-neighbor-cats.md D6)
       const dashAt = cat.dash?.stepped ? stepped(cat.dash.since, t) : t;
-      const dash = cat.dash ? Math.sign(cat.dash.from) * Math.ceil(Math.abs(cat.dash.from) * (1 - (dashAt - cat.dash.since) / cat.dash.ms)) : undefined;
+      // [의도] 글자 줄을 건너뛰는 고양이의 모습과, 글자 줄 위에서 뛰어내리는 고양이의 자리. 뛰어내릴 때는 떠난 높이보다 솟지 않는다
+      // [이유] specs/2026-12-07-text-cat-tower.md D5·D6. 방 위쪽 끝에 올라앉았던 고양이가 솟으면 방 밖(윗방, 탭 줄)에 그려진다
+      const climbing = cat.climb ? climbPose(cat.climb, t, frameMs) : undefined;
+      const jump =
+        cat.dash?.lift !== undefined
+          ? leapAt({ x: cat.dash.from, lift: cat.dash.lift }, FLOOR, (t - cat.dash.since) / cat.dash.ms, cat.dash.lift)
+          : undefined;
+      const dash = jump
+        ? jump.x
+        : cat.dash
+          ? Math.sign(cat.dash.from) * Math.ceil(Math.abs(cat.dash.from) * (1 - (dashAt - cat.dash.since) / cat.dash.ms))
+          : undefined;
+      // 몸의 높이(바닥에서 위로 잰 도트): 건너뛰는 중이면 그 자리, 뛰어내리는 중이면 그 자리, 올라앉았으면 그 줄의 높이다
+      const lift = climbing?.lift ?? jump?.lift ?? cat.perch?.lift ?? 0;
       const heart = t < cat.heartAt + TUNING.heartShowMs;
-      // 식빵 자세로 쉬는 가로 자리: 커서에 반응하는 고양이는 지금 자리, 눌러앉은 고양이는 그 자리다
-      const rest = cat.near ? here(cat.near, t) : (cat.stay ?? 0);
+      // 식빵 자세로 쉬는 가로 자리: 커서에 반응하는 고양이는 지금 자리, 올라앉은 고양이와 눌러앉은 고양이는 그 자리다
+      const rest = climbing ? climbing.x : cat.near ? here(cat.near, t) : (cat.perch?.x ?? cat.stay ?? 0);
       const homing = cat.homing ? homeWalk(cat.homing, t, frameMs, atlas.actions.walk_amble.frames) : undefined;
       // 함께 하는 연출의 커서 쪽: 그 방의 커서가 칸 가운데에서 TUNING.nearDeadDots 넘게 떨어져 있으면 그쪽, 아니면 정면이다
       const toward = cat.cursor ? cat.cursor.x - (rest + atlas.cell / 2) : 0;
@@ -1162,7 +1371,7 @@ export class World {
       const pairing = cat.duet ? duetPose(cat.duet, t, frameMs, runFrames, lo, hi) : undefined;
       const watching = cat.watch ? watchPose(cat.watch, t, frameMs, runFrames, lo, hi) : undefined;
       // 동작·커서 반응·달려·걸어 돌아오기·함께 하는 연출·짝 동작·구경 없이 쉬는(A2) 고양이
-      const idle = shown === "A2" && !act && !cat.near && dash === undefined && !homing && !rousing && !pairing && !watching;
+      const idle = shown === "A2" && !act && !cat.near && dash === undefined && !homing && !rousing && !pairing && !watching && !climbing;
       // [의도] 타자를 치는 방의 쉬는 고양이는 쉬던 자리에 앉아 입력줄 쪽(왼쪽)을 본다. sit_look 1번은 오른쪽을 보므로 뒤집는다.
       //        상황과 1분 멈춤 시계는 그대로라 타자가 끝나면 하던 그림으로 돌아간다
       // [이유] 사용자가 "타자를 치면 고양이가 지켜봄"(아이디어 2-1)을 골랐다. 입력줄 자리는 읽지 않고 왼쪽으로 둔다
@@ -1187,7 +1396,7 @@ export class World {
       // 반응하는 동안에는 그 단계가 바뀌는 때에, 길어지는 생각은 그 모습이 바뀌는 때에 뜬다. 벽에 앉아 구경하는 그림은 입력 없이는
       // 바뀌지 않는다 (specs/2026-12-06-neighbor-cats.md D3 "그림이 멈춰 있어 1분 멈춤 규칙을 그대로 따른다")
       const self =
-        act || dash !== undefined || homing || rousing || pairing || (cat.watch && running(cat.watch.run, t))
+        act || dash !== undefined || homing || rousing || pairing || climbing || (cat.watch && running(cat.watch.run, t))
           ? t
           : watching
             ? Infinity
@@ -1216,8 +1425,12 @@ export class World {
         bang,
         drop,
         act,
-        near: (cat.near && nearPose(cat.near, pointer, t, frameMs, atlas.actions.walk_amble.frames)) ?? pairing ?? watching ?? homing ?? rousing ?? typing ?? doze ?? glance,
+        near:
+          (climbing && { name: climbing.name, frame: climbing.frame, x: climbing.x, flip: climbing.flip, heart: false }) ??
+          (cat.near && nearPose(cat.near, pointer, t, frameMs, atlas.actions.walk_amble.frames)) ?? pairing ?? watching ?? homing ?? rousing ?? typing ?? doze ?? glance,
         rest,
+        lift,
+        jump: jump !== undefined,
         runFrom: cat.runFrom,
         dash,
         heart,
@@ -1227,8 +1440,12 @@ export class World {
         wall: cat.wall ?? undefined,
       });
       // 손에 있는 동안의 가로 자리는 손이 정한다. 그 밖에는 방금 그린 몸의 자리가 지금 있는 자리다
-      if (!IN_HAND.includes(shown)) cat.away = parts.find((part) => part.kind === "cat")?.x ?? 0;
-      if (!IN_HAND.includes(shown) && cat.away !== 0) spots.push({ runtime_id: id, x: cat.away });
+      if (!IN_HAND.includes(shown)) {
+        cat.away = parts.find((part) => part.kind === "cat")?.x ?? 0;
+        cat.lift = lift;
+        // 높이는 글자 줄 위에 있는 동안에만 싣는다. 가로로만 떠나 있는 고양이의 값은 전과 같다
+        if (cat.away !== 0 || lift !== 0) spots.push({ runtime_id: id, x: cat.away, ...(lift !== 0 && { y: lift }) });
+      }
       const mother = parts.map((part) => ({ ...part, palette: part.kind === "cat" ? cat.palette : "", x: homeX + part.x * scale, y: homeY + part.y * scale }));
       // 새끼는 parts가 아니라 여기서 따로 낸다. 위의 몸 찾기(cat.away)와 잡히는 칸(spots)은 엄마만 본다
       const calm = KITTENS_SIT.includes(shown) || (shown === "A4" && session?.view.tool === "shell") || thought?.stage === "doze";
@@ -1268,6 +1485,8 @@ export class World {
         ...(kittens.length > 0 && { kittens: kittens.length }),
         ...(cat.duet && { pair: running(cat.duet.run, t) ? ("run" as const) : cat.duet.role === "boop" ? ("boop" as const) : ("tap" as const) }),
         ...(cat.watch && { watch: running(cat.watch.run, t) ? ("run" as const) : ("sit" as const) }),
+        ...(cat.perch && { perch: true as const }),
+        ...(climbing && { climb: true as const }),
       });
     }
 
