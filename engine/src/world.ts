@@ -1,5 +1,11 @@
 // 방 목록과 브로커 메시지를 받아, 어느 순간에 무엇을 어디에 그릴지 낸다. 타이머와 캔버스는 호스트가 맡는다.
 import type { SceneAtlas } from "./atlas";
+import { between, hash } from "./dice";
+import { ahead as touched } from "./floor";
+import {
+  artOf, floorBodies, lodge, piles, residentBody, RESIDENT, step as stepGuests, strike, sync, tell, type Extra, type GuestActKind, type GuestState,
+  type Lodge,
+} from "./guest";
 import { HOME_AT, homeOf, touching, wallSide, type At, type Rect } from "./rooms";
 import { advance, here, nearNext, nearPose, notice, playing, type Dot, type Mood, type Near, type NearPhase, type NearPose, type Pointer } from "./near";
 import { duetPose, PAIR_KINDS, running, runTo, stepped, watchPose, type Duet, type PairKind, type Watch } from "./neighbors";
@@ -8,8 +14,9 @@ import {
 } from "./perch";
 import { frameAt } from "./player";
 import {
-  actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, muse, oneShotMs, ownSituation, paceEnds, pose, runMs, zoomiesEnds,
-  type Act, type IdleAct, type Muse, type PaceEnds, type SessionView, type Situation, type Wall, type ZoomEnds,
+  actMs, baseSituation, changesAt, clockFor, fallMs, IDLE_ACTS, MAY_BANG, mostUrgent, muse, oneShotMs, ownSituation, paceEnds, pose, runMs, zoomiesAt,
+  zoomiesEnds,
+  type Act, type Bump, type BumpArt, type IdleAct, type Muse, type PaceEnds, type SessionView, type Situation, type Wall, type ZoomEnds,
 } from "./situation";
 import { TUNING } from "./tuning";
 
@@ -36,6 +43,11 @@ export interface Room {
    * (specs/2026-12-06-work-rhythm.md D2)
    */
   typing?: boolean;
+  /**
+   * 사용자가 우클릭 메뉴로 이 방에 더한 고양이·소품. 없으면 브로커가 보내지 않는다. 목록에서 빠진 것은 곧바로 사라진다
+   * (specs/2026-12-07-add-remove-objects-collision.md D1·D4)
+   */
+  extras?: Extra[];
 }
 
 /**
@@ -137,6 +149,13 @@ export interface RoomState {
   perch?: true;
   /** 글자 줄을 건너뛰어 오르는 중인지(웅크림·뜀·착지). 그동안에도 situation은 A2다. 아니면 없다 (같은 스펙 D5) */
   climb?: true;
+  /**
+   * 우다다하던 방 고양이가 다른 몸에 부딪혀 하는 충돌 동작의 그림. 그동안에도 situation은 A5다. 아니면 없다
+   * (specs/2026-12-07-add-remove-objects-collision.md D8·D9)
+   */
+  bump?: BumpArt;
+  /** 그 방에 더한 고양이·소품의 지금 모습(번호순). 없으면 없다 (같은 스펙 D4) */
+  extras?: GuestState[];
 }
 
 /**
@@ -148,6 +167,11 @@ export interface Spot {
   runtime_id: string;
   x: number;
   y?: number;
+  /**
+   * 방 고양이가 아니라 그 방에 더한 고양이·소품이면 그 번호. 그때 x는 그것이 놓인 자리(`extras`의 `at`)에서 잰 가로 도트다
+   * (specs/2026-12-07-add-remove-objects-collision.md D11)
+   */
+  extra?: number;
 }
 
 export interface Frame {
@@ -173,8 +197,8 @@ export interface Frame {
    */
   pace: number;
   /**
-   * 제자리를 떠나 그려진 방 고양이들(손에 있는 고양이는 빼고). 호스트가 브로커에 `spots`로 보내 마우스로 잡히는 칸을 그림에
-   * 맞춘다 (specs/2026-12-06-cursor-follow.md D4)
+   * 제자리를 떠나 그려진 방 고양이들(손에 있는 고양이는 빼고)과, 놓인 자리를 떠난 더한 고양이·소품들. 호스트가 브로커에 `spots`로
+   * 보내 마우스로 잡히는 칸을 그림에 맞춘다 (specs/2026-12-06-cursor-follow.md D4, specs/2026-12-07-add-remove-objects-collision.md D11)
    */
   spots: Spot[];
 }
@@ -223,7 +247,17 @@ interface Cat {
    * 지금 그리는 우다다(A5)의 시작 시각(그 A5의 since)과, 시작한 자리(도트)와 오갈 두 끝(`zoomiesEnds`). 우다다를 시작하는 표본에
    * 정한다. 떠나 있던 고양이는 있던 자리에서 달리기 시작한다. 우다다를 한 적이 없으면 null이다
    */
-  zoom: { since: number; from: number; ends: ZoomEnds } | null;
+  zoom: { since: number; from: number; ends: ZoomEnds; start?: number } | null;
+  /**
+   * 우다다하다 다른 몸에 부딪혀 하는 충돌 동작. 그 우다다(A5)가 이어지는 동안 TUNING.bumpMs만 있다. run은 지금 달리는 쪽과 그쪽으로
+   * 달리기 시작한 자리(도트)이고 얼마나 달려와 닿았는지를 재는 데 쓴다. bumps는 지금까지 부딪힌 횟수(충돌 그림을 고르는 씨앗)다
+   * (specs/2026-12-07-add-remove-objects-collision.md D8·D9)
+   */
+  bump: Bump | null;
+  run: { dir: number; from: number; pushing?: string } | null;
+  bumps: number;
+  /** 사용자가 이 방에 더한 고양이·소품들 (같은 스펙 D4) */
+  lodge: Lodge;
   /** 다음 우다다가 두 끝까지 같은 거리일 때 오른쪽부터 갈지. 우다다를 시작할 때마다 이번에 먼저 간 쪽의 반대로 바꾼다 */
   zoomRight: boolean;
   /** 놀고 난 뒤 눌러앉은 자리(도트). 아니면 null이다 */
@@ -301,18 +335,6 @@ interface Brood {
 // [이유] specs/2026-12-06-work-variety.md D3. 엄마 그림이 멈춘 동안 새끼가 걸으면 새끼 때문에 다시 그리게 된다
 const NO_KITTENS: Situation[] = ["C1", "C2", "D3", "D4", "D5"];
 const KITTENS_SIT: Situation[] = ["A2", "A6", "A7", "B2", "B3"];
-
-/** 문자열에서 고른 0 이상 1 미만의 수. FNV-1a 32비트에 murmur3의 마지막 섞기를 더했다. */
-function hash(text: string): number {
-  let h = 0x811c9dc5;
-  for (let i = 0; i < text.length; i++) h = Math.imul(h ^ text.charCodeAt(i), 0x01000193);
-  h = Math.imul(h ^ (h >>> 16), 0x85ebca6b);
-  h = Math.imul(h ^ (h >>> 13), 0xc2b2ae35);
-  return ((h ^ (h >>> 16)) >>> 0) / 2 ** 32;
-}
-
-/** lo 이상 hi 이하의 정수 하나. roll은 0 이상 1 미만이다. */
-const between = (lo: number, hi: number, roll: number) => lo + Math.floor(roll * (hi - lo + 1));
 
 // [의도] 새끼는 범위 안 아무 데나 골라 걸어가(한 걸음에 TUNING.kittenStepDots) 닿으면 TUNING.kittenSitSteps만큼 앉아 있고, 다시
 //        고른다. 지금 자리가 뽑히면 한 번 더 앉는다. 범위가 좁아졌으면 자리와 가는 곳을 그 안으로 자른다
@@ -529,7 +551,7 @@ export class World {
       shown: "A1", since: t, still: fresh(t), act: null, cursor: null, movedAt: -Infinity, goneAt: -Infinity, speed: 0, near: null, nearSeen: -Infinity,
       restUntil: -Infinity, away: 0, dash: null, zoom: null, zoomRight: false, stay: null, homing: null, playedAt: t, pets, heartAt: -Infinity,
       typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null, wall: null, brood: null, duet: null, watch: null,
-      perch: null, climb: null, lift: 0, tower: null,
+      perch: null, climb: null, lift: 0, tower: null, bump: null, run: null, bumps: 0, lodge: lodge(),
     };
   }
 
@@ -578,14 +600,25 @@ export class World {
         cat.climb = null;
         cat.lift = 0;
         cat.tower = null;
+        cat.bump = null;
+        cat.run = null;
       }
     }
-    for (const { runtime_id, rect, at = HOME_AT, held = false, cursor = null, pets = 0, typing = false } of rooms) {
+    const breeds = Object.keys(this.atlas.palettes);
+    // [의도] 더한 고양이의 품종은 그 방 고양이의 품종을 뺀 것에서 고른다(품종이 하나뿐이면 그대로)
+    // [이유] 세션 상태를 보여 주는 것은 방 고양이뿐이다. 같은 품종이 나란히 있으면 어느 쪽이 세션 고양이인지 가릴 수 없다
+    //        (specs/2026-12-07-add-remove-objects-collision.md D10. 플레이그라운드에서 검은 고양이 둘이 나란히 앉아 알아챘다)
+    const others = (own: string) => (breeds.length > 1 ? breeds.filter((breed) => breed !== own) : breeds);
+    for (const { runtime_id, rect, at = HOME_AT, held = false, cursor = null, pets = 0, typing = false, extras = [] } of rooms) {
       const cat = this.cats.get(runtime_id);
       if (!cat) {
-        this.cats.set(runtime_id, { ...this.newcomer(t, rect, at, held, pets), bornAt: t, shown: "C1", typing });
+        const born = { ...this.newcomer(t, rect, at, held, pets), bornAt: t, shown: "C1" as const, typing };
+        sync(born.lodge, extras, t, false, others(born.palette), runtime_id);
+        this.cats.set(runtime_id, born);
         continue;
       }
+      // 더한 고양이·소품을 목록에 맞춘다. 사라졌다 돌아온 방의 클릭 횟수는 치지 않는다(방 고양이의 클릭 ♥와 같다)
+      sync(cat.lodge, extras, t, cat.rect !== null, others(cat.palette), runtime_id);
       cat.typing = typing;
       // [의도] 클릭 ♥는 보이던 방의 클릭 횟수가 늘었을 때만 띄운다. 처음 보는 방, 사라졌다 돌아온 방, 같은 값에는 띄우지 않는다
       // [이유] 방 목록은 상태라서 다른 방의 변화로도 다시 오고, 다시 붙은 엔진은 이미 쌓인 횟수를 받는다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
@@ -689,6 +722,15 @@ export class World {
    */
   ask(runtime_id: string, kind: Asked): void {
     this.asked.set(runtime_id, kind);
+  }
+
+  /**
+   * 방 runtime_id에 더한 고양이 extra에게 동작 kind를 시킨다(dir은 -1 왼쪽, 1 오른쪽). 다음 frame()에서 시작하고, 바닥에 없거나
+   * 고양이가 아니면 하지 않는다. 플레이그라운드가 충돌을 보이려고 쓴다 (specs/2026-12-07-add-remove-objects-collision.md D10)
+   */
+  tell(runtime_id: string, extra: number, kind: GuestActKind, dir?: -1 | 1): void {
+    const cat = this.cats.get(runtime_id);
+    if (cat) tell(cat.lodge, extra, kind, dir);
   }
 
   /** 유휴 동작 하나를 시각 t에 시작하게 짠다. 어느 쪽으로도 가장 적은 걸음 수만큼 틈이 없는 방의 어슬렁은 null이다. */
@@ -1090,6 +1132,62 @@ export class World {
     return ended;
   }
 
+  // [의도] 방에 더한 고양이·소품이 있으면 방 고양이가 갈 수 있는 데를 벽이 아니라 "그쪽의 것들을 벽까지 밀어붙인 곳"까지로 줄인다.
+  //        방 고양이의 걷기·달리기 각본은 모두 이 값을 벽까지의 거리로 받아, 걸어가는 만큼 앞의 것을 밀다가 그 줄이 벽에 닿으면
+  //        멈춘다. 지금 서 있는 자리는 늘 갈 수 있는 데로 친다(줄이 갑자기 늘어도 순간이동하지 않는다). 더한 것이 없으면 벽 그대로다
+  // [이유] 사용자가 "기본적으로 옆으로 밀려 나란히"를 골랐다 (specs/2026-12-07-add-remove-objects-collision.md D6·D7). 각본을
+  //        하나하나 고치지 않고 벽까지의 거리만 바꿔, 더한 것이 없는 방의 그림은 전과 같다
+  /** 제자리의 고양이 칸에서 방의 왼쪽·오른쪽 벽까지 left·right 도트가 남은 방 고양이가 갈 수 있는 왼쪽·오른쪽 거리(도트). */
+  private corridor(cat: Cat, left: number, right: number): [number, number] {
+    if (cat.lodge.guests.size === 0) return [left, right];
+    const inset = residentBody(this.atlas, 0).x;
+    const waiting = piles(cat.lodge, this.atlas, left + cat.away + this.atlas.cell / 2);
+    const cut = (room: number, pile: number, gone: number) => (pile === 0 ? room : Math.max(Math.min(room, room + inset - pile), gone, 0));
+    return [cut(left, waiting.left, -cat.away), cut(right, waiting.right, cat.away)];
+  }
+
+  // [의도] 우다다하는 방 고양이가 그쪽으로 TUNING.bumpRunDots 넘게 달려와 앞의 몸(더한 고양이·소품)에 닿으면, 닿는 자리에서 멈추게
+  //        길을 고치고 충돌 동작을 시작하며(두 그림 가운데 하나를 방·횟수의 해시로 고름) 부딪힌 몸을 밀어낸다. 동작이 끝나는 때부터
+  //        반대쪽 끝으로 달리고, 고친 길의 두 끝은 반대쪽 끝과 닿은 자리라 그 뒤로 닿은 자리는 벽처럼 돌아서는 곳이다. 덜 달려와
+  //        닿은 몸(붙어 있다 출발)은 걷듯이 밀고 가고, 그 구간에서는 그 몸에 부딪히지 않는다
+  // [이유] 사용자가 "우다다다 같은 달리기 모션중에 충돌시에만 충돌한 모션", "부딫히면 랜덤등장"을 골랐다
+  //        (specs/2026-12-07-add-remove-objects-collision.md D8·D9). 길은 시각의 함수(zoomiesAt)라 멈출 자리를 표본마다 자르면
+  //        돌아선 뒤의 자리가 튄다. 그래서 닿은 표본에 길을 한 번 고친다(paceEnds·zoomiesEnds와 같은 까닭)
+  /**
+   * 우다다(A5, 시작 시각 since)하는 방 고양이 cat이 시각 t에 더한 고양이·소품에 닿았으면 길을 고치고 충돌 동작을 시작한다.
+   * wallLeft는 제자리 칸에서 방의 왼쪽 벽까지의 도트 수, left·right는 갈 수 있는 거리(corridor)다.
+   */
+  private collide(id: string, cat: Cat, since: number, wallLeft: number, left: number, right: number, t: number): void {
+    const zoom = cat.zoom!;
+    const next = zoomiesAt(zoom.from, zoom.ends, t - (zoom.start ?? since));
+    if (next.dir === 0) {
+      cat.run = null;
+      return;
+    }
+    const dir = next.dir < 0 ? -1 : 1;
+    // 그쪽으로 달리기 시작한 자리. 돌아선 표본에 새로 잡는다
+    if (cat.run?.dir !== dir) cat.run = { dir, from: cat.away };
+    const to = Math.max(Math.min(0, -left), Math.min(Math.max(0, right), next.x));
+    const body = residentBody(this.atlas, wallLeft + cat.away);
+    const hit = touched(floorBodies(cat.lodge, this.atlas), body.x, body.w, dir, RESIDENT);
+    if (!hit) return;
+    // 닿는 자리(제자리에서 잰 도트). 이미 겹쳐 있으면 지금 자리다
+    const touch = hit.at - (body.x - cat.away);
+    const stop = (touch - cat.away) * dir < 0 ? cat.away : touch;
+    if ((to - stop) * dir < 0) return;
+    // 덜 달려와 닿은 몸은 걷듯이 민다. 그 줄이 벽에 닿는 데가 갈 수 있는 끝(corridor)이라 길은 그대로다
+    if (cat.run.pushing === hit.body.key) return;
+    if (Math.abs(stop - cat.run.from) < TUNING.bumpRunDots) {
+      cat.run.pushing = hit.body.key;
+      return;
+    }
+    const far = zoom.ends.find((end) => (end - stop) * dir < 0) ?? stop;
+    cat.bump = { art: artOf(hash(`${id} bump ${cat.bumps++}`)), since: t, x: stop, dir };
+    strike(cat.lodge, hit.body.key, dir, t, id);
+    cat.zoom = { since: zoom.since, from: stop, ends: [far, stop], start: t + TUNING.bumpMs };
+    cat.run = { dir: -dir, from: stop };
+  }
+
   /**
    * 우다다의 길을 정한다: since에 from(제자리에서 잰 도트)에서 달리기 시작해 `zoomiesEnds`의 두 끝을 오간다. 두 끝까지 같은 거리면
    * 지난 우다다에 먼저 간 쪽의 반대부터 간다 (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D1·D3)
@@ -1261,14 +1359,17 @@ export class World {
       //        2–3초 걸리자 1초짜리 `!`와 1.5초짜리 꼬리 세우기가 통째로 가려졌다. 사용자가 "제자리에 닿은 뒤 띄움"을 골랐다
       //        (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D4)
       if (session && bang && cat.dash) session.bangAt = t;
-      const left = Math.floor((homeX - rect.x) / scale);
-      const right = Math.floor((rect.x + rect.w - homeX - size) / scale);
+      // 제자리의 고양이 칸에서 방의 벽까지 남은 도트 수와, 더한 고양이·소품을 벽까지 밀어붙였을 때 갈 수 있는 데까지의 도트 수
+      const wallLeft = Math.floor((homeX - rect.x) / scale);
+      const wallRight = Math.floor((rect.x + rect.w - homeX - size) / scale);
+      const [left, right] = this.corridor(cat, wallLeft, wallRight);
       // [의도] 쉬는(A2) 방의 글자 줄을 제자리에서 잰 도트로 바꿔 둔다. 올라앉았거나 오르는 고양이의 자리가 더는 설 수 없는 자리면
       //        (줄이 사라지거나 밀림, 윗줄에 글자가 참, 방이 좁아짐, 고양이 자리가 옮겨짐) 그것을 그만두게 한다. 그러면 있던
       //        자리에서 바닥으로 뛰어내린다(settle)
       // [이유] specs/2026-12-07-text-cat-tower.md D6. 글자 줄은 세션이 쉴 때의 화면이라, 쉬지 않는 방과 세션이 없는 방에는 없는
       //        것으로 친다
-      const walls: Walls = { lo: Math.min(0, -left), hi: Math.max(0, right), top: Math.floor((homeY - rect.y) / scale) };
+      // 글자 줄은 방의 벽으로 잰다. 더한 고양이·소품은 바닥에만 있어 글자 줄 위의 자리를 막지 않는다
+      const walls: Walls = { lo: Math.min(0, -wallLeft), hi: Math.max(0, wallRight), top: Math.floor((homeY - rect.y) / scale) };
       const shelves = shown === "A2" && session ? this.towerOf(cat, session.view.session_id, rect, homeX, homeY, scale) : NO_SHELVES;
       const stays = (at: Perch) => stands(at, shelves, walls, atlas.cell);
       if ((cat.perch && !stays(cat.perch)) || (cat.climb && !ahead(cat.climb, t, frameMs).every(stays))) this.unseat(cat);
@@ -1331,7 +1432,10 @@ export class World {
         cat.wall = { side, since: t, from: cat.away, to: to(side), ms: runMs(gap(side)) };
       }
       const busy = session?.busy ?? null;
-      return { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought, busy, shelves, walls };
+      return {
+        id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, wallLeft, wallRight, thought, busy,
+        shelves, walls,
+      };
     });
     // 방이 보이지 않는 세션의 프롬프트는 흘려보낸다. 그러지 않으면 방이 돌아온 뒤에 뒤늦게 벌떡 일어난다
     for (const session of this.sessions.values()) session.perk = false;
@@ -1377,13 +1481,13 @@ export class World {
         (cat.duet !== null && running(cat.duet.run, t)) ||
         (cat.watch !== null && running(cat.watch.run, t)),
     );
-    const smooth = falling || moving;
-    // [의도] 가로로 움직이는 동안의 표본은 초당 TUNING.moveFps번까지로 묶는다. 낙하·착지는 화면이 갱신될 때마다 그대로다
-    // [이유] 우다다를 화면이 갱신될 때마다 그리면 웹뷰가 코어 1개의 31–37%를 써서 사용자가 "초당 30번까지"를 골랐다
-    //        (specs/2026-12-06-smooth-walk-leftovers.md D1). 떨어지는 동안은 길어야 1초 안쪽이고 낙하 스펙 D1의 결정이 그대로다
-    const pace = moving && !falling ? 1000 / TUNING.moveFps : 0;
+    // 더한 고양이·소품이 떨어지거나 가로로 움직이는지는 방마다 그릴 때 안다
+    let guestsFalling = false;
+    let guestsMoving = false;
     const spots: Spot[] = [];
-    for (const { id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, thought } of staged) {
+    for (const {
+      id, cat, rect, near, base, session, homeX, homeY, drop, shown, since, stillSince, bang, left, right, wallLeft, wallRight, thought,
+    } of staged) {
       const act = cat.act ?? undefined;
       const pointer = this.pointer(cat, left, right);
       // 달려 돌아오는 고양이의 지금 자리. 떠난 자리에서 제자리까지 같은 빠르기로 온다. 올림이라 도착하기 전에는 0이 아니다.
@@ -1457,6 +1561,18 @@ export class World {
         glancing ? glanceUntil : Infinity,
       );
 
+      // [의도] 우다다하는 고양이가 더한 고양이·소품에 닿으면 그 자리에 멈춘다. 그쪽으로 TUNING.bumpRunDots 넘게 달려왔으면
+      //        TUNING.bumpMs 동안 충돌 동작을 하고 반대쪽으로 다시 달리며, 붙어 있다 출발했으면 동작 없이 걷듯이 밀고 간다. 부딪힌 뒤로 닿은
+      //        자리는 우다다의 한쪽 끝(벽)이다. 우다다가 아니게 되거나 달려 돌아오기·뛰어내리기를 하면 충돌 동작을 그만둔다
+      // [이유] specs/2026-12-07-add-remove-objects-collision.md D8. 우다다가 끝나면 달려 돌아와 새 상황을 그려야 한다(no-teleport D1)
+      if (shown !== "A5" || dash !== undefined || lift !== 0) {
+        cat.bump = null;
+        cat.run = null;
+      } else if (cat.zoom) {
+        if (cat.bump && t >= cat.bump.since + TUNING.bumpMs) cat.bump = null;
+        if (!cat.bump && cat.lodge.guests.size > 0) this.collide(id, cat, since, wallLeft, left, right, t);
+      }
+      const bump = cat.bump ?? undefined;
       const watched = near.find((other) => own.get(other.id) === (base === "B2" ? "A7" : "A9"));
       const parts = pose(atlas, frameMs, {
         situation: shown,
@@ -1476,7 +1592,8 @@ export class World {
         rest,
         lift,
         jump: jump !== undefined,
-        zoom: cat.zoom ? { from: cat.zoom.from, ends: cat.zoom.ends } : undefined,
+        zoom: cat.zoom ? { from: cat.zoom.from, ends: cat.zoom.ends, start: cat.zoom.start } : undefined,
+        bump,
         dash,
         heart,
         muse: thought,
@@ -1494,7 +1611,8 @@ export class World {
       const mother = parts.map((part) => ({ ...part, palette: part.kind === "cat" ? cat.palette : "", x: homeX + part.x * scale, y: homeY + part.y * scale }));
       // 새끼는 parts가 아니라 여기서 따로 낸다. 위의 몸 찾기(cat.away)와 잡히는 칸(spots)은 엄마만 본다
       const calm = KITTENS_SIT.includes(shown) || (shown === "A4" && session?.view.tool === "shell") || thought?.stage === "doze";
-      const kittens = this.litter(cat, session?.view, shown, calm, JSON.stringify(mother), left, right, t).map(
+      // 새끼는 더한 고양이·소품과 부딪히지 않아 방의 벽으로 잰다 (specs/2026-12-07-add-remove-objects-collision.md 범위 밖)
+      const kittens = this.litter(cat, session?.view, shown, calm, JSON.stringify(mother), wallLeft, wallRight, t).map(
         (kitten): Sprite => ({ kind: "cat", ...kitten, palette: cat.palette, x: homeX + kitten.x * scale, y: homeY }),
       );
       // [의도] 장난감 쥐는 놓을 때의 제자리 칸 옆 바닥, 방의 여유가 큰 쪽(같으면 오른쪽)에 둔다. 코(왼쪽을 봄)가 고양이 쪽을 보고,
@@ -1510,7 +1628,27 @@ export class World {
       // [이유] 엄마 뒤에 그리면 엄마 제자리 가까이(가로 ±30도트 안팎)의 새끼가 엄마 몸에 거의 가려 보이지 않고, 엄마가 멈춘
       //        상황(셸 상자 등)이면 그대로 굳었다(specs/2026-12-06-work-variety.md D3 "그 수만큼 작은 고양이가 나타나"). 새끼는 칸의
       //        21–42줄이라 엄마 얼굴과 머리 위 말풍선(! 💢 ... ♥)은 가리지 않는다
-      sprites.push(...mother, ...kittens);
+      // [의도] 더한 고양이·소품은 방 고양이가 이 표본에 그려진 자리를 보고 비켜선다. 바닥의 것은 방 고양이보다 먼저 그려 방 고양이와
+      //        말풍선이 덮고, 손에 들렸거나 떨어지는 것은 나중에 그려 맨 위에 보인다. 쥠·낙하 중이거나 글자 줄 위에 있는 방 고양이는
+      //        바닥에 없는 것으로 친다(착지와 입주 상자는 제자리 바닥이다)
+      // [이유] 세션 고양이는 세션 상태를 보이는 것이라 비키지 않고 가려지지도 않아야 한다
+      //        (specs/2026-12-07-add-remove-objects-collision.md D7)
+      const grounded = shown !== "D3" && shown !== "D4" && lift === 0;
+      const guests =
+        cat.lodge.guests.size > 0
+          ? stepGuests(cat.lodge, {
+              atlas, frameMs, room: id, rect, scale, t, absent: this.absent,
+              resident: grounded ? residentBody(atlas, wallLeft + cat.away) : null,
+            })
+          : undefined;
+      if (guests) {
+        sprites.push(...guests.under);
+        spots.push(...guests.spots.map(({ extra, x }) => ({ runtime_id: id, x, extra })));
+        next = Math.min(next, guests.next);
+        guestsFalling ||= guests.falling;
+        guestsMoving ||= guests.moving;
+      }
+      sprites.push(...mother, ...kittens, ...(guests?.over ?? []));
       rooms.push({
         runtime_id: id,
         situation: shown,
@@ -1532,6 +1670,8 @@ export class World {
         ...(cat.watch && { watch: running(cat.watch.run, t) ? ("run" as const) : ("sit" as const) }),
         ...(cat.perch && { perch: true as const }),
         ...(climbing && { climb: true as const }),
+        ...(bump && { bump: bump.art }),
+        ...(guests && { extras: guests.states }),
       });
     }
 
@@ -1585,6 +1725,12 @@ export class World {
     }
     this.heads = heads;
 
+    // [의도] 가로로 움직이는 동안의 표본은 초당 TUNING.moveFps번까지로 묶는다. 낙하·착지는 화면이 갱신될 때마다 그대로다
+    // [이유] 우다다를 화면이 갱신될 때마다 그리면 웹뷰가 코어 1개의 31–37%를 써서 사용자가 "초당 30번까지"를 골랐다
+    //        (specs/2026-12-06-smooth-walk-leftovers.md D1). 떨어지는 동안은 길어야 1초 안쪽이고 낙하 스펙 D1의 결정이 그대로다.
+    //        더한 고양이·소품의 낙하·걷기·달리기·비켜서기도 같은 규칙이다 (specs/2026-12-07-add-remove-objects-collision.md D12)
+    const smooth = falling || moving || guestsFalling || guestsMoving;
+    const pace = (moving || guestsMoving) && !(falling || guestsFalling) ? 1000 / TUNING.moveFps : 0;
     const key = JSON.stringify(sprites);
     const changed = key !== this.last;
     this.last = key;

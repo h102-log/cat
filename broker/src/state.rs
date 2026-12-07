@@ -135,10 +135,51 @@ pub struct Room {
     /// 키 내용은 읽지 않는다. 자리처럼 방에 실어 세션 메시지에 섞이지 않게 한다 (specs/2026-12-06-work-rhythm.md D2).
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub typing: bool,
+    /// 사용자가 우클릭 메뉴로 이 방에 더한 고양이·소품. 없으면 내보내지 않는다. 자리처럼 방에 실어 세션 메시지에 섞이지 않게 한다
+    /// (specs/2026-12-07-add-remove-objects-collision.md D4).
+    #[serde(default, skip_serializing_if = "Vec::is_empty")]
+    pub extras: Vec<Extra>,
 }
 
 fn is_zero(count: &u32) -> bool {
     *count == 0
+}
+
+/// 사용자가 방에 더한 것의 종류. 엔진의 `ExtraKind`와 같다.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Hash, Serialize, Deserialize)]
+#[serde(rename_all = "snake_case")]
+pub enum ExtraKind {
+    Cat,
+    Box,
+    Cup,
+    ToyMouse,
+}
+
+/// 사용자가 방에 더한 고양이나 소품 하나. 오버레이의 추적 스레드가 주인이고 메모리에만 둔다. 엔진의 `Extra`와 같다.
+// [의도] 브로커는 이 목록을 뜻을 보지 않고 방에 실어 나르기만 한다. 겹침 풀기·밀기·충돌·연기는 엔진이 한다
+// [이유] 고양이 자리(`at`·`held`·`pets`)와 같은 나눔이다: 마우스를 받는 쪽(추적 스레드)이 무엇이 어디에 놓였는지를 정하고,
+//        그리는 쪽(엔진)이 그 뒤의 움직임을 정한다 (specs/2026-12-07-add-remove-objects-collision.md D4)
+/// 테스트: tests/registry_rooms_carry_added_things.rs
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Extra {
+    /// 그 방 안에서 겹치지 않는 번호. 지운 번호는 다시 쓰지 않는다.
+    pub id: u32,
+    pub kind: ExtraKind,
+    /// 사용자가 놓은 자리. 방 고양이의 `at`과 같은 비율이고 제자리여도 늘 내보낸다. 엔진이 그 뒤에 밀어 옮긴 만큼은 `spots`로 돌아온다.
+    pub at: At,
+    /// 사용자가 마우스로 쥐고 끄는 중인지. 거짓이면 내보내지 않는다.
+    #[serde(default, skip_serializing_if = "std::ops::Not::not")]
+    pub held: bool,
+    /// 사용자가 클릭한(끌지 않고 뗀) 횟수. 0이면 내보내지 않는다. 엔진은 이 값이 늘었을 때만 ♥를 띄운다.
+    #[serde(default, skip_serializing_if = "is_zero")]
+    pub pets: u32,
+}
+
+impl Extra {
+    /// 쥐지 않은, 클릭한 적 없는 것.
+    pub fn new(id: u32, kind: ExtraKind, at: At) -> Extra {
+        Extra { id, kind, at, held: false, pets: 0 }
+    }
 }
 
 /// PC 전체의 입력 리듬. 오버레이의 추적 스레드가 재고, 모든 창의 `rooms` 메시지에 창 단위 선택 필드로 싣는다.
@@ -167,12 +208,24 @@ pub struct Dot {
 ///
 /// y는 제자리 바닥에서 위로 잰 도트다(글자 줄 위에 올라 있거나 뛰는 고양이). 0이면 싣지 않고, 없이 온 것은 0으로 읽는다
 /// (specs/2026-12-07-text-cat-tower.md D8).
+///
+/// extra가 있으면 방 고양이가 아니라 그 방에 더한 것(`Extra`의 `id`)의 자리이고, x는 그것이 놓인 자리(`Extra`의 `at`)에서 잰
+/// 도트다. 없으면 싣지 않는다 (specs/2026-12-07-add-remove-objects-collision.md D11).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Spot {
     pub runtime_id: String,
     pub x: i32,
     #[serde(default, skip_serializing_if = "is_level")]
     pub y: i32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub extra: Option<u32>,
+}
+
+impl Spot {
+    /// 방 고양이의 자리.
+    pub fn new(runtime_id: impl Into<String>, x: i32, y: i32) -> Spot {
+        Spot { runtime_id: runtime_id.into(), x, y, extra: None }
+    }
 }
 
 fn is_level(y: &i32) -> bool {
@@ -197,9 +250,9 @@ pub struct Ledges {
 }
 
 impl Room {
-    /// 처음 기본 자리에 놓인, 쥐지 않은, 커서가 없는, 클릭한 적 없는, 타자를 치지 않는 방.
+    /// 처음 기본 자리에 놓인, 쥐지 않은, 커서가 없는, 클릭한 적 없는, 타자를 치지 않는, 더한 것이 없는 방.
     pub fn new(runtime_id: impl Into<String>, rect: Rect) -> Room {
-        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, cursor: None, pets: 0, typing: false }
+        Room { runtime_id: runtime_id.into(), rect, at: At::HOME, held: false, cursor: None, pets: 0, typing: false, extras: Vec::new() }
     }
 }
 

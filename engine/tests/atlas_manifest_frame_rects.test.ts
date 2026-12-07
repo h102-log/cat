@@ -8,6 +8,7 @@
 // specs/2026-12-06-work-rhythm.md A1로 25종 67프레임이 됐다. 그래서 아틀라스는 288×1200이다
 // specs/2026-12-06-work-variety.md A1·D5로 30종 77프레임이 됐다. 그래서 아틀라스는 288×1440이다
 // specs/2026-12-06-neighbor-cats.md A1·D5로 32종 81프레임이 됐다(nose_boop·paw_tap 2프레임씩). 그래서 아틀라스는 288×1536이다
+// specs/2026-12-07-add-remove-objects-collision.md D9로 33종 85프레임이 됐다(dizzy_sway 4프레임). 그래서 아틀라스는 288×1584이다
 import { expect, it } from "vitest";
 import atlas from "../../sprites/actions/atlas.json";
 import { frameRect } from "../src/atlas";
@@ -19,6 +20,7 @@ const FRAME_COUNTS: Record<string, number> = {
   held_dangle: 2, fall_flail: 2, land_squash: 2, walk_amble: 4, groom_paw: 2, stretch_bow: 2,
   paw_swat: 2, pounce: 3, flop_side: 2, perk_up: 2, sit_tail_up: 2, loaf_doze: 2, yawn: 2,
   sniff_floor: 2, look_up: 2, wall_bang: 3, kitten_walk: 2, kitten_sit: 1, nose_boop: 2, paw_tap: 2,
+  dizzy_sway: 4,
 };
 
 it("매니페스트의 동작과 프레임 수가 4.1 표와 같다", () => {
@@ -26,16 +28,16 @@ it("매니페스트의 동작과 프레임 수가 4.1 표와 같다", () => {
   expect(counts).toEqual(FRAME_COUNTS);
 });
 
-it("프레임마다 겹치지 않는 48×48 사각형을 아틀라스(288×1536) 안에서 돌려준다", () => {
+it("프레임마다 겹치지 않는 48×48 사각형을 아틀라스(288×1584) 안에서 돌려준다", () => {
   const seen = new Set<string>();
   for (const [name, action] of Object.entries(atlas.actions)) {
     for (let f = 0; f < action.frames; f++) {
       const r = frameRect(atlas, name, f);
       expect(r).toEqual({ sx: f * 48, sy: action.row * 48, size: 48 });
       expect(r.sx + r.size).toBeLessThanOrEqual(288);
-      expect(r.sy + r.size).toBeLessThanOrEqual(1536);
+      expect(r.sy + r.size).toBeLessThanOrEqual(1584);
       seen.add(`${r.sx},${r.sy}`);
     }
   }
-  expect(seen.size).toBe(81);
+  expect(seen.size).toBe(85);
 });

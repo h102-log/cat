@@ -46,6 +46,8 @@ TABLE = {
     # E1은 specs/2026-12-06-work-rhythm.md D3으로 깜빡임에서 꼬리 세우기로 바뀌었고, E2(프롬프트 받기)는 같은 스펙 D1로 더했다
     "E1": ({"sit_tail_up"}, set()),
     "E2": ({"perk_up"}, set()),
+    # F1(달리다 부딪힘)은 specs/2026-12-07-add-remove-objects-collision.md D8·D9로 더했다. 놀람과 헤롱헤롱 가운데 하나다
+    "F1": ({"startle_jump", "dizzy_sway"}, {"stars_1", "stars_2"}),
 }
 FACE = "KWIJjNMGYwy"    # 눈·코·입에 쓰이는 영역 글자
 SCENE_FLOOR = ga.SCENE - (ga.CELL - ga.FLOOR)
