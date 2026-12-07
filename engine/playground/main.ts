@@ -1,6 +1,7 @@
 // 플레이그라운드. 위쪽은 가짜 2×2 방에 가짜 이벤트 타임라인을 재생하는 무대이고,
 // 아래쪽은 동작 19종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다. 무대 위의 마우스는 오버레이의 커서처럼 고양이가 보고,
-// 고양이를 클릭하면 ♥가 뜬다.
+// 고양이를 클릭하면 ♥가 뜬다. "가짜 글자 줄"을 켜면 방마다 글자 줄(회색 막대)이 놓이고 쉬는 고양이가 그 위로 올라가 눌러앉는다
+// (specs/2026-12-07-text-cat-tower.md A12).
 // 파일 불러오기, 타이머, DOM은 여기서 맡고 엔진(../src)은 그리기만 한다 (스펙 D4).
 import atlasJson from "../../sprites/actions/atlas.json";
 import atlasUrl from "../../sprites/actions/atlas.png";
@@ -14,7 +15,7 @@ import type { IdleAct, Situation } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World, type Frame, type Presence, type Room, type Spot } from "../src/world";
 import { paced, sampleClock } from "../overlay/route";
-import { busyScript, pairScript, RHYTHM_ROOM, STAGE, TIMELINE, turnScript, type Step } from "./timeline";
+import { busyScript, pairScript, RHYTHM_ROOM, SESSIONS, STAGE, textLines, TIMELINE, towerScript, turnScript, type Step } from "./timeline";
 
 const atlas: SceneAtlas = atlasJson;
 const names = Object.keys(atlas.actions);
@@ -166,6 +167,15 @@ function drawRooms(frame: Frame): void {
     roomsCtx.fillRect(0, 0, STAGE.width, STAGE.height);
     roomsCtx.strokeStyle = band.text;
     for (const { rect } of stageRooms) roomsCtx.strokeRect(rect.x + 0.5, rect.y + 0.5, rect.w - 1, rect.h - 1);
+    // 가짜 글자 줄은 터미널의 글자처럼 고양이 밑에 깔린다. 엔진에 넘긴 것과 같은 사각형이다
+    if (linesOn) {
+      roomsCtx.globalAlpha = 0.3;
+      roomsCtx.fillStyle = band.text;
+      for (const { rect } of stageRooms) {
+        for (const line of textLines(rect, scale, scrolled)) roomsCtx.fillRect(rect.x + line.x, rect.y + line.y, line.w, line.h);
+      }
+      roomsCtx.globalAlpha = 1;
+    }
     drawSprites(roomsCtx, images, atlas, frame.sprites, scale);
     roomsCtx.fillStyle = band.text;
     for (const room of frame.rooms) {
@@ -173,7 +183,9 @@ function drawRooms(frame: Frame): void {
       // 화면 배율이 높으면 글자가 방보다 길어지므로 방 너비 안으로 눌러 쓴다
       const act = room.act ? ` + ${ACTS[room.act]}` : "";
       const near = room.near ? ` + 커서 ${NEAR[room.near]}` : "";
-      const dash = room.dash ? " + 달려 돌아옴" : "";
+      // 글자 줄 위에서 내려오는 고양이는 높이가 있다 (specs/2026-12-07-text-cat-tower.md D6)
+      const leaping = room.dash && frame.spots.some((spot) => spot.runtime_id === room.runtime_id && spot.y);
+      const dash = leaping ? " + 뛰어내림" : room.dash ? " + 달려 돌아옴" : "";
       const stay = room.stay ? " + 눌러앉음" : room.homing ? " + 걸어 돌아감" : "";
       const glance = room.glance ? " + 눈길" : "";
       // 같이 일하는 리듬 (specs/2026-12-06-work-rhythm.md)
@@ -189,8 +201,10 @@ function drawRooms(frame: Frame): void {
       // 이웃 고양이끼리 (specs/2026-12-06-neighbor-cats.md)
       const pair = room.pair === "run" ? " + 짝 동작하러 달려감" : room.pair === "boop" ? " + 코 인사" : room.pair === "tap" ? " + 앞발 톡" : "";
       const watch = room.watch === "run" ? " + 구경하러 달려감" : room.watch === "sit" ? " + 바쁜 이웃 구경" : "";
+      // 글자 캣타워 (specs/2026-12-07-text-cat-tower.md)
+      const tower = room.climb ? " + 글자 줄 건너뛰는 중" : room.perch ? " + 글자 줄 위" : "";
       roomsCtx.fillText(
-        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance}${rhythm}${wall}${kittens}${pair}${watch} · ${room.palette}`,
+        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance}${rhythm}${wall}${kittens}${pair}${watch}${tower} · ${room.palette}`,
         rect.x + pad, rect.y + pad, rect.w - 2 * pad,
       );
     }
@@ -275,10 +289,22 @@ const presence: Presence = { away: false, nudges: 0 };
 let script: Step[] = [];
 let counts: { prompts: number; turns: number } | null = null;
 // [의도] 이웃 고양이 단추(짝 동작, 바쁜 이웃)는 timeline.ts의 pairScript·busyScript를 지금 타임라인 시각부터 재생한다. 리듬 각본과 따로
-//        두고 앞서 넣은 이웃 각본과는 시각 순서로 섞는다. floored는 r3 고양이를 이미 바닥에 내려놓았는지다
+//        두고 앞서 넣은 이웃 각본과는 시각 순서로 섞는다
 // [이유] specs/2026-12-06-neighbor-cats.md A6. 바쁜 이웃 각본은 75초라 뒤에 이어 붙이면 그동안 짝 동작 단추가 듣지 않는다
 let neighborScript: Step[] = [];
-let floored = false;
+// [의도] "가짜 글자 줄"을 켜면 방마다 timeline.ts의 textLines를 그리고, 같은 줄을 타임라인의 세션마다 엔진에 발판으로 넘긴다.
+//        캣타워 단추는 줄을 켜고 r4 고양이에게 오르게 하고(towerScript), 스크롤 단추는 줄을 한 줄 위로 민다
+// [이유] specs/2026-12-07-text-cat-tower.md A12. 오버레이에서는 플러그인이 보낸 줄 모양을 호스트가 방 사각형에 맞춰 넘긴다.
+//        엔진은 방 사각형을 받아 줄을 내는 함수를 받으므로 배율이나 방 크기가 바뀌면 줄을 다시 묻는다. 줄은 기본으로 꺼 두어
+//        타임라인의 유휴 동작 단계(어슬렁 등)가 전처럼 나온다
+let linesOn = false;
+let scrolled = 0;
+
+/** 가짜 글자 줄을 타임라인의 세션마다 엔진에 넘기거나(켜짐) 지운다(꺼짐). */
+function syncLedges(): void {
+  for (const id of SESSIONS) world.setLedges(id, linesOn ? (rect) => textLines(rect, scale, scrolled) : null);
+  stale = true;
+}
 
 /** 타임라인의 방 목록에 무대 위 마우스의 커서와 클릭 횟수, 타자를 더한 것. 오버레이가 보내는 방 목록의 모양이다. */
 function live(rooms: Room[]): Room[] {
@@ -296,8 +322,8 @@ function resend(): void {
 }
 
 /**
- * 무대의 그 자리에 고양이 칸이 있는 방. 오버레이가 마우스로 잡는 칸과 같다: 제자리 칸을 마지막 표본의 `spots`만큼 가로로 옮겨
- * 방 안으로 자른 칸이다 (specs/2026-12-06-cursor-follow.md D4)
+ * 무대의 그 자리에 고양이 칸이 있는 방. 오버레이가 마우스로 잡는 칸과 같다: 제자리 칸을 마지막 표본의 `spots`만큼 가로로(글자 줄
+ * 위의 고양이는 세로로도) 옮겨 방 안으로 자른 칸이다 (specs/2026-12-06-cursor-follow.md D4, specs/2026-12-07-text-cat-tower.md D8)
  */
 function catAt(event: MouseEvent): string | null {
   const px = event.offsetX * dpr;
@@ -305,9 +331,10 @@ function catAt(event: MouseEvent): string | null {
   const size = atlas.cell * scale;
   for (const { runtime_id, rect, at = HOME_AT } of stageRooms) {
     const cell = homeOf(rect, at, size);
-    const away = (spots.find((spot) => spot.runtime_id === runtime_id)?.x ?? 0) * scale;
-    const x = Math.max(rect.x, Math.min(rect.x + rect.w - size, cell.x + away));
-    if (px >= x && px < x + size && py >= cell.y && py < cell.y + size) return runtime_id;
+    const spot = spots.find((each) => each.runtime_id === runtime_id);
+    const x = Math.max(rect.x, Math.min(rect.x + rect.w - size, cell.x + (spot?.x ?? 0) * scale));
+    const y = Math.max(rect.y, Math.min(rect.y + rect.h - size, cell.y - (spot?.y ?? 0) * scale));
+    if (px >= x && px < x + size && py >= y && py < y + size) return runtime_id;
   }
   return null;
 }
@@ -411,13 +438,25 @@ function playNeighbors(steps: Step[]): void {
   neighborScript = [...neighborScript, ...steps].sort((a, b) => a.at - b.at);
 }
 for (const kind of ["boop", "tap"] as const) {
-  document.querySelector<HTMLButtonElement>(`#${kind}`)!.addEventListener("click", () => {
-    playNeighbors(pairScript(clock, kind, floored));
-    floored = true;
-  });
+  document.querySelector<HTMLButtonElement>(`#${kind}`)!.addEventListener("click", () => playNeighbors(pairScript(clock, kind)));
 }
 document.querySelector<HTMLButtonElement>("#busy")!.addEventListener("click", () => playNeighbors(busyScript(clock)));
 document.querySelector<HTMLButtonElement>("#long-think")!.addEventListener("click", () => playTurn(50_000, 130_000));
+
+const linesBox = document.querySelector<HTMLInputElement>("#lines")!;
+linesBox.addEventListener("change", () => {
+  linesOn = linesBox.checked;
+  syncLedges();
+});
+document.querySelector<HTMLButtonElement>("#climb")!.addEventListener("click", () => {
+  linesOn = linesBox.checked = true;
+  syncLedges();
+  playNeighbors(towerScript(clock));
+});
+document.querySelector<HTMLButtonElement>("#scroll")!.addEventListener("click", () => {
+  scrolled += 1;
+  syncLedges();
+});
 
 playButton.addEventListener("click", () => {
   playing = !playing;
@@ -436,7 +475,10 @@ document.querySelector<HTMLButtonElement>("#restart")!.addEventListener("click",
   script = [];
   counts = null;
   neighborScript = [];
-  floored = false;
+  // 새 World에는 글자 줄이 없다. 민 줄은 처음으로 되돌리고 체크 상자대로 다시 넘긴다
+  linesOn = linesBox.checked;
+  scrolled = 0;
+  syncLedges();
   clock = 0;
   gridClock = 0;
   nextStep = 0;
@@ -481,6 +523,9 @@ all.addEventListener("change", () => {
 // [이유] 크롬 158은 폼 상태를 이 모듈의 첫 줄이 실행된 뒤에 되살린다. 모듈 첫 줄에서 읽었을 때는 뒤로 돌아오면
 //        라디오 3·실제 배율 1이었다(bfcache를 끈 크롬에서 확인, specs/2026-12-04-stage1-3-leftover-checks.md A1)
 scale = Number(document.querySelector<HTMLInputElement>("input[name=scale]:checked")!.value);
+// 되살아난 "가짜 글자 줄" 체크 상자도 같은 때에 읽는다
+linesOn = linesBox.checked;
+syncLedges();
 layout();
 requestAnimationFrame(draw);
 setInterval(() => tick(true), STEP);

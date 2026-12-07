@@ -3,7 +3,6 @@
 pub mod autostart;
 pub mod drag;
 pub mod geometry;
-pub mod menu;
 mod mouse;
 pub mod near;
 pub mod place;

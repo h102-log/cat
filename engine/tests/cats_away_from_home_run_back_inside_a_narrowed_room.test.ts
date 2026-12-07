@@ -84,10 +84,10 @@ function narrowed(w: World, t: number, rect: Rect, split = false): Frame[] {
 /** 모든 표본에서 고양이 칸이 방 안이고, 표본 사이의 가로 이동이 달려 돌아오는 빠르기를 넘지 않으며, 끝에는 제자리에 있다. */
 function staysInside(frames: Frame[], rect: Rect, label: string): void {
   const home = homeOf(rect, HOME_AT, CELL).x;
-  // 달려 돌아오는 빠르기는 우다다와 같고, 그 빠르기로 TUNING.dashMaxMs를 넘길 거리면 그 시간에 맞춰 더 빨리 달린다
-  const farthest = Math.max(home - rect.x, rect.x + rect.w - home - CELL);
-  const dash = Math.max(TUNING.zoomiesDotsPerSec, (farthest * 1000) / TUNING.dashMaxMs);
-  const most = Math.ceil((dash * SAMPLE) / 1000) + 1;
+  // [의도] 달려 돌아오는 빠르기는 거리와 상관없이 우다다와 같은 초당 96도트다
+  // [이유] specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2. 전에는 0.5초를 넘길 거리면 그 시간에 맞춰 더 빨리 달려
+  //        넓은 창에서 급가속처럼 보였다
+  const most = Math.ceil((TUNING.zoomiesDotsPerSec * SAMPLE) / 1000) + 1;
   frames.forEach((frame, i) => {
     const x = r1Cat(frame).x;
     expect(x, `${label} ${i * SAMPLE}ms`).toBeGreaterThanOrEqual(rect.x);

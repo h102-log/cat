@@ -1,0 +1,6 @@
+{
+  "name": "nyang-terminal",
+  "version": "0.1.0",
+  "description": "냥터미널 오버레이에 화면 글자 줄의 모양(내용 없이 사각형만)을 알려, 쉬는 고양이가 글자 줄을 밟고 올라가게 한다",
+  "author": { "name": "h102-log" }
+}

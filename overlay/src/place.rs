@@ -1,6 +1,7 @@
-//! 방 안의 고양이 자리: 칸 사각형, 끌어 놓은 px와 비율 사이의 변환, 방마다의 자리와 중력, 저장한 기본값, 마우스로 잡히는 칸과
-//! 커서 구역. Win32를 부르지 않는다 (specs/2026-12-05-cat-drag.md D2·D4·D5, specs/2026-12-05-cat-gravity.md D4·D7·D8,
-//! specs/2026-12-06-cursor-follow.md D1·D4).
+//! 방 안의 고양이 자리: 칸 사각형, 끌어 놓은 px와 비율 사이의 변환, 방마다의 자리, 저장한 기본 자리, 마우스로 잡히는 칸과
+//! 커서 구역. Win32를 부르지 않는다 (specs/2026-12-05-cat-drag.md D2·D4·D5, specs/2026-12-05-cat-gravity.md D4,
+//! specs/2026-12-07-always-floor-no-gravity-menu.md D2·D4, specs/2026-12-06-cursor-follow.md D1·D4,
+//! specs/2026-12-07-text-cat-tower.md D8).
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -32,40 +33,42 @@ pub fn cell(rect: Rect, at: At, size: i32) -> Rect {
 
 /// 마우스로 잡을 수 있는 곳: 칸 가운데 방 안에 든 부분. 칸보다 좁은 방에서 옆방으로 넘친 곳은 잡히지 않는다.
 pub fn hit(rect: Rect, at: At, size: i32) -> Option<Rect> {
-    hit_moved(rect, at, size, 0)
+    hit_moved(rect, at, size, (0, 0))
 }
 
-// [의도] 마우스로 잡히는 칸은 그려진 몸을 따라간다. 제자리 칸을 웹뷰가 알린 만큼 가로로 옮기고 방 안으로 자른다
-// [이유] 따라오기·어슬렁·우다다·달려 돌아오기로 제자리를 떠난 고양이도 그려진 자리에서 끌고 우클릭하고 클릭 ♥를 받아야 한다
-//        (specs/2026-12-06-cursor-follow.md D4). shift는 ws로 들어온 값이라 넘치지 않게 더한다
-/// 제자리 칸을 shift px만큼 가로로 옮긴 칸 가운데 방 안에 든 부분. 방 밖으로 다 나갔으면 None이다.
+// [의도] 마우스로 잡히는 칸은 그려진 몸을 따라간다. 제자리 칸을 웹뷰가 알린 만큼 가로·세로로 옮기고 방 안으로 자른다
+// [이유] 따라오기·어슬렁·우다다·달려 돌아오기로 제자리를 떠난 고양이도 그려진 자리에서 끌고 클릭 ♥를 받아야 한다
+//        (specs/2026-12-06-cursor-follow.md D4). 글자 줄 위에 올라앉은 고양이는 세로로도 떠나 있다
+//        (specs/2026-12-07-text-cat-tower.md D8). shift는 ws로 들어온 값이라 넘치지 않게 더한다
+/// 제자리 칸을 shift(가로, 세로 px. 세로는 아래가 양수)만큼 옮긴 칸 가운데 방 안에 든 부분. 방 밖으로 다 나갔으면 None이다.
 /// 테스트: tests/grab_cell_follows_the_drawn_cat_and_keeps_the_cursor.rs
-pub fn hit_moved(rect: Rect, at: At, size: i32, shift: i32) -> Option<Rect> {
+pub fn hit_moved(rect: Rect, at: At, size: i32, shift: (i32, i32)) -> Option<Rect> {
     let home = cell(rect, at, size);
-    let cell = Rect { x: home.x.saturating_add(shift), ..home };
+    let cell = Rect { x: home.x.saturating_add(shift.0), y: home.y.saturating_add(shift.1), ..home };
     let (left, top) = (cell.x.max(rect.x), cell.y.max(rect.y));
-    let (right, bottom) = (cell.x.saturating_add(cell.w).min(rect.x + rect.w), (cell.y + cell.h).min(rect.y + rect.h));
+    let (right, bottom) = (cell.x.saturating_add(cell.w).min(rect.x + rect.w), cell.y.saturating_add(cell.h).min(rect.y + rect.h));
     (left < right && top < bottom).then_some(Rect { x: left, y: top, w: right - left, h: bottom - top })
 }
 
-/// 그 방 고양이가 제자리에서 가로로 옮겨 그려진 px: 웹뷰가 알린 spots의 도트에 배율을 곱한다. 그 방이 없으면 0(제자리)이다.
-pub fn shift(spots: &[Spot], runtime_id: &str, scale: i32) -> i32 {
-    spots.iter().find(|spot| spot.runtime_id == runtime_id).map_or(0, |spot| spot.x.saturating_mul(scale))
+/// 그 방 고양이가 제자리에서 옮겨 그려진 px(가로, 세로): 웹뷰가 알린 spots의 도트에 배율을 곱한다. spots의 y는 위가 양수라
+/// 화면 세로(아래가 양수)로는 부호를 뒤집는다. 그 방이 없으면 (0, 0)(제자리)이다.
+pub fn shift(spots: &[Spot], runtime_id: &str, scale: i32) -> (i32, i32) {
+    spots.iter().find(|spot| spot.runtime_id == runtime_id).map_or((0, 0), |spot| (spot.x.saturating_mul(scale), spot.y.saturating_mul(scale).saturating_neg()))
 }
 
 // [의도] 쥘 때는 누른 곳이 든 방을 고르고, 쥔 곳은 지금 옮겨진 칸의 왼쪽 위에서 재어 칸 안(0..size-1)으로 자른다
 // [이유] 훅은 누를 때 이미 고양이 칸 위인지 보았다. 끌기 문턱을 넘기 전에 spots가 바뀌면(우다다·따라 걷기 중, 100ms마다)
 //        누른 곳이 옮겨진 칸 밖일 수 있고, 그 칸으로 다시 찾으면 훅은 이미 누름을 삼킨 채 끌기도 터미널 클릭도 없이 사라진다.
-//        칸 안으로 잘라야 쥔 고양이가 커서 밑에 온다. 우클릭 메뉴와 클릭 ♥도 이 길로 고양이를 찾는다
+//        칸 안으로 잘라야 쥔 고양이가 커서 밑에 온다. 클릭 ♥도 이 길로 고양이를 찾는다
 //        (specs/2026-12-06-cursor-follow.md D4)
-/// 방 rect의 고양이를 point(px)에서 쥐었을 때, 지금 그려진 칸(제자리 칸을 shift px만큼 가로로 옮긴 칸)의 왼쪽 위에서 잰
+/// 방 rect의 고양이를 point(px)에서 쥐었을 때, 지금 그려진 칸(제자리 칸을 shift px만큼 옮긴 칸)의 왼쪽 위에서 잰
 /// 쥔 곳(px). 칸 안으로 자른다. point가 그 방 밖이면 None이다.
 /// 테스트: tests/grab_cell_follows_the_drawn_cat_and_keeps_the_cursor.rs
-pub fn grip(rect: Rect, at: At, size: i32, shift: i32, point: (i32, i32)) -> Option<(i32, i32)> {
+pub fn grip(rect: Rect, at: At, size: i32, shift: (i32, i32), point: (i32, i32)) -> Option<(i32, i32)> {
     zone(rect).filter(|zone| contains(*zone, point.0, point.1))?;
     let cell = cell(rect, at, size);
     let inside = |px: i32| px.clamp(0, size - 1);
-    Some((inside(point.0.saturating_sub(cell.x.saturating_add(shift))), inside(point.1 - cell.y)))
+    Some((inside(point.0.saturating_sub(cell.x.saturating_add(shift.0))), inside(point.1.saturating_sub(cell.y.saturating_add(shift.1)))))
 }
 
 // [의도] 커서에 반응하는 구역은 그 방 사각형 전체다. 커서와 고양이 사이의 거리는 엔진이 도트로 재어 행동을 나눈다
@@ -135,99 +138,52 @@ pub fn drag_to(rect: Rect, size: i32, want: (i32, i32), keep: At) -> At {
 
 // [이유] 사용자가 바닥을 방 아랫변으로 골랐고, 입력줄과 겹치는 문제(docs/06의 Q2)로 처음 기본 자리의 높이가 바뀌면
 //        바닥도 함께 옮기기로 했다(specs/2026-12-05-cat-gravity.md D4). 그래서 값을 따로 적지 않고 `At::HOME`에서 가져온다
-/// 떨어지는 고양이가 내려앉는 세로 자리.
+/// 놓인 고양이가 내려앉는 세로 자리.
 pub const FLOOR: f64 = At::HOME.y;
 
-// [의도] 메뉴로 "놓으면 떨어지기"를 켤 때 공중의 고양이가 제자리를 떠나 그려져 있으면, 가로 자리를 끌어 놓기와 같은 변환으로
-//        그려진 자리에 접어 넣는다. 바닥의 고양이, 제자리에 그려진 고양이, 중력을 끄는 때는 그대로 둔다
-// [이유] 켜면 세로 자리만 바닥으로 바뀌고(`Places::toggled`) 엔진은 자리가 바뀐 고양이를 새 자리로 떨어뜨린다. 가로 자리가
-//        제자리 그대로면 따라오기·눌러앉기로 떠나 있던 고양이가 제자리 위로 순간이동한 뒤 떨어진다. 바닥의 고양이는 자리를 바꾸면
-//        엔진이 낙하로 보므로 건드리지 않는다. 그려진 자리는 ws로 들어온 shift라 방 안으로 먼저 자른다
-//        (specs/2026-12-06-cursor-follow.md D4, specs/2026-12-05-cat-gravity.md D8)
-/// 메뉴로 중력을 뒤집기 전에 둘 그 방 고양이의 자리. gravity는 뒤집기 전의 값이고, shift는 제자리에서 가로로 옮겨 그려진 px다.
-/// 테스트: tests/gravity_from_the_menu_drops_a_wandered_cat_where_it_is_drawn.rs
-pub fn folded(rect: Rect, at: At, size: i32, shift: i32, gravity: bool) -> At {
-    if gravity || shift == 0 || at.y == FLOOR {
-        return at;
-    }
-    let cell = cell(rect, at, size);
-    let drawn = cell.x.saturating_add(shift).max(rect.x).min(rect.x.saturating_add(rect.w));
-    At { x: drag_to(rect, size, (drawn, cell.y), at).x, ..at }
-}
-
-/// 고양이 한 마리의 자리와, 놓으면 바닥으로 떨어지는지(우클릭 메뉴 "놓으면 떨어지기").
-#[derive(Debug, Clone, Copy, PartialEq)]
-pub struct Home {
-    pub at: At,
-    pub gravity: bool,
-}
-
-impl Home {
-    /// 처음 기본값: 방 아랫변 가운데, 떨어지지 않음.
-    pub const FIRST: Home = Home { at: At::HOME, gravity: false };
-}
-
-impl From<At> for Home {
-    fn from(at: At) -> Home {
-        Home { at, gravity: false }
-    }
-}
-
-// [의도] 방마다 자리와 중력을 따로 기억하고, 처음 보는 방은 그때의 기본값(마지막으로 놓았거나 메뉴로 바꾼 고양이의 것)으로
-//        굳힌다. 사라진 방도 지우지 않는다
-// [이유] 사용자가 "옮긴 고양이만 움직이고, 마지막에 놓은 자리가 새 방의 기본 자리"를 골랐고(끌기 스펙 D2) 중력도 같은 규칙을
-//        따르게 했다(specs/2026-12-05-cat-gravity.md D7). 탭을 바꾸면 분할 창이 사라졌다가 같은 RuntimeId로 돌아오므로
-//        (CLAUDE.md "실험으로 확인된 구현 제약") 지우면 돌아온 고양이가 기본 자리로 튄다
-/// 방(분할 창 RuntimeId)마다의 고양이 자리·중력과, 새 방이 받을 기본값.
+// [의도] 방마다 자리를 따로 기억하고, 처음 보는 방은 그때의 기본 자리(마지막으로 놓은 고양이의 자리)로 굳힌다.
+//        사라진 방도 지우지 않는다. 놓인 자리의 세로는 언제나 바닥이고, 쥔 동안에만 바닥을 떠난다
+// [이유] 사용자가 "옮긴 고양이만 움직이고, 마지막에 놓은 자리가 새 방의 기본 자리"를 골랐다(끌기 스펙 D2). 그 뒤 "놓으면
+//        떨어지기"를 고르는 메뉴를 없애고 "항상 바닥에 위치함. 드래그앤드랍은 그대로"를 골라, 끄는 동안은 커서를 따라가고
+//        놓으면 그 가로 자리의 바닥에 놓인다(specs/2026-12-07-always-floor-no-gravity-menu.md D1·D2·D3). 탭을 바꾸면
+//        분할 창이 사라졌다가 같은 RuntimeId로 돌아오므로(CLAUDE.md "실험으로 확인된 구현 제약") 지우면 돌아온 고양이가
+//        기본 자리로 튄다
+/// 방(분할 창 RuntimeId)마다의 고양이 자리와, 새 방이 받을 기본 자리.
 /// 테스트: tests/new_rooms_take_the_last_dropped_place.rs,
-///         tests/gravity_drops_to_the_floor_and_new_rooms_follow_the_last_touched_cat.rs
+///         tests/dropped_cats_land_on_the_floor_and_new_rooms_take_that_place.rs
 pub struct Places {
-    default: Home,
-    rooms: HashMap<String, Home>,
+    default: At,
+    rooms: HashMap<String, At>,
     /// 방마다 사용자가 그 고양이를 클릭한 횟수. 오버레이를 띄운 뒤부터 세고 저장하지 않는다.
     pets: HashMap<String, u32>,
 }
 
 impl Places {
-    pub fn new(default: impl Into<Home>) -> Places {
-        Places { default: default.into(), rooms: HashMap::new(), pets: HashMap::new() }
+    pub fn new(default: At) -> Places {
+        Places { default, rooms: HashMap::new(), pets: HashMap::new() }
     }
 
+    /// 새 방이 받을 자리. `home.json`에 저장하는 값이다.
     pub fn default_place(&self) -> At {
-        self.default.at
-    }
-
-    /// 새 방이 받을 자리와 중력. `home.json`에 저장하는 값이다.
-    pub fn default_home(&self) -> Home {
         self.default
-    }
-
-    /// 그 방의 것. 처음 보는 방은 지금의 기본값을 받는다.
-    fn room(&mut self, runtime_id: &str) -> &mut Home {
-        self.rooms.entry(runtime_id.to_string()).or_insert(self.default)
     }
 
     /// 그 방의 자리. 처음 보는 방은 지금의 기본 자리를 받는다.
     pub fn of(&mut self, runtime_id: &str) -> At {
-        self.room(runtime_id).at
+        *self.rooms.entry(runtime_id.to_string()).or_insert(self.default)
     }
 
-    /// 그 방의 고양이가 놓으면 떨어지는지.
-    pub fn gravity(&self, runtime_id: &str) -> bool {
-        self.rooms.get(runtime_id).unwrap_or(&self.default).gravity
-    }
-
-    /// 끄는 동안: 그 방의 자리만 바꾼다. 떨어지는 고양이도 쥔 동안에는 끄는 대로 간다.
+    /// 끄는 동안: 그 방의 자리만 바꾼다. 쥔 고양이는 가로·세로 모두 끄는 대로 간다.
     pub fn moved(&mut self, runtime_id: &str, at: At) {
-        self.room(runtime_id).at = at;
+        self.rooms.insert(runtime_id.to_string(), at);
     }
 
-    /// 놓았다: 그 방의 자리와 기본값을 바꾸고 놓인 자리를 낸다. 떨어지는 고양이는 놓은 곳 아래의 바닥에 놓인다.
+    /// 놓았다: 그 방의 고양이를 놓은 곳 아래의 바닥에 두고, 그 자리를 기본 자리로 삼아 낸다.
     pub fn dropped(&mut self, runtime_id: &str, at: At) -> At {
-        let room = self.room(runtime_id);
-        room.at = if room.gravity { At { y: FLOOR, ..at } } else { at };
-        self.default = *room;
-        self.default.at
+        let landed = At { y: FLOOR, ..at };
+        self.rooms.insert(runtime_id.to_string(), landed);
+        self.default = landed;
+        landed
     }
 
     /// 그 방의 고양이를 클릭한 횟수. 클릭한 적이 없으면 0이다.
@@ -235,7 +191,7 @@ impl Places {
         self.pets.get(runtime_id).copied().unwrap_or(0)
     }
 
-    // [의도] 클릭은 횟수로 세어 방 목록에 싣는다. 자리·중력과 달리 새 방의 기본값이 되지 않고 파일에도 남기지 않는다
+    // [의도] 클릭은 횟수로 세어 방 목록에 싣는다. 자리와 달리 새 방의 기본값이 되지 않고 파일에도 남기지 않는다
     // [이유] 엔진은 이 값이 늘어난 방 목록을 받았을 때만 ♥를 띄운다. 방 목록은 상태라서 같은 목록이 다시 가도 두 번 뜨지 않고,
     //        한 번뿐인 사건을 따로 보내는 길을 만들지 않아도 된다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
     /// 그 방의 고양이를 클릭했다: 횟수를 하나 올리고 새 값을 낸다.
@@ -245,49 +201,31 @@ impl Places {
         *pets = pets.wrapping_add(1);
         *pets
     }
-
-    /// 메뉴에서 "놓으면 떨어지기"를 골랐다: 그 방의 중력을 뒤집고 새 값을 낸다. 켰으면 있던 곳 아래의 바닥으로 보내고,
-    /// 껐으면 있던 자리에 둔다. 그 방의 것이 기본값이 된다.
-    pub fn toggled(&mut self, runtime_id: &str) -> bool {
-        let room = self.room(runtime_id);
-        room.gravity = !room.gravity;
-        if room.gravity {
-            room.at.y = FLOOR;
-        }
-        self.default = *room;
-        self.default.gravity
-    }
 }
 
 // [이유] 포트·토큰을 둔 `install.json`은 여러 곳에서 통째로 다시 쓴다(`cat_broker::install::save`). 같은 파일에 실으면
 //        그때마다 자리를 함께 넘겨야 해서 파일을 따로 둔다
 const HOME: &str = "home.json";
 
-/// 저장한 기본값. 파일이 없거나, 읽을 수 없거나, 0–1을 벗어난 자리거나, `gravity`가 참·거짓이 아니면 처음 기본값(`Home::FIRST`)이다.
-/// `gravity`가 없는 파일(끌기만 있던 때의 것)은 떨어지지 않음으로 읽는다.
+// [의도] 저장한 자리의 세로와 `gravity`는 읽지 않는다. 가로만 받아 바닥에 둔다
+// [이유] 예전 빌드는 공중에 놓은 자리(y < 1)와 "놓으면 떨어지기"(`gravity`)를 이 파일에 적었다. 메뉴를 없애고 고양이를 늘
+//        바닥에 두기로 했으므로(specs/2026-12-07-always-floor-no-gravity-menu.md D4) 옛 파일을 그대로 읽으면 새 방의
+//        고양이가 공중에 뜬다. 파일의 모양(`x`·`y`가 0–1인 수)은 전처럼 따져, 깨진 파일은 처음 기본 자리로 읽는다
+/// 저장한 기본 자리. 파일이 없거나, 읽을 수 없거나, 0–1을 벗어난 자리면 처음 기본 자리(`At::HOME`)다.
+/// 세로는 파일에 무엇이 적혀 있든 바닥(`FLOOR`)으로 읽고, 다른 필드(예전의 `gravity`)는 보지 않는다.
 /// 테스트: tests/saved_home_is_read_back_and_bad_files_fall_back.rs,
-///         tests/gravity_drops_to_the_floor_and_new_rooms_follow_the_last_touched_cat.rs
-pub fn load(dir: &Path) -> Home {
+///         tests/dropped_cats_land_on_the_floor_and_new_rooms_take_that_place.rs
+pub fn load(dir: &Path) -> At {
     let within = |ratio: f64| (0.0..=1.0).contains(&ratio);
     let read = || {
-        let saved: serde_json::Value = serde_json::from_str(&std::fs::read_to_string(dir.join(HOME)).ok()?).ok()?;
-        let gravity = match saved.get("gravity") {
-            Some(gravity) => gravity.as_bool()?,
-            None => false,
-        };
-        let at: At = serde_json::from_value(saved).ok()?;
-        (within(at.x) && within(at.y)).then_some(Home { at, gravity })
+        let at: At = serde_json::from_str(&std::fs::read_to_string(dir.join(HOME)).ok()?).ok()?;
+        (within(at.x) && within(at.y)).then_some(At { y: FLOOR, ..at })
     };
-    read().unwrap_or(Home::FIRST)
+    read().unwrap_or(At::HOME)
 }
 
-/// 자리의 `x`·`y`에 `gravity`를 더해 쓴다. 떨어지지 않으면 `gravity`를 빼, 끌기만 있던 때의 파일과 같은 글자다.
-pub fn save(dir: &Path, home: impl Into<Home>) -> std::io::Result<()> {
-    let home = home.into();
-    let mut saved = serde_json::to_value(home.at)?;
-    if home.gravity {
-        saved["gravity"] = true.into();
-    }
+/// 자리의 `x`·`y`만 쓴다. 끌기만 있던 때의 파일과 같은 글자다.
+pub fn save(dir: &Path, at: At) -> std::io::Result<()> {
     std::fs::create_dir_all(dir)?;
-    std::fs::write(dir.join(HOME), serde_json::to_string(&saved)?)
+    std::fs::write(dir.join(HOME), serde_json::to_string(&at)?)
 }

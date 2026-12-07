@@ -1,7 +1,7 @@
-//! 전역 저수준 마우스 훅. 방 고양이의 칸 위에서 누른 왼쪽·오른쪽 단추만 가로채 추적 스레드에 끌기와 우클릭을 알리고,
+//! 전역 저수준 마우스 훅. 방 고양이의 칸 위에서 누른 왼쪽 단추만 가로채 추적 스레드에 끌기와 클릭을 알리고,
 //! 고양이 구역 안에서 움직인 커서를 알린다. 무엇을 삼킬지는 `drag.rs`가, 커서를 언제 알릴지는 `near.rs`가 정하고,
-//! 여기는 훅을 걸고 사건을 옮기기만 한다 (specs/2026-12-05-cat-drag.md D1·D3, specs/2026-12-05-cat-gravity.md D1·D6,
-//! specs/2026-12-06-cursor-proximity.md D3·D8).
+//! 여기는 훅을 걸고 사건을 옮기기만 한다 (specs/2026-12-05-cat-drag.md D1·D3, specs/2026-12-06-cursor-proximity.md D3·D8,
+//! specs/2026-12-07-always-floor-no-gravity-menu.md D1).
 use std::cell::RefCell;
 use std::sync::atomic::{AtomicU32, AtomicU64, Ordering};
 use std::sync::mpsc::Sender;
@@ -21,11 +21,13 @@ use windows::Win32::UI::WindowsAndMessaging::{
     WM_MOUSEMOVE, WM_MOUSEWHEEL, WM_RBUTTONDOWN, WM_RBUTTONUP, WM_XBUTTONDOWN, WM_XBUTTONUP, WindowFromPoint,
 };
 
-use crate::drag::{Drag, Event, Signal};
-use crate::menu::Menu;
+use crate::drag::{self, Drag, Signal};
 use crate::near::{Filter, Input};
 use crate::place::{self, HitBox};
 use crate::win::Wake;
+
+// 상태 기계(`drag.rs`)가 적어 둔 메시지 번호가 Windows의 값과 같은지 컴파일할 때 본다
+const _: () = assert!(WM_MOUSEMOVE == drag::MOVE && WM_LBUTTONDOWN == drag::LEFT_DOWN && WM_LBUTTONUP == drag::LEFT_UP);
 
 // 다시 보낸 클릭에 다는 표식(`dwExtraInfo`). 훅이 자기가 보낸 클릭을 다시 삼키지 않게 한다. 값은 "nyan"의 글자 코드다.
 const REPLAY_MARK: usize = 0x6e79_616e;
@@ -63,8 +65,6 @@ struct Hook {
     wake: Sender<Wake>,
     boxes: Arc<Mutex<Vec<HitBox>>>,
     drag: Drag,
-    /// 우클릭 메뉴. 메뉴 밖을 누르면 닫으라고 알린다.
-    menu: Menu,
     /// 추적 스레드를 마지막으로 깨운 때.
     pulled: Instant,
     /// 이 스레드. 삼킨 클릭을 다시 보내라고 자기 메시지 큐에 알리는 데 쓴다.
@@ -99,9 +99,7 @@ fn swallows(message: u32, info: &MSLLHOOKSTRUCT) -> bool {
     HOOK.with(|hook| {
         let Ok(mut hook) = hook.try_borrow_mut() else { return false };
         let Some(hook) = hook.as_mut() else { return false };
-        // 메뉴는 전경 창이 아니라서 밖을 눌러도 저절로 닫히지 않는다(`menu.rs`). 그 누름은 여느 때처럼 흘러간다
         if matches!(message, WM_LBUTTONDOWN | WM_RBUTTONDOWN | WM_MBUTTONDOWN | WM_XBUTTONDOWN) {
-            hook.menu.pressed(info.pt);
             PRESSES.fetch_add(1, Ordering::Relaxed);
         }
         LAST_POINT.store(((info.pt.x as u32 as u64) << 32) | info.pt.y as u32 as u64, Ordering::Relaxed);
@@ -123,19 +121,13 @@ fn swallows(message: u32, info: &MSLLHOOKSTRUCT) -> bool {
         if let Some(live) = near.and_then(|input| hook.near.step(input, Instant::now())) {
             let _ = hook.wake.send(Wake::Near { live });
         }
-        let event = match message {
-            WM_MOUSEMOVE => Event::Move { x, y },
-            WM_LBUTTONUP => Event::Up { x, y },
-            WM_LBUTTONDOWN => Event::Down { x, y, cat: cat_at(&hook.boxes, info.pt) },
-            WM_RBUTTONUP => Event::RightUp,
-            WM_RBUTTONDOWN => Event::RightDown { x, y, cat: cat_at(&hook.boxes, info.pt) },
-            _ => return false,
-        };
+        // 오른쪽 단추는 커서 근접과 누름 수에만 쓰고 삼키지 않는다. 고양이 칸 위의 우클릭도 터미널에 닿는다
+        // (`drag::event`, specs/2026-12-07-always-floor-no-gravity-menu.md D1)
+        let Some(event) = drag::event(message, x, y, || cat_at(&hook.boxes, info.pt)) else { return false };
         let step = hook.drag.step(event);
         let signal = match step.signal {
             Some(Signal::Grab { wt, x, y }) => Some(Wake::Grab { wt, x, y }),
             Some(Signal::Drop { x, y }) => Some(Wake::Drop { x, y }),
-            Some(Signal::Menu { wt, x, y }) => Some(Wake::Menu { wt, x, y }),
             Some(Signal::Pet { wt, x, y }) => Some(Wake::Pet { wt, x, y }),
             // 끄는 동안의 이동은 PULL_EVERY에 한 번만 알린다. 마우스는 초당 수백 번 움직인다
             None if message == WM_MOUSEMOVE && hook.drag.dragging() && hook.pulled.elapsed() >= PULL_EVERY => Some(Wake::Pull),
@@ -189,13 +181,13 @@ pub struct Mouse {
 }
 
 impl Mouse {
-    pub fn start(wake: Sender<Wake>, menu: Menu) -> Mouse {
+    pub fn start(wake: Sender<Wake>) -> Mouse {
         let boxes = Arc::new(Mutex::new(Vec::new()));
         let shared = boxes.clone();
         std::thread::spawn(move || unsafe {
             // 끌기 문턱은 Windows의 값(`SM_CXDRAG`·`SM_CYDRAG`, 기본 4px)을 쓴다
             let drag = Drag::new(GetSystemMetrics(SM_CXDRAG), GetSystemMetrics(SM_CYDRAG));
-            HOOK.with(|hook| *hook.borrow_mut() = Some(Hook { wake, boxes: shared, drag, menu, pulled: Instant::now(), thread: GetCurrentThreadId(), near: Filter::new() }));
+            HOOK.with(|hook| *hook.borrow_mut() = Some(Hook { wake, boxes: shared, drag, pulled: Instant::now(), thread: GetCurrentThreadId(), near: Filter::new() }));
             let module = GetModuleHandleW(None).ok().map(|module| HINSTANCE(module.0));
             if let Err(error) = SetWindowsHookExW(WH_MOUSE_LL, Some(on_mouse), module, 0) {
                 eprintln!("마우스 훅을 걸지 못해 고양이를 끌 수 없습니다: {error}");

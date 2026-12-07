@@ -8,7 +8,7 @@ import { expect, it } from "vitest";
 import { spotsSender } from "../overlay/route";
 import type { Dot } from "../src/near";
 import { HOME_AT, homeOf, type At, type Rect } from "../src/rooms";
-import { oneShotMs } from "../src/situation";
+import { oneShotMs, runMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, World } from "../src/world";
@@ -167,7 +167,7 @@ it("눌러앉은 고양이는 1분 안에 멈추고, 그 창의 다음 유휴 �
   }
 });
 
-it("눌러앉은 고양이의 세션 상태가 바뀌면 그 자리에서 달려 돌아와 0.5초 안에 제자리에서 새 상황을 그린다", () => {
+it("눌러앉은 고양이의 세션 상태가 바뀌면 그 자리에서 초당 96도트로 달려 돌아와 제자리에서 새 상황을 그린다", () => {
   const { w, roll } = rolling();
   const { t: done, frame } = playUntilDone(w, roll, 0.55, rested(w));
   const x = awayOf(frame);
@@ -178,7 +178,9 @@ it("눌러앉은 고양이의 세션 상태가 바뀌면 그 자리에서 달려
   expect(room(first, "r1").stay).toBeUndefined();
   expect(r1Cat(first).name).toBe("zoomies_run");
   expect(Math.abs(awayOf(first))).toBeLessThanOrEqual(Math.abs(x));
-  for (; room(w.frame(t, 1), "r1").dash; t += STEP) expect(t - done).toBeLessThan(TUNING.dashMaxMs + 2 * STEP);
+  // [의도] 달려 돌아오는 데는 거리만큼(초당 96도트) 걸린다
+  // [이유] specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2. 전에는 길어야 0.5초로 맞춰 먼 데서는 더 빨리 달렸다
+  for (; room(w.frame(t, 1), "r1").dash; t += STEP) expect(t - done).toBeLessThan(runMs(x) + 2 * STEP);
   expect(r1Cat(w.frame(t, 1))).toMatchObject({ name: "chatter_alert", x: HOME.x });
 });
 
@@ -310,49 +312,4 @@ it("걸어 돌아가는 고양이 자신에게 ask()로 시킨 동작은 하지 
     if (t > start + 60_000) throw new Error("걸어 돌아가기가 끝나지 않는다");
   }
   expect(asked).toBe(2);
-});
-
-it("공중에서 떠나 있는(눌러앉은) 고양이에 메뉴로 중력을 켜 그려진 자리를 접어 넣은 at이 오면, 그 자리에서 곧게 떨어져 가로로 튀지 않는다", () => {
-  // 오버레이는 떠나 있는 공중 고양이의 중력을 켜면 at.x를 그려진 자리로, at.y를 바닥으로 바꿔 gravity와 함께 보낸다
-  const rect: Rect = { x: 0, y: 0, w: 1000, h: 400 };
-  const air: At = { x: 0.5, y: 0.3 };
-  const one = (at: At, cursor: Dot | null, gravity = false): Room[] => [
-    { runtime_id: "r1", rect, at, ...(gravity && { gravity }), ...(cursor && { cursor }) },
-  ];
-  const { w, roll } = rolling();
-  w.setRooms(one(air, null), 0);
-  w.apply(session("a", "r1", "idle"));
-  let t = 0;
-  for (; t < PAUSED; t += STEP) w.frame(t, 1);
-  for (; w.frame(t, 1).rooms[0].act !== undefined; t += STEP) if (t > PAUSED + 60_000) throw new Error("유휴 동작이 끝나지 않는다");
-  // 칸 왼쪽 40도트의 커서에 다가가 놀고(0.55: 따라오기, 눌러앉기) 그 자리에 눌러앉는다
-  w.setRooms(one(air, { x: -40, y: 24 }), t);
-  roll.value = 0.55;
-  w.frame(t, 1);
-  roll.value = 0;
-  let frame: Frame;
-  for (t += STEP; ; t += STEP) {
-    frame = w.frame(t, 1);
-    if (frame.rooms[0].near === undefined) break;
-    if (t > PAUSED + 120_000) throw new Error("반응이 끝나지 않는다");
-  }
-  w.setRooms(one(air, null), t);
-  frame = w.frame((t += STEP), 1);
-  expect(frame.rooms[0].stay).toBe(true);
-  const cat = frame.sprites.find((sprite) => sprite.kind === "cat")!;
-  const home = homeOf(rect, air, atlas.cell);
-  expect(Math.abs(cat.x - home.x)).toBeGreaterThan(TUNING.squatMinDots);
-  // 그려진 자리를 접어 넣은 at: 가로는 그려진 칸, 세로는 바닥
-  const folded: At = { x: (cat.x - rect.x + 0.5) / (rect.w - atlas.cell), y: 1 };
-  expect(homeOf(rect, folded, atlas.cell).x).toBe(cat.x);
-  w.setRooms(one(folded, null, true), (t += STEP));
-  const seen = new Set<string>();
-  for (const end = t + 2000; t < end; t += 10) {
-    const each = w.frame(t, 1);
-    const body = each.sprites.find((sprite) => sprite.kind === "cat")!;
-    seen.add(each.rooms[0].situation);
-    expect(body.x, `${each.rooms[0].situation} ${body.name}`).toBe(cat.x);
-    expect(each.spots).toEqual([]);
-  }
-  expect([...seen]).toEqual(["D4", "D5", "A2"]);
 });

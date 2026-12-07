@@ -11,9 +11,8 @@ use cat_broker::state::{At, Dot, Presence, Rect, Room, Spot, Tab};
 use tauri::{AppHandle, Manager, WebviewUrl, WebviewWindowBuilder};
 
 use crate::geometry::{self, Place};
-use crate::menu::Menu;
 use crate::mouse::{self, Mouse};
-use crate::place::{self, HitBox, Home, Places};
+use crate::place::{self, HitBox, Places};
 use crate::rhythm::{Focus, Rhythm};
 use crate::track::{self, Seen};
 use crate::uia::{PaneElement, TabElement, Uia};
@@ -43,8 +42,10 @@ struct Tracked {
     bounds: Option<Rect>,
     /// 마지막으로 본 오버레이 창의 cloak 값. 바뀔 때만 로그를 남긴다.
     cloaked: u32,
-    /// 보관한 분할 창 요소와, 마지막으로 읽은 창 기준 사각형.
+    /// 보관한 분할 창 요소와 그 방 사각형(창 기준). 사각형은 마지막으로 읽은 값에서 겹침을 푼 값이다(`geometry::untangle`).
     panes: Vec<(PaneElement, Option<Rect>)>,
+    /// `panes`와 같은 순서로, 마지막으로 UIA에서 읽은 그대로의 창 기준 사각형. 바뀜과 다시 찾기는 이 값으로 본다.
+    read: Vec<Option<Rect>>,
     found_at: Instant,
     /// 보관한 탭 머리 요소. 분할 창을 다시 찾을 때만 함께 찾는다.
     tabs: Vec<TabElement>,
@@ -71,7 +72,7 @@ struct Near {
     dot: Dot,
 }
 
-/// home은 고양이의 기본 자리와 중력을 읽고 쓸 데이터 폴더다. `--settings`나 `--port`를 준 실행은 None이다(끌기 스펙 D8).
+/// home은 고양이의 기본 자리를 읽고 쓸 데이터 폴더다. `--settings`나 `--port`를 준 실행은 None이다(끌기 스펙 D8).
 pub fn spawn(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<PathBuf>) {
     std::thread::spawn(move || run(handle, app, port, token, home));
 }
@@ -96,23 +97,19 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
     app.on_spots(move || {
         let _ = spotted.send(Wake::Spots);
     });
-    let menu = Menu::start(wake.clone());
-    let mouse = Mouse::start(wake.clone(), menu.clone());
+    let mouse = Mouse::start(wake.clone());
     let hooks = Hooks::start(wake);
-    // [의도] 고양이 자리의 주인은 이 스레드다. 방마다의 자리와 중력, 누가 쥐였는지, 마우스가 잡을 칸을 모두 여기서 정한다
+    // [의도] 고양이 자리의 주인은 이 스레드다. 방마다의 자리, 누가 쥐였는지, 마우스가 잡을 칸을 모두 여기서 정한다
     // [이유] 분할 창의 사각형을 아는 곳이 여기뿐이고, 웹뷰는 브로커 ws만 쓴다(끌기 스펙 D5). 떨어질 자리도 여기서 정해 `at`으로
     //        보내고, 그 사이의 낙하는 엔진이 그린다(specs/2026-12-05-cat-gravity.md D9)
-    let mut places = Places::new(home.as_deref().map_or(Home::FIRST, place::load));
+    let mut places = Places::new(home.as_deref().map_or(At::HOME, place::load));
     let mut held: Option<Held> = None;
-    // 우클릭 메뉴를 띄워 둔 고양이(요청 번호, WT 창, 방)와 지금까지 띄운 메뉴 수. 번호가 맞는 선택만 받는다
-    let mut asked: Option<(u32, isize, String)> = None;
-    let mut menus = 0u32;
     let mut trail_at: Option<Instant> = None;
     let mut boxes: Vec<HitBox> = Vec::new();
     // 웹뷰가 알린 창마다의 spots. 히트 박스를 만들 때 브로커에서 읽어 두고, 누른 고양이를 쥘 때(`grab`)도 이 값으로
     // 쥔 곳을 잰다
     let mut spots: HashMap<isize, Vec<Spot>> = HashMap::new();
-    // [의도] 커서 근접: 훅이 구역 안의 이동을 알리면 커서를 읽어 그 방의 `cursor`로 보내고, 나가거나 단추·휠·키보드·쥠·메뉴가
+    // [의도] 커서 근접: 훅이 구역 안의 이동을 알리면 커서를 읽어 그 방의 `cursor`로 보내고, 나가거나 단추·휠·키보드·쥠이
     //        있거나 구역이 옮겨지면 지운다
     // [이유] 각본은 엔진이 짜고 오버레이는 커서 자리만 잰다(specs/2026-12-06-cursor-proximity.md D7·D8·D9). 자리를 아는 곳이 여기뿐이다
     let mut near: Option<Near> = None;
@@ -164,8 +161,6 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
         let mut moved = false;
         // 이번에 놓은 고양이와 뗀 자리
         let mut released: Option<(Held, i32, i32)> = None;
-        // 이번에 메뉴의 "놓으면 떨어지기"를 고른 고양이(WT 창, 방)
-        let mut picked: Option<(isize, String)> = None;
         let mut relocate = false;
         for wake in first.into_iter().chain(woken.try_iter()) {
             match wake {
@@ -175,15 +170,6 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
                 Wake::Pull => trail_at = Some(Instant::now() + TRAIL),
                 // 이 스레드가 먼저 끌기를 접었으면(방이 사라짐 등) 쥔 것이 없다
                 Wake::Drop { x, y } => released = held.take().map(|was| (was, x, y)),
-                Wake::Menu { wt, x, y } => {
-                    if let Some(cat) = grab(&windows, &mut places, &spots, wt, x, y) {
-                        menus = menus.wrapping_add(1);
-                        menu.show(menus, places.gravity(&cat.runtime_id));
-                        asked = Some((menus, wt, cat.runtime_id));
-                    }
-                }
-                // 그 메뉴를 띄운 뒤에 다른 고양이의 메뉴를 띄웠으면 번호가 다르다
-                Wake::Picked { id } => picked = asked.take_if(|(asked, ..)| *asked == id).map(|(_, wt, runtime_id)| (wt, runtime_id)),
                 // 끌지 않고 뗀 클릭: 누른 자리의 고양이를 쓰다듬었다. 횟수를 올린 방 목록을 곧바로 내보낸다
                 // (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
                 Wake::Pet { wt, x, y } => {
@@ -253,8 +239,8 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             for wt in present {
                 if !windows.contains_key(&wt) {
                     if let Some(overlay) = attach(&handle, wt, port, &token) {
-                        let (panes, tabs, memory) = (Vec::new(), Vec::new(), BTreeMap::new());
-                        windows.insert(wt, Tracked { overlay, bounds: None, cloaked: 0, panes, found_at: Instant::now(), tabs, memory, unsettled: false });
+                        let (panes, read, tabs, memory) = (Vec::new(), Vec::new(), Vec::new(), BTreeMap::new());
+                        windows.insert(wt, Tracked { overlay, bounds: None, cloaked: 0, panes, read, found_at: Instant::now(), tabs, memory, unsettled: false });
                         changed_at = Instant::now();
                         eprintln!("WT 창 {wt}에 오버레이 창 {overlay}를 붙였습니다");
                     }
@@ -332,39 +318,30 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             }
         }
 
-        // 놓은 고양이: 뗀 자리에(떨어지는 고양이는 그 아래의 바닥에) 두고, 그 자리를 새로 생기는 방의 기본 자리로 삼아
-        // 저장한다(끌기 스펙 D2)
+        // [의도] 놓은 고양이: 뗀 곳 아래의 바닥에 두고, 그 자리를 새로 생기는 방의 기본 자리로 삼아 저장한다. 뗀 순간 그 방이
+        //        보이지 않아 뗀 곳을 잴 수 없으면 마지막으로 끌려간 자리 아래의 바닥에 둔다
+        // [이유] 사용자가 "항상 바닥에 위치함"을 골랐다(specs/2026-12-07-always-floor-no-gravity-menu.md D2, 끌기 스펙 D2).
+        //        잴 수 없다고 그대로 두면 끄는 동안의 자리(공중)가 그 방에 남아, 방이 돌아왔을 때 고양이가 공중에 떠 있다
         if let Some((was, x, y)) = released {
-            if let Some(at) = pull(&windows, &mut places, &was, (x, y)) {
-                places.dropped(&was.runtime_id, at);
-                save(home.as_deref(), &places);
-            }
-            publish(&app, &windows, &mut places, was.wt, held.as_ref(), near.as_ref(), typing.as_ref());
-        }
-        // 메뉴에서 고른 고양이: 떨어지기를 뒤집는다. 켰으면 있던 곳 아래의 바닥으로 가고, 그 고양이의 것이 새로 생기는 방의
-        // 기본값이 된다(specs/2026-12-05-cat-gravity.md D7·D8). 공중에서 제자리를 떠나 그려진 고양이는 먼저 가로 자리를
-        // 웹뷰가 마지막으로 알린 그려진 자리로 접어 넣는다(`place::folded`, specs/2026-12-06-cursor-follow.md D4)
-        if let Some((wt, runtime_id)) = picked {
-            if let Some(tracked) = windows.get(&wt) {
-                if let Some(rect) = tracked.panes.iter().find(|(element, _)| element.runtime_id == runtime_id).and_then(|(_, rect)| *rect) {
-                    let size = cell_size(tracked.overlay);
-                    let shift = place::shift(&app.spots(wt as u64), &runtime_id, size / place::CELL);
-                    let at = place::folded(rect, places.of(&runtime_id), size, shift, places.gravity(&runtime_id));
-                    places.moved(&runtime_id, at);
-                }
-            }
-            places.toggled(&runtime_id);
+            let at = pull(&windows, &mut places, &was, (x, y)).unwrap_or_else(|| places.of(&was.runtime_id));
+            places.dropped(&was.runtime_id, at);
             save(home.as_deref(), &places);
-            publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref(), typing.as_ref());
+            publish(&app, &windows, &mut places, was.wt, held.as_ref(), near.as_ref(), typing.as_ref());
         }
         // 쥔 고양이: 깨어날 때마다 커서를 따라 옮긴다. 자리가 그대로면 브로커가 내보내지 않는다
         if let Some(now) = held.take() {
-            // [의도] 커서를 읽지 못하거나 그 방이 사라졌으면 끌기를 접는다
-            // [이유] 잠금 화면이나 UAC 화면이 뜬 동안 뗀 단추는 훅에 오지 않는다. 그 화면에서는 커서도 읽히지 않는다
+            // [의도] 커서를 읽지 못하거나 그 방이 사라졌으면 끌기를 접고, 마지막으로 끌려간 자리 아래의 바닥에 놓은 것으로 친다
+            // [이유] 잠금 화면이나 UAC 화면이 뜬 동안 뗀 단추는 훅에 오지 않는다. 그 화면에서는 커서도 읽히지 않는다.
+            //        접기만 하면 그 고양이가 공중에 남으므로 놓은 것과 같이 바닥에 둔다
+            //        (specs/2026-12-07-always-floor-no-gravity-menu.md D2)
             let wt = now.wt;
             if let Some(at) = win::cursor().and_then(|cursor| pull(&windows, &mut places, &now, cursor)) {
                 places.moved(&now.runtime_id, at);
                 held = Some(now);
+            } else {
+                let at = places.of(&now.runtime_id);
+                places.dropped(&now.runtime_id, at);
+                save(home.as_deref(), &places);
             }
             publish(&app, &windows, &mut places, wt, held.as_ref(), near.as_ref(), typing.as_ref());
         }
@@ -374,8 +351,8 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
             near_live = false;
             relocate = true;
         }
-        if relocate || held.is_some() || menu.is_open() {
-            let now = if near_live && held.is_none() && !menu.is_open() { locate(&windows, &mut places, mouse::last_point()) } else { None };
+        if relocate || held.is_some() {
+            let now = if near_live && held.is_none() { locate(&windows, &mut places, mouse::last_point()) } else { None };
             if now != near {
                 let was = std::mem::replace(&mut near, now);
                 for wt in was.iter().chain(near.iter()).map(|n| n.wt).collect::<HashSet<_>>() {
@@ -385,7 +362,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
         }
         keys_at = (near.is_some() && near_moved.is_some_and(|at| at.elapsed() < KEYS_FOR)).then(|| Instant::now() + KEYS_EVERY);
 
-        // 마우스 훅이 잡을 칸. 잡히는 칸은 웹뷰가 알린 만큼(spots) 가로로 옮긴다. 바뀌었을 때만 훅 스레드에 넘긴다
+        // 마우스 훅이 잡을 칸. 잡히는 칸은 웹뷰가 알린 만큼(spots) 가로·세로로 옮긴다. 바뀌었을 때만 훅 스레드에 넘긴다
         spots = windows.keys().map(|wt| (*wt, app.spots(*wt as u64))).filter(|(_, spots)| !spots.is_empty()).collect();
         let mut cells = Vec::new();
         for (wt, tracked) in &windows {
@@ -422,14 +399,14 @@ fn cell_size(overlay: isize) -> i32 {
     place::CELL * place::scale(win::dpi(overlay))
 }
 
-/// 새로 생기는 방이 받을 자리와 중력을 데이터 폴더에 저장한다.
+/// 새로 생기는 방이 받을 자리를 데이터 폴더에 저장한다.
 fn save(home: Option<&Path>, places: &Places) {
-    if let Some(Err(error)) = home.map(|dir| place::save(dir, places.default_home())) {
+    if let Some(Err(error)) = home.map(|dir| place::save(dir, places.default_place())) {
         eprintln!("고양이의 기본 자리를 저장하지 못했습니다: {error}");
     }
 }
 
-/// 보이는 분할 창을 방 목록으로 낸다. 방마다 고양이 자리와 중력을 싣고 사용자가 쥔 방을 표시한다. WT 창이 가려져 있으면 비어 있다.
+/// 보이는 분할 창을 방 목록으로 낸다. 방마다 고양이 자리를 싣고 사용자가 쥔 방을 표시한다. WT 창이 가려져 있으면 비어 있다.
 /// near는 이 WT 창의 구역 안에 든 커서이고, 그 방의 `cursor`로 싣는다. typed는 이 WT 창에서 타자를 치는 방이고 `typing`을 싣는다.
 fn rooms_of(tracked: &Tracked, places: &mut Places, held: Option<&Held>, near: Option<&Near>, typed: Option<&str>) -> Vec<Room> {
     if tracked.bounds.is_none() {
@@ -440,7 +417,7 @@ fn rooms_of(tracked: &Tracked, places: &mut Places, held: Option<&Held>, near: O
         let held = held.is_some_and(|held| held.runtime_id == *id);
         let cursor = near.filter(|near| near.runtime_id == *id).map(|near| near.dot);
         let typing = typed == Some(id.as_str());
-        Some(Room { runtime_id: id.clone(), rect: (*rect)?, at: places.of(id), held, gravity: places.gravity(id), cursor, pets: places.pets(id), typing })
+        Some(Room { runtime_id: id.clone(), rect: (*rect)?, at: places.of(id), held, cursor, pets: places.pets(id), typing })
     };
     tracked.panes.iter().filter_map(room).collect()
 }
@@ -473,7 +450,7 @@ fn locate(windows: &BTreeMap<isize, Tracked>, places: &mut Places, point: (i32, 
 }
 
 /// 화면의 (x, y)에서 누른 고양이를 찾는다. 훅이 누를 때 칸 위인지 보았으므로 그 점이 든 방(마지막으로 읽은 사각형과 창 경계)의
-/// 고양이이고, 쥔 곳은 지금 옮겨진 칸(spots)에서 잰다(`place::grip`). 끌기, 우클릭 메뉴, 클릭 ♥가 함께 쓴다.
+/// 고양이이고, 쥔 곳은 지금 옮겨진 칸(spots)에서 잰다(`place::grip`). 끌기와 클릭 ♥가 함께 쓴다.
 fn grab(windows: &BTreeMap<isize, Tracked>, places: &mut Places, spots: &HashMap<isize, Vec<Spot>>, wt: isize, x: i32, y: i32) -> Option<Held> {
     let tracked = windows.get(&wt)?;
     let bounds = tracked.bounds?;
@@ -502,7 +479,9 @@ fn pull(windows: &BTreeMap<isize, Tracked>, places: &mut Places, held: &Held, po
 //        위치·크기·z-order를 `SetWindowPos`로만 맞춘다. tao가 창 플래그를 다시 계산하면 확장 스타일이 덮어써지기 때문이다.
 fn attach(handle: &AppHandle, wt: isize, port: u16, token: &str) -> Option<isize> {
     // 웹뷰 호스트는 Tauri IPC 없이 이 주소의 값만으로 브로커에 붙는다(스펙 D5).
-    let url = format!("overlay.html?port={port}&token={token}&window={wt}");
+    // `NYANG_DEBUG_LEDGES=1`이면 글자 줄 발판의 윗변을 덧그리게 한다(실제 창에서 발판이 글자에 맞는지 볼 때.
+    // specs/2026-12-07-text-cat-tower.md의 남은 것)
+    let url = track::page(port, token, wt, std::env::var("NYANG_DEBUG_LEDGES").is_ok_and(|v| v == "1"));
     let window = WebviewWindowBuilder::new(handle, label(wt), WebviewUrl::App(url.into()))
         .title("nyang-overlay")
         .transparent(true)
@@ -531,6 +510,25 @@ fn follow(wt: isize, overlay: isize, bounds: Rect) {
     }
 }
 
+// [의도] 읽은 그대로의 사각형(`read`)에서 겹침을 풀어 방 사각형(`panes`)으로 둔다. 방 목록, 마우스로 잡히는 칸, 커서 구역,
+//        타자 친 방이 모두 이 값을 쓰므로 그려진 고양이와 잡히는 칸이 같은 방 안에 있다. 자른 값이 앞 주기와 달라질 때만 로그를 남긴다.
+// [이유] 분할 직후 UIA가 원래 분할 창의 사각형을 새 분할 창과 겹치게 내는 동안 그 방의 고양이가 이웃 방 한가운데에 그려졌다
+//        (specs/2026-12-07-split-stale-pane-rect.md)
+fn untangle(wt: isize, tracked: &mut Tracked) {
+    let shown = geometry::untangle(&tracked.read);
+    for (((element, rect), raw), cut) in tracked.panes.iter_mut().zip(&tracked.read).zip(shown) {
+        if let (Some(raw), Some(cut)) = (*raw, cut) {
+            if raw != cut && *rect != Some(cut) {
+                eprintln!(
+                    "WT 창 {wt}의 분할 창 사각형이 겹쳐 {}을(를) ({}, {}, {}×{})에서 ({}, {}, {}×{})(으)로 잘랐습니다",
+                    element.runtime_id, raw.x, raw.y, raw.w, raw.h, cut.x, cut.y, cut.w, cut.h
+                );
+            }
+        }
+        *rect = cut;
+    }
+}
+
 /// 분할 창과 탭 머리를 읽어 가려진 탭 목록, 표식 목록(표식, RuntimeId)을 낸다. 사각형은 WT 창 기준이고, 방 목록은 `rooms_of`가 낸다.
 /// titles가 거짓이면 분할 창 제목을 읽지 않아 표식 목록이 비어 있다. 마지막 값은 보관한 분할 창의 사각형이 바뀌었거나 사라졌는지다.
 fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool, titles: bool) -> (Vec<Tab>, Vec<(String, String)>, bool) {
@@ -538,7 +536,10 @@ fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool, t
     let within = |rect: Option<Rect>| rect.filter(|r| geometry::overlaps(bounds, *r)).map(|r| geometry::relative(bounds, r));
     let place = |element: &PaneElement| within(element.rect());
     let mut seen = Vec::with_capacity(tracked.panes.len());
-    for (element, last) in tracked.panes.iter_mut() {
+    // [의도] 바뀜은 UIA가 낸 그대로의 값으로 본다. 방에 쓰는 사각형(`panes`)은 아래에서 겹침을 푼 값이다.
+    // [이유] 바로잡은 값과 견주면 UIA가 옛 사각형을 계속 내는 동안 주기마다 바뀐 것으로 보여 `FindAll`을 되풀이한다. 매 주기
+    //        `FindAll`은 WT 메모리를 늘린다(CLAUDE.md "실험으로 확인된 구현 제약", specs/2026-12-07-split-stale-pane-rect.md D2)
+    for ((element, _), last) in tracked.panes.iter().zip(tracked.read.iter_mut()) {
         let now = place(element);
         seen.push(match (&*last, &now) {
             (_, None) => Seen::Gone,
@@ -553,18 +554,21 @@ fn read(uia: &Uia, wt: isize, tracked: &mut Tracked, bounds: Rect, hint: bool, t
     if refound {
         // 사각형을 읽지 못한 요소는 보관하지 않는다. 보관하면 다음 주기에 또 사라진 것으로 보여 계속 다시 찾게 된다.
         let (panes, tabs) = uia.find(wt);
-        tracked.panes = panes
+        let found: Vec<(PaneElement, Rect)> = panes
             .into_iter()
             .filter_map(|element| {
                 let rect = place(&element)?;
-                Some((element, Some(rect)))
+                Some((element, rect))
             })
             .collect();
+        tracked.read = found.iter().map(|(_, rect)| Some(*rect)).collect();
+        tracked.panes = found.into_iter().map(|(element, rect)| (element, Some(rect))).collect();
         tracked.tabs = tabs;
         tracked.unsettled = true;
         tracked.found_at = Instant::now();
         eprintln!("WT 창 {wt}의 분할 창을 다시 찾았습니다: {}개, 탭 머리 {}개", tracked.panes.len(), tracked.tabs.len());
     }
+    untangle(wt, tracked);
     let visible: Vec<&str> = tracked.panes.iter().filter(|(_, rect)| rect.is_some()).map(|(element, _)| element.runtime_id.as_str()).collect();
     if tracked.unsettled && !refound {
         // [의도] 탭 기억은 다시 찾은 뒤 처음 맞는 조용한 주기에 고친다.
