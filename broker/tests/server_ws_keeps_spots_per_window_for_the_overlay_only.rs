@@ -27,7 +27,7 @@ fn spots(window: u64, rooms: &[(&str, i32)]) -> String {
 }
 
 fn spot(id: &str, x: i32) -> Spot {
-    Spot { runtime_id: id.into(), x }
+    Spot { runtime_id: id.into(), x, y: 0 }
 }
 
 fn parsed(text: &str) -> Value {
@@ -46,6 +46,29 @@ fn spots_are_kept_per_window_and_each_list_replaces_the_last_one_whole() {
     app.hear(1, &spots(7, &[("r1", -16)]));
     assert_eq!(app.spots(7), [spot("r1", -16)]);
     assert_eq!(app.spots(8), [spot("r9", 4)]);
+}
+
+// 스펙: specs/2026-12-07-text-cat-tower.md
+// A11 `spots`의 방마다 선택 필드 `y`(제자리 바닥에서 위로 잰 도트)를 받는다. 없으면 0이고, 0이면 다시 실을 때 뺀다
+// D8 글자 줄 위에 올라 있거나 뛰는 고양이는 세로 자리도 알려, 잡히는 칸이 그려진 몸을 세로로도 따라간다
+#[test]
+fn a_spot_carries_how_high_the_cat_is_and_leaves_it_out_on_the_floor() {
+    let app = app();
+    app.hear(1, &json!({ "type": "spots", "window": 7, "rooms": [{ "runtime_id": "r1", "x": -20, "y": 55 }, { "runtime_id": "r2", "x": 12 }] }).to_string());
+    assert_eq!(app.spots(7), [Spot { runtime_id: "r1".into(), x: -20, y: 55 }, spot("r2", 12)]);
+    assert_eq!(serde_json::to_value(app.spots(7)).unwrap(), json!([{ "runtime_id": "r1", "x": -20, "y": 55 }, { "runtime_id": "r2", "x": 12 }]));
+    // 높이만 바뀌어도 바뀐 것이다
+    let told = Arc::new(AtomicUsize::new(0));
+    let counter = told.clone();
+    app.on_spots(move || {
+        counter.fetch_add(1, Ordering::SeqCst);
+    });
+    app.hear(1, &json!({ "type": "spots", "window": 7, "rooms": [{ "runtime_id": "r1", "x": -20, "y": 40 }, { "runtime_id": "r2", "x": 12 }] }).to_string());
+    assert_eq!(told.load(Ordering::SeqCst), 1);
+    // 수가 아닌 높이는 메시지째 버린다
+    app.hear(1, r#"{"type":"spots","window":7,"rooms":[{"runtime_id":"r1","x":0,"y":"high"}]}"#);
+    app.hear(1, r#"{"type":"spots","window":7,"rooms":[{"runtime_id":"r1","x":0,"y":1.5}]}"#);
+    assert_eq!(app.spots(7)[0].y, 40);
 }
 
 #[test]

@@ -6,13 +6,14 @@ import type { SheetImages } from "../src/draw";
 import { paintProps, paintSheet, type Bitmap } from "../src/paint";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World } from "../src/world";
+import { ledgeTracer } from "./ledges";
 import { gridTick, holdWatcher, paced, params, redraw, route, sampleClock, scaleFor, spotsSender, type HostMessage } from "./route";
 
 // 브로커와 끊겼을 때 다시 붙어 보는 간격. 문서에 근거가 없는 시작값이다
 const RECONNECT_MS = 1000;
 
 const atlas: SceneAtlas = atlasJson;
-const { port, token, window: wtWindow } = params(location.search);
+const { port, token, window: wtWindow, ledges: showsLedges } = params(location.search);
 const canvas = document.querySelector<HTMLCanvasElement>("#overlay")!;
 const ctx = canvas.getContext("2d")!;
 
@@ -51,6 +52,8 @@ let sampledAt = -Infinity; // 마지막으로 표본을 뜬 실제 시각
 let pace = 0; // 그 표본이 다음 표본까지 두라고 한 간격(ms). Frame.pace
 let socket: WebSocket | undefined; // 지금 브로커와 이은 연결
 const spots = spotsSender(wtWindow); // 제자리를 떠난 방 고양이의 자리를 브로커에 보낸다 (route.ts)
+// 글자 줄 발판의 윗변을 덧그릴 때만 둔다(주소의 `ledges=1`). 실제 창에서 발판이 글자에 맞는지 보는 데 쓴다 (ledges.ts)
+const tracer = showsLedges ? ledgeTracer(wtWindow) : null;
 
 /** at 이후의 첫 틱에 깨어난다. 이미 더 이른 틱에 깨어나기로 했으면 그대로 둔다. */
 function wake(at: number): void {
@@ -91,6 +94,10 @@ function sample(tick?: number, force = false): void {
   pace = frame.pace;
   if (frame.changed || stale) {
     redraw(ctx, images, atlas, frame.sprites, scale, canvas.width, canvas.height);
+    if (tracer) {
+      ctx.fillStyle = "#ff00ff";
+      for (const { x, y, w } of tracer.traces(devicePixelRatio)) ctx.fillRect(x, y, w, scale);
+    }
     stale = false;
   }
   // 마우스로 잡히는 칸이 그려진 몸을 따라가게 떠난 자리를 보낸다. 간격이 차지 않았으면 그때 다시 깨어난다
@@ -123,7 +130,12 @@ function connect(): void {
   ws.onmessage = (event) => {
     const msg = JSON.parse(event.data) as HostMessage;
     latest = Math.max(latest, performance.now());
-    route(world, msg, wtWindow, latest);
+    route(world, msg, wtWindow, latest, () => devicePixelRatio);
+    if (tracer) {
+      // 발판 선은 그림이 그대로여도 바뀔 수 있다
+      tracer.hear(msg);
+      stale = true;
+    }
     if (atOnce(msg)) {
       // 고양이를 끄는 동안과 놓는 순간에는 격자를 기다리지 않는다 (specs/2026-12-05-cat-drag.md D6)
       sample(undefined, true);

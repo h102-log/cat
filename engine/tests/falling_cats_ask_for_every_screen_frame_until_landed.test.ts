@@ -53,28 +53,29 @@ const moving = (frame: Frame) =>
   (frame.rooms.some((r) => r.ponder !== undefined) && frame.sprites.some((s) => s.name === "walk_amble"));
 
 /** 상자에서 나온 방 하나의 고양이를 HIGH에서 쥐었다. 쥔 동안의 표본을 낸다. */
-function grabbed(gravity: boolean): { w: World; held: Frame[] } {
+function grabbed(at: At): { w: World; held: Frame[] } {
   const w = world();
   w.setRooms([room()], 0);
   play(w, 0, GRAB);
-  w.setRooms([room({ at: HIGH, held: true, gravity })], GRAB);
+  w.setRooms([room({ at, held: true })], GRAB);
   return { w, held: play(w, GRAB, DROP - GRAB, SCREEN) };
 }
 
-it("중력을 켠 고양이를 위에서 놓으면 떨어져 착지를 마칠 때까지만 참이고, 쥔 동안에는 거짓이다", () => {
-  const { w, held } = grabbed(true);
+it("고양이를 위에서 놓으면 떨어져 착지를 마칠 때까지만 참이고, 쥔 동안에는 거짓이다", () => {
+  const { w, held } = grabbed(HIGH);
   expect(shown(held)).toEqual(["D3"]);
   for (const frame of held) expect(frame.smooth).toBe(false);
 
-  w.setRooms([room({ at: FLOOR, gravity: true })], DROP);
+  w.setRooms([room({ at: FLOOR })], DROP);
   const after = play(w, DROP, 3000, SCREEN);
   expect(shown(after)).toEqual(["A1", "D4", "D5"]);
   for (const frame of after) expect(frame.smooth).toBe(falling(frame));
 });
 
-it("중력을 끈 고양이는 놓은 자리에 착지하는 동안만 참이다", () => {
-  const { w } = grabbed(false);
-  w.setRooms([room({ at: { x: 0.35, y: 0.15 } })], DROP);
+// 놓인 자리는 늘 바닥이다(specs/2026-12-07-always-floor-no-gravity-menu.md D2). 바닥에서 쥐었다 놓으면 낙차가 없다
+it("바닥에서 쥐었다 놓은 고양이는 그 자리에 착지하는 동안만 참이다", () => {
+  const { w } = grabbed(FLOOR);
+  w.setRooms([room({ at: FLOOR })], DROP);
   const after = play(w, DROP, 3000, SCREEN);
   expect(shown(after)).toEqual(["A1", "D5"]);
   for (const frame of after) expect(frame.smooth).toBe(falling(frame));

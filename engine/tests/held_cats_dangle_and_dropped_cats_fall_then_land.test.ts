@@ -1,10 +1,11 @@
 // 스펙: specs/2026-12-05-cat-gravity.md
 // A2 쥔 방(`held`)의 고양이는 세션 상태와 상관없이 `held_dangle`만 그린다(소품·말풍선·`!` 없음)
-// A3 중력이 켜진 방이 쥠에서 풀리며 자리가 내려가면, 엔진은 마지막으로 쥐였던 자리에서 새 자리까지 `fall_flail`을
+// A3 쥠에서 풀리며 자리가 내려가면, 엔진은 마지막으로 쥐였던 자리에서 새 자리까지 `fall_flail`을
 //    등가속으로 내려 그린 뒤 `land_squash`를 한 번 재생하고 원래 상황으로 돌아간다
-// A4 중력이 꺼진 방이 쥠에서 풀리면 자리가 달라져도 낙하 없이 `land_squash`를 한 번 재생한다
-// A5 쥐지 않은 방에 `gravity`가 켜지며 자리가 내려가면 A3처럼 떨어지고, 사라졌다 돌아온 방과 처음 보는 방은 떨어지지 않는다
 // A6 낙하·착지 동안 `Frame.next`는 매 틱 다시 부르게 하고, 끝난 뒤 쉬는 고양이는 그때부터 1분 뒤에 멈춘다
+// 스펙: specs/2026-12-07-always-floor-no-gravity-menu.md (위 스펙의 A4 "중력을 끈 고양이"와 A5 "메뉴로 중력을 켬"을 없앴다)
+// A4 쥠에서 풀린 방은 `gravity` 값 없이도 마지막으로 쥐였던 자리에서 새 자리까지 떨어져 착지한다(A3의 테스트들)
+// A5 쥐지 않은 방의 자리나 사각형만 바뀌면 떨어지지도 착지하지도 않는다. 사라졌다 돌아온 방과 처음 보는 방도 그렇다
 // D10 낙하는 8fps 공유 타이머 격자에서 등가속(1500도트/초², 시작값)으로 그려 높은 데서 놓을수록 오래 걸린다
 // D11 쥠·낙하·착지 동안에는 그 고양이의 상황 연출(권한 대기·지연 포함)과 소품·말풍선·`!`를 그리지 않는다
 import { expect, it } from "vitest";
@@ -58,10 +59,10 @@ function settled(first: Partial<Room> = {}, ...flags: Parameters<typeof session>
 }
 
 /** 방 하나의 고양이를 from에서 쥐었다가 to에 놓는다. 놓은 시각(DROP)부터의 표본을 낸다. */
-function grabAndDrop(w: World, from: At, to: At, gravity: boolean, ms = 3000): { t: number; frame: Frame }[] {
-  w.setRooms([room({ at: from, held: true, gravity })], GRAB);
+function grabAndDrop(w: World, from: At, to: At, ms = 3000): { t: number; frame: Frame }[] {
+  w.setRooms([room({ at: from, held: true })], GRAB);
   play(w, GRAB, DROP - GRAB);
-  w.setRooms([room({ at: to, gravity })], DROP);
+  w.setRooms([room({ at: to })], DROP);
   return play(w, DROP, ms);
 }
 
@@ -114,9 +115,9 @@ it("A2: 쥔 고양이는 방 목록의 자리를 따라 옮겨 그린다", () =>
   }
 });
 
-it("A3: 중력을 켠 고양이를 위에서 놓으면 쥐였던 높이에서 바닥까지 점점 빨리 떨어지고, 한 번 착지한 뒤 하던 동작으로 돌아간다", () => {
+it("A3: 고양이를 위에서 놓으면 쥐였던 높이에서 바닥까지 점점 빨리 떨어지고, 한 번 착지한 뒤 하던 동작으로 돌아간다", () => {
   const w = settled({}, {});
-  const log = grabAndDrop(w, HIGH, FLOOR, true);
+  const log = grabAndDrop(w, HIGH, FLOOR);
   const held = homeOf(RECT, HIGH, SIZE);
   const floor = homeOf(RECT, FLOOR, SIZE);
 
@@ -153,13 +154,13 @@ it("A3: 중력을 켠 고양이를 위에서 놓으면 쥐였던 높이에서 �
 });
 
 it("A3: 높은 데서 놓을수록 오래 떨어진다", () => {
-  const ticks = (from: At) => cats(grabAndDrop(settled(), from, FLOOR, true)).filter((cat) => cat.name === "fall_flail").length;
+  const ticks = (from: At) => cats(grabAndDrop(settled(), from, FLOOR)).filter((cat) => cat.name === "fall_flail").length;
   expect(ticks(HIGH)).toBeGreaterThan(ticks(MIDDLE));
   expect(ticks(MIDDLE)).toBeGreaterThan(0);
 });
 
 it("A3: 바닥에서 놓으면 떨어지지 않고 바로 착지한다", () => {
-  const log = grabAndDrop(settled(), FLOOR, FLOOR, true);
+  const log = grabAndDrop(settled(), FLOOR, FLOOR);
   expect(runs(cats(log).map((cat) => cat.name))).toEqual(["land_squash", "sleep_curl"]);
 });
 
@@ -168,49 +169,35 @@ it("A3: 권한 대기 중인 고양이도 떨어져 착지할 때까지는 컵�
   w.setRooms([room()], 0);
   w.apply(session("s", "r", "permission_wait"));
   w.frame(AFTER_BOX, SCALE);
-  const log = grabAndDrop(w, HIGH, FLOOR, true);
+  const log = grabAndDrop(w, HIGH, FLOOR);
   expect(runs(log.map(({ frame }) => frame.sprites.map((s) => s.name).join("+")))).toEqual(["fall_flail", "land_squash", "paw_push+cup"]);
 });
 
-it("A4: 중력을 끈 고양이는 놓은 자리가 쥐였던 자리와 달라도 떨어지지 않고 그 자리에서 한 번 착지한다", () => {
-  const w = settled({}, {});
-  const to = { x: 0.35, y: 0.15 };
-  const log = grabAndDrop(w, HIGH, to, false);
-  const home = homeOf(RECT, to, SIZE);
-  expect(runs(cats(log).map((cat) => cat.name))).toEqual(["land_squash", "idle_loaf"]);
-  expect(runs(log.map(({ frame }) => frame.rooms[0].situation))).toEqual(["D5", "A2"]);
-  for (const cat of cats(log)) expect(cat).toMatchObject({ x: home.x, y: home.y });
-  const land = cats(log).filter((cat) => cat.name === "land_squash");
-  expect(runs(land.map((cat) => cat.frame))).toEqual([...Array(atlas.actions.land_squash.frames).keys()]);
-  for (const { frame } of log.filter(({ frame }) => frame.rooms[0].situation === "D5")) expect(frame.sprites).toHaveLength(1);
-});
-
-it("A5: 공중에 놓여 있던 고양이의 중력을 켜면 쥐지 않았어도 그 높이에서 바닥으로 떨어져 착지한다", () => {
-  const w = settled({ at: HIGH });
-  w.setRooms([room({ at: FLOOR, gravity: true })], DROP);
-  const log = play(w, DROP, 3000);
-  const floor = homeOf(RECT, FLOOR, SIZE);
-  expect(runs(cats(log).map((cat) => cat.name))).toEqual(["fall_flail", "land_squash", "sleep_curl"]);
+it("A3: 쥐였던 자리와 놓인 자리의 가로가 달라도 놓인 가로 자리에서 곧게 떨어진다", () => {
+  const to = { x: 0.6, y: 1 };
+  const log = grabAndDrop(settled({}, {}), HIGH, to);
+  const floor = homeOf(RECT, to, SIZE);
   const fall = cats(log).filter((cat) => cat.name === "fall_flail");
-  expect(Math.abs(fall[0].y - homeOf(RECT, HIGH, SIZE).y)).toBeLessThan(SCALE);
-  for (let i = 1; i < fall.length; i++) expect(fall[i].y).toBeGreaterThan(fall[i - 1].y);
-  expect(cats(log).at(-1)).toMatchObject({ x: floor.x, y: floor.y });
+  expect(fall.length).toBeGreaterThan(0);
+  for (const cat of fall) expect(cat.x).toBe(floor.x);
+  expect(cats(log).at(-1)).toMatchObject({ name: "idle_loaf", x: floor.x, y: floor.y });
 });
 
-it("A5: 바닥에 있던 고양이의 중력을 켜거나, 중력을 켠 방의 사각형만 바뀌면 떨어지지도 착지하지도 않는다", () => {
-  const w = settled({ at: FLOOR });
-  w.setRooms([room({ at: FLOOR, gravity: true })], DROP);
-  const on = play(w, DROP, 2000);
-  w.setRooms([room({ at: FLOOR, gravity: true, rect: { ...RECT, h: RECT.h - 100 } })], DROP + 2000);
+it("A5: 쥐지 않은 고양이의 자리가 바뀌거나 방의 사각형만 바뀌면 떨어지지도 착지하지도 않고 새 자리에 그대로 그린다", () => {
+  const w = settled({ at: HIGH });
+  w.setRooms([room({ at: FLOOR })], DROP);
+  const moved = play(w, DROP, 2000);
+  w.setRooms([room({ at: FLOOR, rect: { ...RECT, h: RECT.h - 100 } })], DROP + 2000);
   const resized = play(w, DROP + 2000, 2000);
-  expect(runs(cats([...on, ...resized]).map((cat) => cat.name))).toEqual(["sleep_curl"]);
+  expect(runs(cats([...moved, ...resized]).map((cat) => cat.name))).toEqual(["sleep_curl"]);
+  expect(cats(moved)[0]).toMatchObject(homeOf(RECT, FLOOR, SIZE));
 });
 
-it("A5: 사라졌다 돌아온 방은 자리와 중력이 달라져 있어도 떨어지지 않는다", () => {
+it("A5: 사라졌다 돌아온 방은 자리가 달라져 있어도 떨어지지 않는다", () => {
   const w = settled({ at: HIGH });
   w.setRooms([], GRAB);
   w.frame(GRAB, SCALE);
-  w.setRooms([room({ at: FLOOR, gravity: true })], DROP);
+  w.setRooms([room({ at: FLOOR })], DROP);
   const log = play(w, DROP, 3000);
   expect(runs(cats(log).map((cat) => cat.name))).toEqual(["sleep_curl"]);
   expect(cats(log)[0]).toMatchObject(homeOf(RECT, FLOOR, SIZE));
@@ -218,17 +205,17 @@ it("A5: 사라졌다 돌아온 방은 자리와 중력이 달라져 있어도 �
 
 it("A5: 쥔 채로 사라졌다 돌아온 방도 착지하지 않는다", () => {
   const w = settled();
-  w.setRooms([room({ at: HIGH, held: true, gravity: true })], GRAB);
+  w.setRooms([room({ at: HIGH, held: true })], GRAB);
   w.frame(GRAB, SCALE);
   w.setRooms([], GRAB + STEP);
   w.frame(GRAB + STEP, SCALE);
-  w.setRooms([room({ at: FLOOR, gravity: true })], DROP);
+  w.setRooms([room({ at: FLOOR })], DROP);
   expect(runs(cats(play(w, DROP, 3000)).map((cat) => cat.name))).toEqual(["sleep_curl"]);
 });
 
-it("A5: 처음 보는 방은 중력이 켜져 있어도 상자를 타고 입주할 뿐 떨어지지 않는다", () => {
+it("A5: 처음 보는 방은 상자를 타고 입주할 뿐 떨어지지 않는다", () => {
   const w = world();
-  w.setRooms([room({ at: FLOOR, gravity: true })], 0);
+  w.setRooms([room({ at: FLOOR })], 0);
   const names = new Set(play(w, 0, AFTER_BOX + 2000).flatMap(({ frame }) => frame.sprites.map((s) => s.name)));
   expect([...names].sort()).toEqual(["box_closed", "box_open", "box_peek", "sleep_curl"]);
 });
@@ -243,9 +230,9 @@ it("A6: 1분 쉬어 멈춘 고양이도 쥐면 깨고, 낙하·착지 동안 매
 
   const grab = paused + STEP;
   const drop = grab + 1000;
-  w.setRooms([room({ at: HIGH, held: true, gravity: true })], grab);
+  w.setRooms([room({ at: HIGH, held: true })], grab);
   for (const { t, frame } of play(w, grab, drop - grab)) expect(frame.next).toBeLessThanOrEqual(t);
-  w.setRooms([room({ at: FLOOR, gravity: true })], drop);
+  w.setRooms([room({ at: FLOOR })], drop);
 
   const log = play(w, drop, 2000 + TUNING.restPauseMs + 10_000);
   const moving = log.filter(({ frame }) => frame.rooms[0].situation !== "A1");

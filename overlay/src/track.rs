@@ -2,6 +2,15 @@
 //! UIA와 Win32를 부르지 않는다.
 use std::collections::BTreeMap;
 
+/// 웹뷰 창이 여는 주소. 웹뷰 호스트는 이 값만으로 브로커에 붙는다(`engine/overlay/route.ts`의 `params`).
+/// shows_ledges면 글자 줄 발판의 윗변을 덧그리라는 `ledges=1`을 붙인다(오버레이를 `NYANG_DEBUG_LEDGES=1`로 띄웠을 때.
+/// specs/2026-12-07-text-cat-tower.md의 남은 것).
+/// 테스트: tests/grab_cell_follows_the_drawn_cat_and_keeps_the_cursor.rs
+pub fn page(port: u16, token: &str, wt: isize, shows_ledges: bool) -> String {
+    let debug = if shows_ledges { "&ledges=1" } else { "" };
+    format!("overlay.html?port={port}&token={token}&window={wt}{debug}")
+}
+
 /// 보관해 둔 분할 창 요소를 이번 주기에 읽은 결과.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Seen {

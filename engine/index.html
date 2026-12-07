@@ -12,7 +12,7 @@
       input[type="number"] { width: 64px; margin-left: 6px; }
       #per-action { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 12px; margin-top: 8px; }
       #per-action label { display: flex; justify-content: space-between; }
-      #timeline, #rhythm, #neighbors { display: flex; gap: 12px; padding: 12px; align-items: center; }
+      #timeline, #rhythm, #neighbors, #tower { display: flex; gap: 12px; padding: 12px; align-items: center; }
     </style>
   </head>
   <body>
@@ -35,6 +35,12 @@
       <button id="boop" type="button">코 인사</button>
       <button id="tap" type="button">앞발 톡 (r3이 앞발)</button>
       <button id="busy" type="button">바쁜 이웃 (r3이 75초 생각, 60초 뒤 r4가 구경)</button>
+    </div>
+    <div id="tower">
+      <span>글자 캣타워 (타임라인이 끝난 뒤. 쉬는 고양이는 유휴 동작 차례의 반쯤에 저절로도 오름)</span>
+      <label><input id="lines" type="checkbox" /> 가짜 글자 줄</label>
+      <button id="climb" type="button">캣타워 (r4가 글자 줄을 건너뛰어 오름)</button>
+      <button id="scroll" type="button">스크롤 (글자 줄을 한 줄 위로)</button>
     </div>
     <canvas id="stage"></canvas>
     <div id="controls">

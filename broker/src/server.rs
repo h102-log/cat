@@ -1,4 +1,4 @@
-//! hook 수신(POST /hook), 상태 송출(GET /ws), 보정 루프 구동, 2단계용 로그.
+//! hook 수신(POST /hook), 글자 줄 모양 수신(POST /ledges), 상태 송출(GET /ws), 보정 루프 구동, 2단계용 로그.
 //! 127.0.0.1에만 바인딩하고 토큰을 요구한다(계획서 v2 리스크 6). 토큰은 실행 때마다 만들거나 저장해 둔 것을 받는다(`Options::token`).
 use std::collections::HashMap;
 use std::fs::File;
@@ -11,7 +11,7 @@ use std::time::{Duration, SystemTime, UNIX_EPOCH};
 use axum::Router;
 use axum::body::Bytes;
 use axum::extract::ws::{Message, WebSocket, WebSocketUpgrade};
-use axum::extract::{Query, State};
+use axum::extract::{DefaultBodyLimit, Query, State};
 use axum::http::{HeaderMap, StatusCode};
 use axum::response::{IntoResponse, Json, Response};
 use axum::routing::{get, post};
@@ -21,11 +21,14 @@ use tokio::sync::broadcast;
 
 use crate::late;
 use crate::reconcile::Reconciler;
-use crate::state::{Core, HookEvent, Ms, Output, Presence, Room, Spot, Tab};
+use crate::state::{Core, HookEvent, Ledges, Ms, Output, Presence, Room, Spot, Tab};
 
 // [의도] 시간만 흘러 바뀌는 상태(권한 지연, 소음 감쇠)와 보정 루프를 한 주기로 돌린다.
 // [이유] 실험 항목 8의 합격 기준이 "5초 안에 대기 또는 수면으로 복귀"(03 문서 7.2, 제안값)이므로 그보다 충분히 짧게 둔다.
 const TICK: Duration = Duration::from_secs(1);
+
+/// `POST /ledges` 본문의 상한. 사각형 256개(`LEDGE_LINES_MAX`)는 6KiB 안쪽이다.
+const LEDGES_BODY_MAX: usize = 64 * 1024;
 
 pub struct Options {
     pub port: u16,
@@ -180,8 +183,13 @@ impl App {
     /// 둘을 같은 잠금 안에서 잡아 그 사이의 변화를 놓치지 않는다. 메시지는 전체 모습이라 중복돼도 된다.
     pub fn subscribe(&self) -> (String, broadcast::Receiver<String>) {
         let mut core = self.core.lock().unwrap();
-        let hello = json!({ "type": "snapshot", "sessions": core.snapshot(unix_ms()), "rooms": core.rooms() }).to_string();
-        (hello, self.tx.subscribe())
+        let mut hello = json!({ "type": "snapshot", "sessions": core.snapshot(unix_ms()), "rooms": core.rooms() });
+        // 글자 줄은 있는 세션만 싣고, 하나도 없으면 필드를 뺀다
+        let ledges = core.ledges();
+        if !ledges.is_empty() {
+            hello["ledges"] = json!(ledges);
+        }
+        (hello.to_string(), self.tx.subscribe())
     }
 
     /// 방과 짝짓지 못한 세션이 있는지(`Core::awaits_pane`). 오버레이가 분할 창 제목을 읽을지 정하는 데 쓴다.
@@ -260,7 +268,11 @@ pub fn listen(port: u16) -> std::io::Result<std::net::TcpListener> {
 }
 
 pub fn router(app: Arc<App>) -> Router {
-    Router::new().route("/hook", post(hook)).route("/ws", get(ws)).with_state(app)
+    Router::new()
+        .route("/hook", post(hook))
+        .route("/ledges", post(ledges).layer(DefaultBodyLimit::max(LEDGES_BODY_MAX)))
+        .route("/ws", get(ws))
+        .with_state(app)
 }
 
 /// 수신 주소를 잡은 브로커. 오버레이처럼 같은 프로세스에 넣어 쓰는 쪽이 포트·토큰·`App`을 먼저 받아 가도록 `serve`와 나눴다.
@@ -347,6 +359,33 @@ async fn hook(State(app): State<Arc<App>>, headers: HeaderMap, body: Bytes) -> R
         out.insert("terminalSequence".into(), Value::String(sequence));
     }
     Json(Value::Object(out)).into_response()
+}
+
+/// 플러그인이 보내는 글자 줄 모양. 여기 적은 필드만 읽고, 수가 아닌 값이 있으면 받지 않는다.
+#[derive(Deserialize)]
+struct Shapes {
+    session_id: String,
+    #[serde(flatten)]
+    ledges: Ledges,
+}
+
+// [의도] Claude Code 플러그인(`plugin/`)이 알리는 글자 줄 모양을 받는다. `/hook`과 같은 토큰을 요구하고, 본문은 64KiB까지,
+//        사각형은 256개까지만 받는다. 브로커가 모르는 세션이면 404로 답한다
+// [이유] 플러그인은 2xx가 아니면 60초 쉬었다가 주소를 다시 읽고 보낸다. 모르는 세션(hook을 설치하지 않았거나 오버레이를
+//        다시 띄운 뒤 아직 hook이 오지 않은 세션)을 200으로 받으면 플러그인이 보낸 줄로 알고, 세션이 등록된 뒤에도
+//        줄 모양이 바뀔 때까지 다시 보내지 않는다. 쉬지 않는 세션의 줄은 받아 두므로 200이다(`Core::set_ledges`)
+/// 테스트: tests/server_ledges_endpoint.rs
+async fn ledges(State(app): State<Arc<App>>, headers: HeaderMap, body: Bytes) -> Response {
+    if headers.get("x-nyang-token").and_then(|v| v.to_str().ok()) != Some(app.token.as_str()) {
+        return StatusCode::UNAUTHORIZED.into_response();
+    }
+    let Ok(Shapes { session_id, ledges }) = serde_json::from_slice::<Shapes>(&body) else {
+        return StatusCode::BAD_REQUEST.into_response();
+    };
+    match app.update(|core, now| core.set_ledges(now, &session_id, ledges)) {
+        true => StatusCode::OK.into_response(),
+        false => StatusCode::NOT_FOUND.into_response(),
+    }
 }
 
 async fn ws(State(app): State<Arc<App>>, Query(query): Query<HashMap<String, String>>, upgrade: WebSocketUpgrade) -> Response {

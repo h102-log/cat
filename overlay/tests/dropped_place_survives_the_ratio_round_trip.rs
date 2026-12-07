@@ -1,6 +1,8 @@
 // 스펙: specs/2026-12-05-cat-drag.md
 // A6 놓은 px는 비율로 바꿨다 되돌려도 같다. 방 밖 커서는 벽에 붙는다
 // D4 자리는 방 안 어디든 놓을 수 있고, 방의 여유(방 − 칸)에 대한 가로·세로 비율(0–1)로 기억한다
+//    (2026-12-07부터 놓인 자리의 세로는 바닥이다. 여기의 변환은 끄는 동안의 자리와 놓인 가로 자리에 그대로 쓴다.
+//    specs/2026-12-07-always-floor-no-gravity-menu.md D2·D3)
 use cat_broker::state::{At, Rect};
 use nyang_overlay::place::{drag_to, home};
 

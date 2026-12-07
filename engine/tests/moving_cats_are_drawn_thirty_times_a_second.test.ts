@@ -82,9 +82,9 @@ it("A2: pace는 가로로 움직이는 고양이만 있으면 1000/30ms, 낙하�
   w.apply(session("a", "r1", "idle", { zoomies: true }));
   expect(w.frame((t += STEP), 1)).toMatchObject({ smooth: true, pace: PACE });
   // 옆방 고양이를 위에서 놓아 떨어뜨린다: 떨어지는 동안에는 화면이 갱신될 때마다
-  w.setRooms([rooms("r1")[0], { ...rooms("r2")[0], at: { x: 0.5, y: 0.1 }, held: true, gravity: true }], (t += STEP));
+  w.setRooms([rooms("r1")[0], { ...rooms("r2")[0], at: { x: 0.5, y: 0.1 }, held: true }], (t += STEP));
   w.frame(t, 1);
-  w.setRooms([rooms("r1")[0], { ...rooms("r2")[0], at: { x: 0.5, y: 1 }, gravity: true }], (t += STEP));
+  w.setRooms([rooms("r1")[0], { ...rooms("r2")[0], at: { x: 0.5, y: 1 } }], (t += STEP));
   const falling = w.frame(t, 1);
   expect(falling.rooms.map((room) => room.situation)).toEqual(["A5", "D4"]);
   expect(falling).toMatchObject({ smooth: true, pace: 0 });

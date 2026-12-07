@@ -49,7 +49,8 @@ it("A1–A7·A9·B1–B3·C1·C2·D3–D5·E1이 모두 한 번 이상 나온다
   expect([...shown].sort()).toEqual(["A1", "A2", "A3", "A4", "A5", "A6", "A7", "A9", "B1", "B2", "B3", "C1", "C2", "D3", "D4", "D5", "E1"]);
 });
 
-it("D3–D5: 중력을 켠 방은 쥠 → 낙하 → 착지, 끈 방은 쥠 → 착지 순서로 나오고 하던 상황으로 돌아간다", () => {
+// 스펙: specs/2026-12-07-always-floor-no-gravity-menu.md D2 — 놓인 고양이는 늘 바닥으로 떨어진다
+it("D3–D5: 쥐었다 놓은 방은 모두 쥠 → 낙하 → 착지 순서로 나오고 하던 상황으로 돌아간다", () => {
   const held = TIMELINE.flatMap((step) => (step.rooms ?? []).filter((room) => room.held).map((room) => room.runtime_id));
   const after = (id: string) => {
     const seen = log.flatMap((entry) => of(entry.rooms, id)?.situation ?? []);
@@ -59,7 +60,7 @@ it("D3–D5: 중력을 켠 방은 쥠 → 낙하 → 착지, 끈 방은 쥠 → 
   const falls = [...new Set(held)].map(after);
   expect(falls.length).toBeGreaterThanOrEqual(2);
   for (const order of falls) expect(order.at(-1)).toBe(order[0]);
-  expect(falls.map((order) => order.slice(1, -1).join(" ")).sort()).toEqual(["D3 D4 D5", "D3 D5"]);
+  expect(falls.map((order) => order.slice(1, -1).join(" ")).sort()).toEqual(["D3 D4 D5", "D3 D4 D5"]);
 });
 
 it("유휴 동작 여섯 가지가 한 번씩 나오고, 그동안 그 방의 상황은 Idle(A2)이다", () => {

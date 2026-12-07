@@ -86,5 +86,5 @@ it("그리기 전에 캔버스를 투명으로 지우고 배경을 칠하지 않
 });
 
 it("주소의 port·token·window를 읽는다", () => {
-  expect(params("?port=51234&token=abc123&window=3408686")).toEqual({ port: 51234, token: "abc123", window: 3408686 });
+  expect(params("?port=51234&token=abc123&window=3408686")).toEqual({ port: 51234, token: "abc123", window: 3408686, ledges: false });
 });

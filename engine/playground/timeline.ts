@@ -2,12 +2,14 @@
 // 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·D3–D5·E1이 한 번씩 나오고,
 // 끝에 쉬는 고양이의 유휴 동작 여섯 가지가 한 번씩 나온다. 작업 변주(specs/2026-12-06-work-variety.md A7)의 도구 그림(10–13초의 r1,
 // 37초의 r2), 좌우로 맞닿은 옆방 쪽 벽 두들기기(47.5–56.5초의 r4), 새끼 고양이(56–61초의 r1)도 그 사이에 나온다.
-// 같이 일하는 리듬(turnScript)과 이웃 고양이끼리(pairScript, busyScript)는 타임라인 뒤에 단추로 재생하는 각본이다.
+// 같이 일하는 리듬(turnScript)과 이웃 고양이끼리(pairScript, busyScript), 글자 캣타워(towerScript, textLines)는 타임라인 뒤에 단추로
+// 재생하는 각본이다.
 import type { PairKind } from "../src/neighbors";
+import type { Ledge } from "../src/perch";
 import type { Rect } from "../src/rooms";
-import type { IdleAct, Phase } from "../src/situation";
+import type { Phase } from "../src/situation";
 import { TUNING } from "../src/tuning";
-import type { BrokerMessage, Room, SessionMessage } from "../src/world";
+import type { Asked, BrokerMessage, Room, SessionMessage } from "../src/world";
 
 export interface Step {
   /** 처음부터 잰 시각(ms) */
@@ -16,8 +18,11 @@ export interface Step {
   /** 이 시각에 보이는 방 전체 */
   rooms?: Room[];
   msg?: BrokerMessage;
-  /** 이 방의 쉬는 고양이에게 시킬 유휴 동작이나 짝 동작 (짝 동작은 specs/2026-12-06-neighbor-cats.md) */
-  act?: { room: string; kind: IdleAct | PairKind };
+  /**
+   * 이 방의 쉬는 고양이에게 시킬 유휴 동작이나 짝 동작(specs/2026-12-06-neighbor-cats.md), 글자 줄 건너뛰기(climb,
+   * specs/2026-12-07-text-cat-tower.md)
+   */
+  act?: { room: string; kind: Asked };
 }
 
 // 2×2 분할. 창 사이 간격 6px은 150% 모니터에서 잰 값이고(experiments/01-uia-tree-dump/README.md),
@@ -42,15 +47,18 @@ const RECT: Record<string, Rect> = {
 const FOUR: Room[] = ["r1", "r2", "r3", "r4"].map((id) => ({ runtime_id: id, rect: RECT[id] }));
 const FIVE: Room[] = [...FOUR.slice(0, 3), { runtime_id: "r4", rect: RECT.r4_half }, { runtime_id: "r5", rect: RECT.r5 }];
 
-/** 방 네 개 가운데 적어 준 방의 자리·쥠·중력만 바꾼 방 목록. 사용자가 고양이를 끌 때 오버레이가 보내는 방 목록을 흉내 낸다. */
+/** 방 네 개 가운데 적어 준 방의 자리·쥠만 바꾼 방 목록. 사용자가 고양이를 끌 때 오버레이가 보내는 방 목록을 흉내 낸다. */
 function four(changes: Record<string, Partial<Room>>): Room[] {
   return FOUR.map((room) => ({ ...room, ...changes[room.runtime_id] }));
 }
 
-// r1은 "놓으면 떨어지기"를 켠 고양이다. 위에서 놓으면 오버레이가 같은 가로 자리의 바닥을 자리로 보낸다
-const R1_LANDED: Partial<Room> = { at: { x: 0.25, y: 1 }, gravity: true };
-// r3은 떨어지기를 끈 고양이다. 놓은 자리에 그대로 있다
-const R3_PLACED: Partial<Room> = { at: { x: 0.7, y: 0.3 } };
+// [의도] 놓인 고양이의 자리는 늘 바닥(y 1)이다. 위에서 놓으면 오버레이가 같은 가로 자리의 바닥을 자리로 보낸다
+// [이유] 사용자가 "놓으면 떨어지기"를 고르는 메뉴를 없애고 "항상 바닥에 위치함"을 골랐다
+//        (specs/2026-12-07-always-floor-no-gravity-menu.md D1·D2)
+const R1_LANDED: Partial<Room> = { at: { x: 0.25, y: 1 } };
+// r3 고양이를 쥐고 끌어 올린 자리와, 거기서 놓았을 때 떨어져 닿는 자리
+const R3_HELD: Partial<Room> = { at: { x: 0.7, y: 0.3 }, held: true };
+const R3_LANDED: Partial<Room> = { at: { x: 0.7, y: 1 } };
 
 /** 브로커의 `session` 메시지 모양으로 만든 가짜 세션 모습. 엔진은 방의 사각형을 방 목록에서 읽으므로 `pane.rect`는 뺐다. */
 function session(id: string, room: string, phase: Phase, flags: Partial<SessionMessage> = {}): SessionMessage {
@@ -124,16 +132,16 @@ export const TIMELINE: Step[] = [
   { at: 71000, label: "탭 복귀 — 같은 고양이가 상자 없이 돌아옴(C4)", rooms: FIVE },
   { at: 74000, label: "r5 닫기 — 연출 없이 사라짐(C3)", rooms: FOUR },
   { at: 77000, label: "r1 세션 종료 — 다시 잠(A1)", msg: { type: "removed", session_id: "s1" } },
-  { at: 80000, label: "r1 고양이를 마우스로 쥠 — 당황해 버둥거림(D3)", rooms: four({ r1: { held: true, gravity: true } }) },
+  { at: 80000, label: "r1 고양이를 마우스로 쥠 — 당황해 버둥거림(D3)", rooms: four({ r1: { held: true } }) },
   ...[
     { x: 0.45, y: 0.75 },
     { x: 0.4, y: 0.5 },
     { x: 0.3, y: 0.25 },
     { x: 0.25, y: 0.05 },
-  ].map((at, i) => ({ at: 80500 + i * 250, label: "r1 쥔 채 위로 끌어 올림(D3)", rooms: four({ r1: { at, held: true, gravity: true } }) })),
-  { at: 82500, label: "r1 \"놓으면 떨어지기\"를 켠 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 다시 잠(A1)", rooms: four({ r1: R1_LANDED }) },
-  { at: 85000, label: "r3 고양이를 쥐고 위로 옮김(D3)", rooms: four({ r1: R1_LANDED, r3: { ...R3_PLACED, held: true } }) },
-  { at: 87000, label: "r3 떨어지기를 끈 고양이를 놓음 — 놓은 자리에 착지(D5) 뒤 Idle(A2)", rooms: four({ r1: R1_LANDED, r3: R3_PLACED }) },
+  ].map((at, i) => ({ at: 80500 + i * 250, label: "r1 쥔 채 위로 끌어 올림(D3)", rooms: four({ r1: { at, held: true } }) })),
+  { at: 82500, label: "r1 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 다시 잠(A1)", rooms: four({ r1: R1_LANDED }) },
+  { at: 85000, label: "r3 고양이를 쥐고 위로 옮김(D3)", rooms: four({ r1: R1_LANDED, r3: R3_HELD }) },
+  { at: 87000, label: "r3 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 Idle(A2)", rooms: four({ r1: R1_LANDED, r3: R3_LANDED }) },
   // 아래 여섯은 쉬는 고양이가 가끔 혼자 하는 유휴 동작이다. 실제로는 창마다 45–75초에 한 번, 한 마리가 하나를 골라 한다.
   // 여기서는 차례로 시킨다. 그동안에도 상황은 Idle(A2)이다 (specs/2026-12-05-idle-acts.md D1·D2·D4)
   { at: 89000, label: "r4 쉬다가 어슬렁 — 걸어갔다가 제자리로 돌아옴", act: { room: "r4", kind: "amble" } },
@@ -178,30 +186,19 @@ export function turnScript(at: number, from: { prompts: number; turns: number } 
 // [의도] 이웃 고양이끼리도 타임라인 뒤에 단추로 본다. 짝 동작 단추는 아래쪽의 좌우 이웃 r3·r4의 쉬는 고양이에게 코 인사나 앞발 톡을
 //        시키고(앞발은 r3이 내밂), 바쁜 이웃 단추는 r3의 세션 s3을 75초 동안 생각하게 해 60초가 지나면 오른쪽 옆방 r4의 쉬는 고양이가
 //        r3 쪽 벽에서 구경하게 한다. 위 타임라인은 그대로 둔다
-// [이유] specs/2026-12-06-neighbor-cats.md A6. 타임라인 끝(87초)에서 r3 고양이는 위쪽에 놓아 둔 채라 배율 1·2에서는 r4와 제자리 높이
-//        차이가 칸 한 변보다 커 짝이 아니다(D1). 그래서 짝 동작 각본은 먼저 r3 고양이를 쥐었다 "놓으면 떨어지기"로 바닥에 내려놓는다
+// [이유] specs/2026-12-06-neighbor-cats.md A6. 놓인 고양이는 늘 바닥에 있어(specs/2026-12-07-always-floor-no-gravity-menu.md D2)
+//        타임라인 끝에서 r3·r4는 제자리 높이가 같은 짝이다(이웃 스펙 D1)
 export const NEIGHBOR_ROOMS = { west: "r3", east: "r4" } as const;
-// 바닥에 내려놓은 r3 고양이의 자리. 가로는 놓아 둔 그대로다
-const R3_FLOOR: Partial<Room> = { at: { x: R3_PLACED.at!.x, y: 1 }, gravity: true };
-// 내려놓은 고양이가 낙하·착지를 마치고 다시 쉬도록 짝 동작을 시키기 전에 두는 시간(ms)
-const LANDED_MS = 2000;
 
-/**
- * 짝 동작 각본. r3 고양이에게 짝 동작 kind를 시킨다. floored가 거짓이면 먼저 at에 r3 고양이를 쥐고 0.5초 뒤 바닥에 놓아(낙하·착지)
- * 그 뒤에 시킨다. 짝(r4)이 쉬고 있지 않으면 엔진이 시킨 것을 흘려보낸다
- */
-export function pairScript(at: number, kind: PairKind, floored: boolean): Step[] {
+/** 짝 동작 각본. at에 r3 고양이에게 짝 동작 kind를 시킨다. 짝(r4)이 쉬고 있지 않으면 엔진이 시킨 것을 흘려보낸다 */
+export function pairScript(at: number, kind: PairKind): Step[] {
   const name = kind === "boop" ? "코 인사" : "앞발 톡(r3이 앞발을 내밂)";
-  const ask = (when: number): Step => ({
-    at: when,
-    label: `r3·r4 짝 동작 ${name} — 둘이 분할선 쪽 벽까지 달려가 마주 보고 ${TUNING.pairMs / 1000}초 한 뒤 달려 돌아옴`,
-    act: { room: NEIGHBOR_ROOMS.west, kind },
-  });
-  if (floored) return [ask(at)];
   return [
-    { at, label: "r3 고양이를 쥠(D3) — r4와 짝이 되도록 바닥에 내려놓음", rooms: four({ r1: R1_LANDED, r3: { ...R3_PLACED, held: true, gravity: true } }) },
-    { at: at + 500, label: "r3 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5). 이제 r4와 높이가 같아 짝", rooms: four({ r1: R1_LANDED, r3: R3_FLOOR }) },
-    ask(at + 500 + LANDED_MS),
+    {
+      at,
+      label: `r3·r4 짝 동작 ${name} — 둘이 분할선 쪽 벽까지 달려가 마주 보고 ${TUNING.pairMs / 1000}초 한 뒤 달려 돌아옴`,
+      act: { room: NEIGHBOR_ROOMS.west, kind },
+    },
   ];
 }
 
@@ -212,5 +209,61 @@ export function busyScript(at: number): Step[] {
     { at, label: `r3 프롬프트 제출 — Thinking(A3). ${busy / 1000}초 동안 쉬지 않으면 오른쪽 옆방 r4가 구경하러 감`, msg: session("s3", NEIGHBOR_ROOMS.west, "thinking") },
     { at: at + busy, label: `r3이 쉬지 않은 지 ${busy / 1000}초 — r4의 쉬는 고양이가 r3 쪽 벽까지 달려가 그쪽을 보고 앉음` },
     { at: at + busy + 15_000, label: "r3 Stop — 깜빡임(E1) 뒤 Idle(A2). r4는 달려 돌아옴", msg: session("s3", NEIGHBOR_ROOMS.west, "idle") },
+  ];
+}
+
+// [의도] 글자 캣타워도 타임라인 뒤에 단추로 본다. 가짜 글자 줄은 방마다 같은 모양(두 줄짜리 문단 셋이 아래부터 좌우로 어긋난 계단)이고,
+//        캣타워 단추는 r4의 쉬는 고양이에게 줄을 건너뛰어 오르게 한다. 스크롤 단추는 줄을 한 줄씩 위로 밀어, 올라앉은 고양이의
+//        발밑 줄이 사라지면 뛰어내리는 것을 본다. 위 타임라인은 그대로 둔다
+// [이유] specs/2026-12-07-text-cat-tower.md A12. 실제 오버레이에서는 Claude Code 플러그인이 글자 줄의 모양을 보내고(같은 스펙 D1),
+//        여기서는 그 자리에 가짜 줄을 넣는다. 줄은 도트로 정해 배율을 따라 커진다(오버레이의 배율과 글자 크기는 함께 화면 배율을
+//        따른다). 방이 낮은 배율 2·3에서는 맨 아래 문단만 오를 수 있고 배율 4에서는 오를 줄이 없다. 문단의 아랫줄에서는 윗줄이 몸을
+//        가리므로(둘째 문단은 윗줄보다 튀어나온 끝만 가리지 않는다) 길은 문단의 윗줄을 먼저 고른다 — 덜 가리는 자리 먼저
+//        (같은 스펙 D4)를 함께 본다
+export const TOWER_ROOM = "r4";
+/** 가짜 글자 한 줄의 높이(도트) */
+export const LINE_DOTS = 16;
+// 줄마다 아래에서 센 줄 번호와, 방 가운데에서 잰 왼쪽 끝·오른쪽 끝(도트). 문단은 두 줄이고 문단 사이에 빈 줄이 셋이다
+const LINES: { row: number; span: [number, number] }[] = [
+  { row: 0, span: [-76, 124] },
+  { row: 1, span: [-76, 84] },
+  { row: 5, span: [-6, 194] },
+  { row: 6, span: [34, 194] },
+  { row: 10, span: [-126, 24] },
+  { row: 11, span: [-126, 64] },
+];
+// 줄 번호 0인 줄의 윗변 높이(방 아랫변에서 위로 잰 도트). 고양이의 발은 방 아랫변에서 5도트 위라, 문단 윗줄의 윗변이 발에서
+// 36·116·196도트가 된다
+const LINE_BASE = 25;
+// 위로 밀린 줄이 맨 아래에서 다시 나오는 줄 수
+const LINE_ROWS = 15;
+
+/**
+ * 방 rect(캔버스 픽셀)의 가짜 글자 줄. 방의 왼쪽 위에서 잰 픽셀 사각형이고 방 안으로 자른다. scale은 도트 하나의 픽셀 수,
+ * scrolled는 위로 민 줄 수다. 위로 밀려 LINE_ROWS줄을 넘은 줄은 맨 아래에서 다시 나온다(새 줄이 아래에 찍히는 것처럼 보인다).
+ */
+export function textLines(rect: Rect, scale: number, scrolled: number): Ledge[] {
+  const middle = Math.round(rect.w / 2);
+  return LINES.flatMap(({ row, span: [from, to] }) => {
+    const top = LINE_BASE + ((row + scrolled) % LINE_ROWS) * LINE_DOTS;
+    const y = rect.h - top * scale;
+    const x = Math.max(0, middle + from * scale);
+    const right = Math.min(rect.w, middle + to * scale);
+    return y >= 0 && right > x ? [{ x, y, w: right - x, h: LINE_DOTS * scale }] : [];
+  });
+}
+
+/** 타임라인에 나오는 세션 id들. 플레이그라운드가 가짜 글자 줄을 세션마다 넘길 때 쓴다 */
+export const SESSIONS = [...new Set(TIMELINE.flatMap((step) => (step.msg && step.msg.type !== "snapshot" ? [step.msg.session_id] : [])))];
+
+/** 캣타워 각본. at에 r4의 쉬는 고양이에게 글자 줄을 건너뛰어 오르게 한다. 갈 줄이 없으면 엔진이 시킨 것을 흘려보낸다 */
+export function towerScript(at: number): Step[] {
+  const [fewest, most] = TUNING.perchHops;
+  return [
+    {
+      at,
+      label: `r4 글자 캣타워 — 글자 줄을 ${fewest}–${most}번 건너뛰어 올라가 눌러앉음(이미 올라앉았으면 다른 줄로). 일을 시작하거나 발밑 줄이 사라지면 뛰어내림`,
+      act: { room: TOWER_ROOM, kind: "climb" },
+    },
   ];
 }

@@ -1,0 +1,21 @@
+== 창 크기와 닿는 범위
+     100x30-resized: Underlay 100x30, BesidePrompt의 viewport 100x30, floatColumns 40, floatRows 8, 영역 40x8, '@' (17, 60)
+             100x30: Underlay 100x30, BesidePrompt의 viewport 100x30, floatColumns 40, floatRows 8, 영역 40x8, '@' (17, 60)
+     100x44-resized: Underlay 220x70, BesidePrompt의 viewport 100x44, floatColumns 40, floatRows 8, 영역 40x8, '@' (31, 60)
+     160x50-resized: Underlay 160x50, BesidePrompt의 viewport 160x50, floatColumns 40, floatRows 8, 영역 40x8, '@' (37, 120)
+     220x70-resized: Underlay 220x70, BesidePrompt의 viewport 220x70, floatColumns 40, floatRows 8, 영역 40x8, '@' (57, 180)
+      60x20-resized: Underlay 60x20, BesidePrompt의 viewport 60x20, floatColumns 40, floatRows 6, 영역 40x6, '@' (9, 20)
+== reach-100x30: 창 100x30, 닿는 범위 40x8, 영역 40x8 → 창의 (60, 17)부터 [귀퉁이 글자]
+   귀퉁이 글자 '@': 행 17, 열 60
+   사각형 3개 {'conversation': 3}, 닿는 범위 안에서 사각형에 들지 않은 글자 칸 0개
+   → 일치
+== below: 창 100x30, 닿는 범위 40x8, 영역 40x20 → 창의 (60, 17)부터 [창 밖 사각형]
+   귀퉁이 글자 '@': 행 17, 열 60
+   창 아랫변은 영역의 13행째
+   사각형 7개 {'interface': 2, 'conversation': 5}, 닿는 범위 안에서 사각형에 들지 않은 글자 칸 0개
+   → 일치
+== grown: 창 100x30, 닿는 범위 40x8, 영역 50x24 → 창의 (50, 13)부터 [창 밖 사각형]
+   창 아랫변은 영역의 17행째
+   사각형 9개 {'interface': 4, 'conversation': 5}, 닿는 범위 안에서 사각형에 들지 않은 글자 칸 0개
+   → 일치
+판정: 합격
