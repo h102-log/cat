@@ -6,10 +6,14 @@
 // A3 제자리를 떠난 고양이가 쥐이면 그 표본에 손에 들린 그림(D3)이고 달려 돌아오지 않는다
 // D1 순간이동하지 않는다: 그만두게 된 고양이는 있던 자리에서 제자리까지 달려 돌아온 뒤 새 상황을 그린다. 길어야 0.5초다
 // D6 달려 돌아오는 그림은 먼지 없는 `zoomies_run`이고 빠르기는 96도트/초이되, 0.5초를 넘길 거리면 0.5초에 맞춰 더 빠르다
+// 스펙: specs/2026-12-07-zoomies-back-and-forth-steady-run.md (위 D1의 "길어야 0.5초"와 D6의 "더 빠르다"를 바꿈)
+// D1 (답) 우다다는 제자리 양옆 칸 한 칸(48도트) 안을 오가므로 우다다가 끝나고 돌아오는 데는 길어야 0.5초다
+// D2 (답) 모든 달리기는 늘 초당 96도트이고 걸리는 시간의 상한이 없다. 먼 데서는 거리만큼 오래 달린다
+// D4 (답) 달려 돌아오는 동안 온 `!`·꼬리 세우기(E1)·두리번(C2)은 제자리에 닿은 뒤 제 길이만큼 보인다
 import { expect, it } from "vitest";
 import type { Dot } from "../src/near";
 import { homeOf } from "../src/rooms";
-import { oneShotMs } from "../src/situation";
+import { oneShotMs, runMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, Sprite, World } from "../src/world";
@@ -21,9 +25,10 @@ const SCREEN = 1000 / 144;
 // 상자에서 나와 쉬기 시작하고 1분이 지나 멈춘 뒤
 const PAUSED = oneShotMs("C1", FRAME_MS) + TUNING.restPauseMs + 1000;
 const HOME = homeOf(RECTS.r1, { x: 0.5, y: 1 }, atlas.cell);
-// 스펙 D1의 "길어야 0.5초"와 D6의 빠르기(우다다와 같음)
-const BACK_MS = 500;
+// 달리는 빠르기(우다다와 같음). 늘 이 빠르기이고 걸리는 시간은 거리만큼이다 (새 스펙 D2)
 const RUN = TUNING.zoomiesDotsPerSec;
+// 한 표본에 달릴 수 있는 도트(도트 내림으로 1도트를 더함)
+const PER_SAMPLE = (RUN * SCREEN) / 1000 + 1;
 const LEFT_OF_CELL: Dot = { x: -20, y: 24 };
 
 const r1 = (frame: Frame) => frame.rooms.find((room) => room.runtime_id === "r1")!;
@@ -92,14 +97,16 @@ function watch(w: World, from: number, ms: number): { t: number; frame: Frame }[
 }
 
 /**
- * before(그만두기 직전의 표본) 뒤의 표본들이 '있던 자리에서 제자리까지 이어서 달려와 0.5초 안에 도착'인지 본다.
+ * before(그만두기 직전의 표본) 뒤의 표본들이 '있던 자리에서 제자리까지 이어서 초당 96도트로 달려와 거리만큼 걸려 도착'인지 본다.
  * 제자리에 닿은 첫 표본의 번호를 낸다.
  */
 function expectRunHome(before: Frame, after: { t: number; frame: Frame }[], ...situations: string[]): number {
   const from = awayOf(before);
   expect(Math.abs(from)).toBeGreaterThan(8);
-  // 달리는 빠르기: 우다다와 같되, 0.5초를 넘길 거리면 0.5초에 맞춘다. 한 표본에 그보다 1도트 넘게 더 가지 않는다
-  const perSample = (Math.max(RUN, Math.abs(from) / (BACK_MS / 1000)) * SCREEN) / 1000 + 1;
+  // [의도] 달리는 빠르기는 거리와 상관없이 우다다와 같다. 한 표본에 그보다 1도트 넘게 더 가지 않고, 거리만큼 걸린다
+  // [이유] 새 스펙 D2. 전에는 0.5초를 넘길 거리면 0.5초에 맞춰 더 빨리 달려 넓은 창에서 "이따금 급가속"으로 보였다
+  const perSample = PER_SAMPLE;
+  const ms = runMs(from);
   // 그만두게 된 것을 안 첫 표본에서 달리기 시작한다
   const start = after[0].t;
   let x = from;
@@ -125,15 +132,17 @@ function expectRunHome(before: Frame, after: { t: number; frame: Frame }[], ...s
     expect(Math.sign(now)).toBe(Math.sign(from));
     expect(Math.abs(now)).toBeLessThanOrEqual(Math.abs(x));
     expect(Math.abs(x) - Math.abs(now)).toBeLessThanOrEqual(perSample);
-    expect(t - start).toBeLessThan(BACK_MS);
+    expect(t - start).toBeLessThan(ms);
     x = now;
   });
   expect(home).toBeGreaterThan(0);
+  // 거리만큼 걸린다: 그보다 한 표본 넘게 이르지 않다
+  expect(after[home].t - start).toBeGreaterThanOrEqual(ms - SCREEN);
   return home;
 }
 
 for (const [label, away] of [["어슬렁하던", ambledAway], ["커서에 다가가던", approachedAway]] as const) {
-  it(`${label} 고양이의 세션이 생각을 시작하면 그 표본부터 A3이고, 있던 자리에서 달려와 0.5초 안에 제자리에서 Thinking을 그린다`, () => {
+  it(`${label} 고양이의 세션이 생각을 시작하면 그 표본부터 A3이고, 있던 자리에서 달려와 제자리에서 Thinking을 그린다`, () => {
     const w = world();
     const { t, frame } = away(w);
     w.apply(session("a", "r1", "thinking"));
@@ -199,7 +208,9 @@ for (const [label, away] of [["어슬렁하던", ambledAway], ["커서에 다가
   });
 }
 
-// 우다다를 1.2초 한 고양이는 100도트쯤 떨어져 있어 0.5초에 맞춰 더 빨리 달리고, 0.3초 한 고양이는 우다다의 빠르기로 온다
+// 우다다는 제자리에서 왼쪽으로 먼저 가 양옆 48도트 안을 오간다(새 스펙 D1). 0.3초 한 고양이는 왼쪽으로 가던 중(약 28도트),
+// 1.2초 한 고양이는 왼쪽 끝에서 돌아서 오른쪽(약 19도트), 2.6초 한 고양이는 두 번째로 왼쪽 끝에서 돌아선 뒤(약 39도트 왼쪽)다.
+// 몇 초를 했든 돌아오는 데 길어야 0.5초다
 for (const ms of [300, 1200, 2600]) {
   it(`우다다를 ${ms}ms 하다 끝나면 있던 자리에서 0.5초 안에 달려 돌아와 제자리에서 쉰다`, () => {
     const w = world();
@@ -207,11 +218,11 @@ for (const ms of [300, 1200, 2600]) {
     w.apply(session("a", "r1", "idle"));
     // E1은 1.5초다(specs/2026-12-06-work-rhythm.md D3). 끝난 뒤 Idle(A2)까지 보려고 2.5초를 본다
     const after = watch(w, t, 2500);
-    // 턴이 끝난 꼬리 세우기(E1)는 달려오는 동안 시작해 제자리에서 Idle(A2)로 이어진다
+    // 턴이 끝난 꼬리 세우기(E1)는 달려오는 동안 방의 상황으로 먼저 뜨고, 그림은 제자리에 닿은 뒤 1.5초 보인 다음 Idle(A2)로 이어진다(새 스펙 D4)
     const home = expectRunHome(frame, after, "E1", "A2");
     expect(new Set(after.map(({ frame: later }) => r1(later).situation))).toEqual(new Set(["E1", "A2"]));
     expect(r1Cat(after.at(-1)!.frame)).toMatchObject({ name: "idle_loaf", x: HOME.x, y: HOME.y });
-    expect(home * SCREEN).toBeLessThanOrEqual(BACK_MS + SCREEN);
+    expect(home).toBeLessThanOrEqual(Math.ceil(runMs(TUNING.zoomiesReachDots) / SCREEN) + 1);
   });
 }
 

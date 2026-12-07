@@ -9,9 +9,12 @@
 // D4 위아래로 맞닿은 이웃은 짝 동작을 하지 않는다. 수면(A1) 고양이도 하지 않는다
 // D5 nose_boop·paw_tap은 오른쪽을 보고 그렸다(왼쪽이면 엔진이 뒤집음). 프레임 시간은 둘 다 250ms다
 // D6 달리는 동안만 초당 30번까지 표본을 뜬다
+// 스펙: specs/2026-12-07-zoomies-back-and-forth-steady-run.md
+// D2 모든 달리기는 늘 초당 96도트이고 걸리는 시간의 상한이 없다. 분할선 쪽 벽까지 달려가고 돌아오는 데 거리만큼 걸린다
+// D5 짝 동작의 비율을 0.1로 낮췄다
 import { expect, it } from "vitest";
 import { homeOf, type At, type Rect } from "../src/rooms";
-import { oneShotMs } from "../src/situation";
+import { oneShotMs, runMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, Sprite, World } from "../src/world";
@@ -23,7 +26,9 @@ const SCREEN = 1000 / 144;
 // 입주 상자(C1)가 끝나 쉬기 시작하는 시각
 const RESTING = oneShotMs("C1", FRAME_MS);
 const CELL = atlas.cell;
-const RUN_MS = TUNING.dashMaxMs;
+/** 배율 scale에서 제자리(방 아랫변 가운데)부터 분할선 쪽 벽까지 초당 96도트로 달리는 시간. 배율 1은 176도트, 2는 76도트다 */
+const runFor = (scale = 1) => runMs((RECTS.r1.w - CELL * scale) / 2 / scale);
+const RUN_MS = runFor();
 
 const roomOf = (frame: Frame, id: string) => frame.rooms.find((room) => room.runtime_id === id)!;
 /** 방 rect 안에 왼쪽 변이 있는 고양이. 이웃 방의 고양이와 가른다 */
@@ -68,8 +73,11 @@ function sample(w: World, from: number, ms: number, scale = 1): Sample[] {
   return out;
 }
 
-it("짝 동작의 수치는 스펙의 시작값이다: 비율 0.35, 2초, 새 그림의 프레임 시간 250ms", () => {
-  expect(TUNING.pairChance).toBe(0.35);
+// [의도] 비율은 0.1이다. 나머지는 스펙의 시작값 그대로다
+// [이유] specs/2026-12-07-zoomies-back-and-forth-steady-run.md D5. 달리기가 늘 초당 96도트가 되어 다시 그리기 예산을 넘지 않게
+//        0.35에서 낮췄다(neighbor_cats_keep_the_idle_redraw_budget.test.ts)
+it("짝 동작의 수치: 비율 0.1, 2초, 새 그림의 프레임 시간 250ms", () => {
+  expect(TUNING.pairChance).toBe(0.1);
   expect(TUNING.pairMs).toBe(2000);
   expect(FRAME_MS.nose_boop).toBe(250);
   expect(FRAME_MS.paw_tap).toBe(250);
@@ -77,7 +85,7 @@ it("짝 동작의 수치는 스펙의 시작값이다: 비율 0.35, 2초, 새 �
   expect(atlas.actions.paw_tap.frames).toBe(2);
 });
 
-it("D1: 짝이 있는 창의 유휴 동작 차례에 비율 굴림이 1 − 0.35 이상이면 짝 동작을, 아니면 혼자 하는 동작 하나를 한다", () => {
+it("D1: 짝이 있는 창의 유휴 동작 차례에 비율 굴림이 1 − 0.1 이상이면 짝 동작을, 아니면 혼자 하는 동작 하나를 한다", () => {
   // 굴림: 간격(45초), 비율, 짝 고르기, 종류
   const paired = resting(script([0, 1 - TUNING.pairChance, 0, 0.2]), pair);
   const t = untilPair(paired);
@@ -97,7 +105,8 @@ it("D1: 짝이 있는 창의 유휴 동작 차례에 비율 굴림이 1 − 0.35
 });
 
 for (const scale of [1, 2]) {
-  it(`A2·D2 (배율 ${scale}) 코 인사: 둘이 분할선 쪽 벽까지 0.5초 안에 달려가 칸 변을 벽에 대고 마주 보고, 2초 코를 맞댄 뒤 달려 돌아온다`, () => {
+  it(`A2·D2 (배율 ${scale}) 코 인사: 둘이 분할선 쪽 벽까지 초당 96도트로 달려가 칸 변을 벽에 대고 마주 보고, 2초 코를 맞댄 뒤 달려 돌아온다`, () => {
+    const RUN_MS = runFor(scale);
     const w = resting(script([0, 0.9, 0, 0.2]), pair);
     const t = untilPair(w, scale);
     const [west, east] = [home(RECTS.r1, undefined, scale), home(RECTS.r2, undefined, scale)];
@@ -132,7 +141,7 @@ for (const scale of [1, 2]) {
       expect(catIn(frame, RECTS.r2)).toMatchObject({ name: "nose_boop", frame: beat, flip: true, x: RECTS.r2.x, y: east.y });
     }
 
-    // 그 뒤로 둘이 함께 달려 돌아와 0.5초 안에 제자리에서 쉰다
+    // 그 뒤로 둘이 함께 같은 빠르기로 달려 돌아와 제자리에서 쉰다
     const back = samples.filter(({ t: u }) => u >= t + RUN_MS + TUNING.pairMs + STEP);
     const homeAt = back.find(({ frame }) => catIn(frame, RECTS.r1).x === west.x && catIn(frame, RECTS.r2).x === east.x)!;
     expect(homeAt).toBeDefined();

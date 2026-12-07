@@ -290,6 +290,55 @@ export function wallAt(wall: Wall, t: number): number {
   return wall.from + Math.sign(wall.to - wall.from) * run;
 }
 
+// [의도] 달려 돌아오기, 짜증 나 벽까지 달리기, 짝 동작·구경하러 벽까지 달리기는 거리에 상관없이 우다다와 같은 빠르기로 달린다
+// [이유] 0.5초에 맞춰 먼 거리를 더 빨리(넓은 창에서 4–6배) 달리던 것을 사용자가 "이따금 급가속"이라 했고 "늘 같은 빠르기"를
+//        골랐다 (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2)
+/** dots 도트를 달리는 데 걸리는 시간(ms). */
+export function runMs(dots: number): number {
+  return (Math.abs(dots) * 1000) / TUNING.zoomiesDotsPerSec;
+}
+
+/** 우다다가 오가는 두 끝(제자리에서 잰 가로 도트). 먼저 가는 끝이 앞이다. */
+export type ZoomEnds = readonly [number, number];
+
+// [의도] 우다다는 제자리 양옆 TUNING.zoomiesReachDots(벽이 더 가까우면 벽) 사이를 오간다. 두 끝과 먼저 갈 끝은 우다다를 시작할 때
+//        한 번 정한다. 먼저 갈 끝은 시작하는 자리에서 먼 쪽이고, 같으면 rightFirst가 정한다(World가 우다다마다 번갈아 준다)
+// [이유] 늘 왼쪽으로 출발해 방 끝 벽에서만 돌아서서, 몇 초뿐인 우다다가 넓은 창에서는 한쪽으로만 달리다 끝났다. 사용자가 "제자리
+//        양옆 칸 한 칸"을 왔다갔다 하기를 골랐다 (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D1). 표본마다 그때의 방으로
+//        다시 정하면 방 너비가 1px만 바뀌어도 길이 밀려 튄다(paceEnds와 같은 까닭, 같은 스펙 D3). 범위 밖에서 시작하면 먼 끝이 곧
+//        범위 쪽이고, 범위 안에서 시작하면 몇 도트 만에 돌아서지 않는다
+/** 제자리에서 from 도트에 있는 고양이가 우다다를 시작할 때, 방의 왼쪽·오른쪽 벽까지 left·right 도트가 남았으면 오갈 두 끝. */
+export function zoomiesEnds(from: number, left: number, right: number, rightFirst: boolean): ZoomEnds {
+  // 0 - … 는 -0을 피한다
+  const lo = 0 - Math.max(0, Math.min(TUNING.zoomiesReachDots, left));
+  const hi = Math.max(0, Math.min(TUNING.zoomiesReachDots, right));
+  const toLo = Math.abs(from - lo);
+  const toHi = Math.abs(hi - from);
+  return toHi > toLo || (toHi === toLo && rightFirst) ? [hi, lo] : [lo, hi];
+}
+
+/**
+ * from에서 우다다를 시작해 ms 동안 달린 고양이의 자리와 달리는 쪽(-1 왼쪽, 1 오른쪽, 0 제자리). 먼저 ends[0]까지 가고, 그 뒤로는
+ * 두 끝을 오간다. 빠르기는 늘 TUNING.zoomiesDotsPerSec이고 자리는 1도트 단위다.
+ */
+export function zoomiesAt(from: number, ends: ZoomEnds, ms: number): { x: number; dir: number } {
+  const run = (Math.max(0, ms) * TUNING.zoomiesDotsPerSec) / 1000;
+  const [first, other] = ends;
+  const lead = Math.abs(first - from);
+  if (run < lead) {
+    const dir = Math.sign(first - from);
+    return { x: from + dir * Math.floor(run), dir };
+  }
+  const span = Math.abs(other - first);
+  if (span === 0) return { x: first, dir: 0 };
+  // 첫 끝에 닿은 뒤로는 한 바퀴(2 × span)에 첫 끝 → 다른 끝 → 첫 끝이다
+  const lap = (run - lead) % (2 * span);
+  const out = lap < span;
+  const [start, end] = out ? [first, other] : [other, first];
+  const dir = Math.sign(end - start);
+  return { x: start + dir * Math.floor(out ? lap : lap - span), dir };
+}
+
 /** 그릴 것 하나. 자리는 제자리에 놓인 고양이 칸의 왼쪽 위에서 잰 도트 수다. */
 export interface Part {
   kind: "cat" | "prop";
@@ -326,8 +375,11 @@ export interface PoseInput {
    * 고양이와 눌러앉은 고양이는 제자리를 떠난 데서 쉰다 (specs/2026-12-06-cursor-follow.md D3)
    */
   rest?: number;
-  /** 우다다(A5)를 시작한 자리. 제자리에서 잰 가로 도트이고 없으면 제자리다. 떠나 있던 고양이는 있던 자리에서 달리기 시작한다 */
-  runFrom?: number;
+  /**
+   * 우다다(A5)를 시작한 자리와 오갈 두 끝(`zoomiesEnds`). 제자리에서 잰 가로 도트다. 떠나 있던 고양이는 있던 자리에서 달리기
+   * 시작한다. 없으면 제자리에서 시작해 지금 방으로 정한 두 끝을 오간다
+   */
+  zoom?: { from: number; ends: ZoomEnds };
   /**
    * 제자리로 달려 돌아오는 중이면 지금 자리(제자리에서 잰 가로 도트). 있으면 situation의 그림 대신 달리는 고양이만 그린다.
    * 그때 t는 멈춘 시계가 아니라 지금 시각이어야 한다
@@ -451,18 +503,16 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
       if (input.tool === "shell") return withProp("box_peek", "box_open", 1);
       return [cat("knead_sit", loop("knead_sit"))];
     case "A5": {
-      // 있던 자리(보통은 제자리)에서 왼쪽으로 달리기 시작해 벽에서 돌아선다. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다
-      const span = input.left + input.right;
+      // [의도] 있던 자리(보통은 제자리)에서 시작해 제자리 양옆 칸 한 칸(벽이 더 가까우면 벽) 사이를 오간다. 두 끝은 우다다를 시작할
+      //        때 정한 것이고, 방이 좁아지면 그려지는 자리만 벽 안으로 자른다. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다
+      // [이유] specs/2026-12-07-zoomies-back-and-forth-steady-run.md D1·D3. 칸보다 좁은 방과 방 밖의 고양이(left·right가 0)는
+      //        제자리에서 달린다
+      const zoom = input.zoom ?? { from: 0, ends: zoomiesEnds(0, input.left, input.right, false) };
       const frame = loop("zoomies_run");
-      let x = 0;
-      let flip = false;
-      if (span > 0) {
-        // 오른쪽 벽에서 왼쪽으로 간 거리. span을 넘은 만큼은 왼쪽 벽에서 되돌아온 거리다
-        const start = Math.min(Math.max(0, input.right - (input.runFrom ?? 0)), span);
-        const run = (start + (elapsed / 1000) * TUNING.zoomiesDotsPerSec) % (2 * span);
-        flip = run >= span;
-        x = Math.round(flip ? run - span : span - run) - input.left;
-      }
+      const { x: at, dir } = zoomiesAt(zoom.from, zoom.ends, elapsed);
+      // + 0은 -0을 0으로 바꾼다
+      const x = Math.max(Math.min(0, -input.left), Math.min(Math.max(0, input.right), at)) + 0;
+      const flip = dir > 0;
       const dust = prop(frame % 2 === 0 ? "dust_1" : "dust_2", "zoomies_run", frame, x, 0, flip);
       // 벽에서 막 돌아서면 뒤따르는 먼지의 자리가 벽 밖(옆방)이다. 그 동안은 먼지를 그리지 않는다
       const inRoom = dust.x >= -input.left && dust.x + atlas.props[dust.name][0].length <= atlas.cell + input.right;

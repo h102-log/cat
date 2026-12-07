@@ -9,9 +9,11 @@
 //    구경)이 아니라 Idle(A2) 위에 얹는 연출이고, 상황의 우선순위는 그대로다
 // D4 위아래로 맞닿은 이웃은 구경하지 않는다. 수면(A1)의 고양이도 하지 않는다
 // specs/2026-12-06-work-rhythm.md D4(답): 자리 비움 동안 쉬는 고양이는 졸고, 돌아오면 졸던 고양이가 모두 기지개를 켠다. 구경도 이를 따른다
+// specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2(답): 모든 달리기는 늘 초당 96도트이고 걸리는 시간의 상한이 없다.
+//    D4(답): 달려 돌아오는 동안 온 `!`는 제자리에 닿은 뒤 제 길이만큼 뜬다
 import { expect, it } from "vitest";
 import { homeOf, type Rect } from "../src/rooms";
-import { oneShotMs, type SessionView } from "../src/situation";
+import { oneShotMs, runMs, type SessionView } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, Sprite, World } from "../src/world";
@@ -21,7 +23,8 @@ const STEP = 1000 / SHARED_FPS;
 const SCREEN = 1000 / 144;
 const CELL = atlas.cell;
 const BUSY = TUNING.watchBusyMs;
-const RUN_MS = TUNING.dashMaxMs;
+// 제자리(방 아랫변 가운데)에서 분할선 쪽 벽까지 176도트를 초당 96도트로 달리는 시간(약 1.8초)
+const RUN_MS = runMs((RECTS.r1.w - CELL) / 2);
 const HOME = (rect: Rect) => homeOf(rect, { x: 0.5, y: 1 }, CELL);
 
 const roomOf = (frame: Frame, id: string) => frame.rooms.find((room) => room.runtime_id === id)!;
@@ -116,7 +119,7 @@ it("A4·D3: 왼쪽 옆방이 바쁘면 왼쪽 벽에서 뒤집어 왼쪽을 보�
   expect(catIn(w.frame(t, 1), RECTS.r2)).toMatchObject({ name: "sit_look", frame: 1, flip: true, x: RECTS.r2.x, y: RECTS.r2.y });
 });
 
-it("A4·D3: 구경하는 동안 그림이 멈춰 있고 유휴 동작을 하지 않으며, 이웃이 쉬면 0.5초 안에 달려 돌아온 뒤 45–75초에 유휴 동작 차례가 온다", () => {
+it("A4·D3: 구경하는 동안 그림이 멈춰 있고 유휴 동작을 하지 않으며, 이웃이 쉬면 거리만큼 걸려 달려 돌아온 뒤 45–75초에 유휴 동작 차례가 온다", () => {
   const w = busyRight();
   const t = seated(w, "r1", 0);
   const still = key(catIn(w.frame(t, 1), RECTS.r1));
@@ -212,7 +215,7 @@ for (const [label, start, end, holds] of [
   ["세션 상태가 바뀜(생각)", (w: World) => w.apply(session("a", "r1", "thinking")), (w: World) => w.apply(session("a", "r1", "idle")), true],
   ["`!`", (w: World) => w.apply(session("a", "r1", "idle", { failures: 1 })), () => {}, false],
 ] as const) {
-  it(`A4·D3: 구경 중에 ${label} — 다음 틱에 그만두고 0.5초 안에 달려 돌아오며, 그것이 끝난 뒤 이웃이 아직 바쁘면 다시 간다`, () => {
+  it(`A4·D3: 구경 중에 ${label} — 다음 틱에 그만두고 달려 돌아오며, 그것이 끝난 뒤 이웃이 아직 바쁘면 다시 간다`, () => {
     const w = busyRight();
     const t = seated(w, "r1", 0) + 1000;
     w.frame(t - STEP, 1);
@@ -288,7 +291,8 @@ it("A4·D3: 구경 중에 두 방이 자리를 맞바꾸면 그쪽 벽의 이웃
   w.frame(t - STEP, 1);
   // WT의 분할 창 맞바꾸기: r1이 오른쪽, r2가 왼쪽으로 가고 크기는 그대로다(`?`가 뜨지 않음)
   w.setRooms([{ runtime_id: "r1", rect: RECTS.r2 }, { runtime_id: "r2", rect: RECTS.r1 }], t);
-  const during = run(w, t, t + 3000);
+  // 오른쪽 벽에서 제자리까지, 제자리에서 왼쪽 벽까지 달린다(각 176도트)
+  const during = run(w, t, t + 2 * RUN_MS + 1000);
   expect(roomOf(during[0].frame, "r1")).toMatchObject({ situation: "A2" });
   expect(roomOf(during[0].frame, "r1").watch).toBeUndefined();
   expect(during.some(({ frame }) => catIn(frame, RECTS.r2).x === HOME(RECTS.r2).x)).toBe(true);
