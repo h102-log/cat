@@ -2,7 +2,9 @@
 //! 웹뷰 페이지는 `engine/overlay.html`(빌드하면 `engine/dist`)이고 브로커의 ws만으로 그릴 것을 받는다.
 pub mod autostart;
 pub mod drag;
+pub mod extras;
 pub mod geometry;
+pub mod menu;
 mod mouse;
 pub mod near;
 pub mod place;
