@@ -605,16 +605,20 @@ export class World {
       }
     }
     const breeds = Object.keys(this.atlas.palettes);
+    // [의도] 더한 고양이의 품종은 그 방 고양이의 품종을 뺀 것에서 고른다(품종이 하나뿐이면 그대로)
+    // [이유] 세션 상태를 보여 주는 것은 방 고양이뿐이다. 같은 품종이 나란히 있으면 어느 쪽이 세션 고양이인지 가릴 수 없다
+    //        (specs/2026-12-07-add-remove-objects-collision.md D10. 플레이그라운드에서 검은 고양이 둘이 나란히 앉아 알아챘다)
+    const others = (own: string) => (breeds.length > 1 ? breeds.filter((breed) => breed !== own) : breeds);
     for (const { runtime_id, rect, at = HOME_AT, held = false, cursor = null, pets = 0, typing = false, extras = [] } of rooms) {
       const cat = this.cats.get(runtime_id);
       if (!cat) {
         const born = { ...this.newcomer(t, rect, at, held, pets), bornAt: t, shown: "C1" as const, typing };
-        sync(born.lodge, extras, t, false, breeds, runtime_id);
+        sync(born.lodge, extras, t, false, others(born.palette), runtime_id);
         this.cats.set(runtime_id, born);
         continue;
       }
       // 더한 고양이·소품을 목록에 맞춘다. 사라졌다 돌아온 방의 클릭 횟수는 치지 않는다(방 고양이의 클릭 ♥와 같다)
-      sync(cat.lodge, extras, t, cat.rect !== null, breeds, runtime_id);
+      sync(cat.lodge, extras, t, cat.rect !== null, others(cat.palette), runtime_id);
       cat.typing = typing;
       // [의도] 클릭 ♥는 보이던 방의 클릭 횟수가 늘었을 때만 띄운다. 처음 보는 방, 사라졌다 돌아온 방, 같은 값에는 띄우지 않는다
       // [이유] 방 목록은 상태라서 다른 방의 변화로도 다시 오고, 다시 붙은 엔진은 이미 쌓인 횟수를 받는다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)

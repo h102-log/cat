@@ -195,3 +195,28 @@ it("밀려 선 자리는 놓인 자리(at)에서 잰 도트로 Frame.spots에 �
   expect(moved.length).toBeGreaterThan(0);
   expect(frame.spots).toEqual(moved.map((each) => ({ runtime_id: ROOM, x: each.x! - 60, extra: each.id })));
 });
+
+it("더한 고양이의 품종은 그 방 고양이의 품종과 다르고, 같은 방·같은 번호면 늘 같다", () => {
+  const breeds = Object.keys(atlas.palettes);
+  const seen = new Set<string>();
+  for (let n = 0; n < breeds.length; n++) {
+    // 방 고양이가 품종을 차례로 받는 World
+    const w = world(() => n / breeds.length);
+    w.setRooms([room([put(1, "cat", 30), put(2, "cat", 300), put(3, "cat", 100)])], 0);
+    const { frame } = settle(w, 0);
+    const own = frame.rooms[0].palette;
+    expect(own).toBe(breeds[n]);
+    const guests = frame.sprites.filter((each) => each.kind === "cat" && each.name === "idle_loaf").map((each) => each.palette);
+    expect(guests.length).toBe(3);
+    for (const palette of guests) {
+      expect(palette).not.toBe(own);
+      expect(breeds).toContain(palette);
+      seen.add(palette);
+    }
+    // 같은 장면을 다시 만들면 같은 품종이다
+    const again = world(() => n / breeds.length);
+    again.setRooms([room([put(1, "cat", 30), put(2, "cat", 300), put(3, "cat", 100)])], 0);
+    expect(settle(again, 0).frame.sprites.filter((each) => each.name === "idle_loaf").map((each) => each.palette)).toEqual(guests);
+  }
+  expect(seen.size).toBeGreaterThan(2);
+});

@@ -356,7 +356,8 @@ function catAt(event: MouseEvent): string | null {
   const size = atlas.cell * scale;
   for (const { runtime_id, rect, at = HOME_AT } of stageRooms) {
     const cell = homeOf(rect, at, size);
-    const spot = spots.find((each) => each.runtime_id === runtime_id);
+    // 번호(extra)가 있는 것은 그 방에 더한 것의 자리다. 방 고양이의 자리는 번호가 없는 것이다
+    const spot = spots.find((each) => each.runtime_id === runtime_id && each.extra === undefined);
     const x = Math.max(rect.x, Math.min(rect.x + rect.w - size, cell.x + (spot?.x ?? 0) * scale));
     const y = Math.max(rect.y, Math.min(rect.y + rect.h - size, cell.y - (spot?.y ?? 0) * scale));
     if (px >= x && px < x + size && py >= y && py < y + size) return runtime_id;

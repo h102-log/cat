@@ -162,8 +162,8 @@ export function piles(lodge: Lodge, atlas: SceneAtlas, mid: number): { left: num
 //        방에서 클릭 횟수가 늘었을 때만 띄운다
 // [이유] 사용자가 우클릭 메뉴의 "추가·삭제·전체삭제"를 바랐다(specs/2026-12-07-add-remove-objects-collision.md D1·D4). 쥠 → 낙하 →
 //        착지와 클릭 ♥는 방 고양이의 규칙을 그대로 쓴다(specs/2026-12-05-cat-gravity.md D3·D9,
-//        specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5). 품종은 방과 번호의 해시라 다시 붙은 엔진에서도 같다
-/** 방 room의 손님을 방 목록의 extras에 맞춘다. seen은 그 방이 앞 방 목록에도 보였는지다. */
+//        specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5). 품종은 방과 번호의 해시로 고른다
+/** 방 room의 손님을 방 목록의 extras에 맞춘다. seen은 그 방이 앞 방 목록에도 보였는지, breeds는 더한 고양이가 받을 수 있는 품종이다. */
 export function sync(lodge: Lodge, extras: Extra[], t: number, seen: boolean, breeds: string[], room: string): void {
   const listed = extras.filter((extra) => EXTRA_KINDS.includes(extra.kind) && Number.isFinite(extra.id) && extra.at);
   const ids = new Set(listed.map((extra) => extra.id));
