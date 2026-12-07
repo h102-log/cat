@@ -12,7 +12,12 @@
       input[type="number"] { width: 64px; margin-left: 6px; }
       #per-action { display: grid; grid-template-columns: repeat(3, auto); gap: 4px 12px; margin-top: 8px; }
       #per-action label { display: flex; justify-content: space-between; }
-      #timeline, #rhythm, #neighbors, #tower { display: flex; gap: 12px; padding: 12px; align-items: center; }
+      #timeline, #rhythm, #neighbors, #tower, #extras { display: flex; gap: 12px; padding: 12px; align-items: center; }
+      #menu { position: absolute; z-index: 1; display: flex; flex-direction: column; min-width: 140px; padding: 4px 0; background: #fff; border: 1px solid #999; box-shadow: 2px 2px 6px rgba(0, 0, 0, 0.3); }
+      #menu[hidden] { display: none; }
+      #menu button { padding: 4px 16px; border: 0; background: none; text-align: left; font: inherit; }
+      #menu button:enabled:hover { background: #dbeafe; }
+      #menu hr { width: 100%; margin: 4px 0; border: 0; border-top: 1px solid #ccc; }
     </style>
   </head>
   <body>
@@ -42,6 +47,11 @@
       <button id="climb" type="button">캣타워 (r4가 글자 줄을 건너뛰어 오름)</button>
       <button id="scroll" type="button">스크롤 (글자 줄을 한 줄 위로)</button>
     </div>
+    <div id="extras">
+      <span>추가·삭제·충돌 (무대의 고양이나 더한 것을 우클릭하면 메뉴: 고양이·상자·컵·장난감 쥐 추가, 삭제, 전체삭제)</span>
+      <button id="bump" type="button">충돌 (r4에 고양이와 컵을 더하고 고양이가 컵으로 달려감)</button>
+    </div>
+    <div id="menu" hidden></div>
     <canvas id="stage"></canvas>
     <div id="controls">
       <fieldset>

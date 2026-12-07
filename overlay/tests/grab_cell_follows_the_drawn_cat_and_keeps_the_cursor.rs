@@ -18,12 +18,12 @@ use nyang_overlay::track::page;
 const ROOM: Rect = Rect { x: 0, y: 0, w: 800, h: 600 };
 
 fn spot(id: &str, x: i32) -> Spot {
-    Spot { runtime_id: id.into(), x, y: 0 }
+    Spot::new(id, x, 0)
 }
 
 /// 글자 줄 위에 있는 고양이: 제자리에서 가로 x도트, 위로 y도트.
 fn perched(id: &str, x: i32, y: i32) -> Spot {
-    Spot { runtime_id: id.into(), x, y }
+    Spot::new(id, x, y)
 }
 
 #[test]

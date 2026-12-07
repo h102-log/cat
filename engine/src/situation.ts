@@ -377,9 +377,15 @@ export interface PoseInput {
   rest?: number;
   /**
    * 우다다(A5)를 시작한 자리와 오갈 두 끝(`zoomiesEnds`). 제자리에서 잰 가로 도트다. 떠나 있던 고양이는 있던 자리에서 달리기
-   * 시작한다. 없으면 제자리에서 시작해 지금 방으로 정한 두 끝을 오간다
+   * 시작한다. 없으면 제자리에서 시작해 지금 방으로 정한 두 끝을 오간다. start는 from에서 달리기 시작한 시각이고 없으면 since다
+   * (다른 몸에 부딪혀 멈췄다가, 또는 닿아 돌아서서 그 자리에서 다시 달리는 우다다)
    */
-  zoom?: { from: number; ends: ZoomEnds };
+  zoom?: { from: number; ends: ZoomEnds; start?: number };
+  /**
+   * 우다다(A5)하다 다른 몸에 부딪힌 고양이의 충돌 동작. 있으면 달리는 그림 대신 그린다. 그때 t는 지금 시각이어야 한다
+   * (specs/2026-12-07-add-remove-objects-collision.md D8·D9)
+   */
+  bump?: Bump;
   /**
    * 제자리로 달려 돌아오는 중이면 지금 자리(제자리에서 잰 가로 도트). 있으면 situation의 그림 대신 달리는 고양이만 그린다.
    * 그때 t는 멈춘 시계가 아니라 지금 시각이어야 한다
@@ -405,11 +411,37 @@ export interface PoseInput {
 }
 
 /** 고양이 옆에 놓는 소품. 자리는 그 동작·프레임의 `atlas.anchors` 값이고, x·y는 고양이 칸이 제자리에서 옮겨진 도트 수다. */
-function beside(atlas: SceneAtlas, name: string, action: string, frame: number, x: number, y: number, flip: boolean): Part {
+export function beside(atlas: SceneAtlas, name: string, action: string, frame: number, x: number, y: number, flip: boolean): Part {
   const [ax, ay] = atlas.anchors[action][name][frame];
   // 고양이를 뒤집을 때 함께 뒤집는 소품은 자리도 칸 안에서 좌우를 바꾼다
   const width = atlas.props[name][0].length;
   return { kind: "prop", name, frame: 0, x: x + (flip ? atlas.cell - ax - width : ax), y: y + ay, flip };
+}
+
+/** 달리다 다른 몸에 부딪힌 고양이가 하는 그림: 놀라 뛰기 또는 헤롱헤롱. */
+export type BumpArt = "startle_jump" | "dizzy_sway";
+export const BUMP_ARTS: BumpArt[] = ["startle_jump", "dizzy_sway"];
+
+/** 충돌 동작 하나. x는 부딪힌 자리(고양이 칸이 제자리에서 옮겨진 가로 도트), dir은 달려가던 쪽(-1 왼쪽, 1 오른쪽)이다. */
+export interface Bump {
+  art: BumpArt;
+  since: number;
+  x: number;
+  dir: -1 | 1;
+}
+
+// [의도] 달리다 부딪힌 고양이는 그 자리에서 놀라 뛰거나(startle_jump, 프레임별로 TUNING.jumpDots만큼 뜸) 눈이 빙글빙글 돌며
+//        헤롱거린다(dizzy_sway, 머리 위에 별 stars_1·stars_2가 번갈아 뜸). 놀란 고양이는 달려가던 쪽을 본다
+// [이유] 사용자가 "달리기 모션중에 충돌시에만 충돌한 모션"과 "있는 그림에 추가로 헤롱헤롱 하는 그림 추가 ... 부딫히면 랜덤등장"을
+//        골랐다 (specs/2026-12-07-add-remove-objects-collision.md D8·D9). zoomies_run과 startle_jump는 머리가 왼쪽이다
+/** 충돌 동작의 시각 t의 그림. */
+export function bumpParts(atlas: SceneAtlas, frameMs: Record<string, number>, bump: Bump, t: number): Part[] {
+  const frame = frameAt(atlas.actions[bump.art].frames, frameMs[bump.art], t - bump.since);
+  if (bump.art === "startle_jump") return [{ kind: "cat", name: "startle_jump", frame, x: bump.x, y: -TUNING.jumpDots[frame], flip: bump.dir > 0 }];
+  return [
+    { kind: "cat", name: "dizzy_sway", frame, x: bump.x, y: 0, flip: false },
+    beside(atlas, frame % 2 === 0 ? "stars_1" : "stars_2", "dizzy_sway", frame, bump.x, 0, false),
+  ];
 }
 
 // [의도] 제자리를 떠나 있던 고양이가 새 상황을 그리기 전에 제자리로 달려 돌아오는 동안에는, 그 상황의 그림·소품·말풍선 대신
@@ -526,9 +558,11 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
       //        때 정한 것이고, 방이 좁아지면 그려지는 자리만 벽 안으로 자른다. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다
       // [이유] specs/2026-12-07-zoomies-back-and-forth-steady-run.md D1·D3. 칸보다 좁은 방과 방 밖의 고양이(left·right가 0)는
       //        제자리에서 달린다
-      const zoom = input.zoom ?? { from: 0, ends: zoomiesEnds(0, input.left, input.right, false) };
+      // 다른 몸에 부딪힌 동안에는 그 자리에서 충돌 동작을 한다 (specs/2026-12-07-add-remove-objects-collision.md D8)
+      if (input.bump) return bumpParts(atlas, frameMs, input.bump, t);
+      const zoom: NonNullable<PoseInput["zoom"]> = input.zoom ?? { from: 0, ends: zoomiesEnds(0, input.left, input.right, false) };
       const frame = loop("zoomies_run");
-      const { x: at, dir } = zoomiesAt(zoom.from, zoom.ends, elapsed);
+      const { x: at, dir } = zoomiesAt(zoom.from, zoom.ends, t - (zoom.start ?? input.since));
       // + 0은 -0을 0으로 바꾼다
       const x = Math.max(Math.min(0, -input.left), Math.min(Math.max(0, input.right), at)) + 0;
       const flip = dir > 0;

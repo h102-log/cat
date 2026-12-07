@@ -50,10 +50,15 @@ pub fn hit_moved(rect: Rect, at: At, size: i32, shift: (i32, i32)) -> Option<Rec
     (left < right && top < bottom).then_some(Rect { x: left, y: top, w: right - left, h: bottom - top })
 }
 
+// [의도] 방 고양이의 자리는 번호(`extra`)가 없는 spots만 본다
+// [이유] 같은 방의 spots에는 그 방에 더한 것의 자리도 번호를 달고 섞여 온다(specs/2026-12-07-add-remove-objects-collision.md
+//        D11). 그것을 방 고양이의 것으로 읽으면 잡히는 칸이 엉뚱한 데로 간다(플레이그라운드에서 같은 결함을 봤다). 더한 것의
+//        자리는 `extras::moved`가 읽는다
 /// 그 방 고양이가 제자리에서 옮겨 그려진 px(가로, 세로): 웹뷰가 알린 spots의 도트에 배율을 곱한다. spots의 y는 위가 양수라
 /// 화면 세로(아래가 양수)로는 부호를 뒤집는다. 그 방이 없으면 (0, 0)(제자리)이다.
 pub fn shift(spots: &[Spot], runtime_id: &str, scale: i32) -> (i32, i32) {
-    spots.iter().find(|spot| spot.runtime_id == runtime_id).map_or((0, 0), |spot| (spot.x.saturating_mul(scale), spot.y.saturating_mul(scale).saturating_neg()))
+    let own = |spot: &&Spot| spot.runtime_id == runtime_id && spot.extra.is_none();
+    spots.iter().find(own).map_or((0, 0), |spot| (spot.x.saturating_mul(scale), spot.y.saturating_mul(scale).saturating_neg()))
 }
 
 // [의도] 쥘 때는 누른 곳이 든 방을 고르고, 쥔 곳은 지금 옮겨진 칸의 왼쪽 위에서 재어 칸 안(0..size-1)으로 자른다
@@ -81,16 +86,18 @@ pub fn zone(rect: Rect) -> Option<Rect> {
     (rect.w > 0 && rect.h > 0).then_some(rect)
 }
 
-/// 마우스 훅에 넘기는 고양이 하나의 칸과 구역. 사각형은 화면 기준 물리 px다.
+/// 마우스 훅에 넘기는 고양이 하나의 칸과 구역. 사각형은 화면 기준 물리 px다. 방 고양이마다 하나, 그 방에 더한 고양이·소품마다
+/// 하나다(specs/2026-12-07-add-remove-objects-collision.md D11).
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub struct HitBox {
     /// 그 고양이가 사는 WT 창.
     pub wt: isize,
-    /// 마우스로 잡히는 칸(`hit_moved`). 그려진 고양이를 따라 옮겨진다.
+    /// 마우스로 잡히는 칸(`hit_moved`, 더한 것은 `extras::hit`). 그려진 고양이를 따라 옮겨진다.
     pub cell: Rect,
-    /// 그 고양이의 제자리 칸(`cell`). 커서 도트를 재는 기준이고, 칸만 옮겨졌는지 가르는 데 쓴다.
+    /// 그 고양이의 제자리 칸(`cell`). 커서 도트를 재는 기준이고, 칸만 옮겨졌는지 가르는 데 쓴다. 더한 것은 놓인 자리의 잡히는
+    /// 칸(엔진이 밀어 옮기기 전)이다.
     pub home: Rect,
-    /// 그 고양이가 커서에 반응하는 구역(`zone`).
+    /// 그 고양이가 커서에 반응하는 구역(`zone`). 더한 것은 그 방 고양이의 구역과 같다(커서에 반응하는 것은 방 고양이다).
     pub zone: Rect,
 }
 

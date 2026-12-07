@@ -9,7 +9,8 @@
 동작은 specs/2026-12-05-cat-gravity.md A1로 15종, specs/2026-12-05-idle-acts.md A1로 18종,
 specs/2026-12-06-cursor-proximity.md A1로 19종, specs/2026-12-06-cursor-follow.md A1로 21종,
 specs/2026-12-06-work-rhythm.md A1로 25종, specs/2026-12-06-work-variety.md A1로 30종,
-specs/2026-12-06-neighbor-cats.md A1·D5(새 그림 `nose_boop`·`paw_tap`)로 32종이 됐다. 그래서 `atlas.png`는 288×1536이고 PNG는 68장이다.
+specs/2026-12-06-neighbor-cats.md A1·D5(새 그림 `nose_boop`·`paw_tap`)로 32종,
+specs/2026-12-07-add-remove-objects-collision.md D9(새 그림 `dizzy_sway`)로 33종이 됐다. 그래서 `atlas.png`는 288×1584이고 PNG는 70장이다.
 
 사용: python check_atlas_cells_manifest_and_regen.py  (모두 통과하면 OK를 출력)
 """
@@ -32,7 +33,7 @@ def committed_manifest():
 
 def check_a1_atlas_cells_match_sheets():
     atlas = committed("atlas.png")
-    assert (atlas.mode, atlas.size) == ("RGBA", (288, 1536)), (atlas.mode, atlas.size)
+    assert (atlas.mode, atlas.size) == ("RGBA", (288, 1584)), (atlas.mode, atlas.size)
     assert set(atlas.getchannel("A").tobytes()) <= {0, 255}
     bg = ga.hex2rgba(ga.BG)[:3]
     apx = atlas.load()
@@ -62,7 +63,7 @@ def check_a3_committed_outputs_match_generator():
         made[name + "@10x.png"] = ga.sheet(frames, 10)
     made["situations.png"] = ga.situation_sheet(1)
     made["situations@10x.png"] = ga.situation_sheet(10)
-    assert len(made) == 68
+    assert len(made) == 70
     made["breed_actions.png"] = ga.breed_sheet(1)
     made["breed_actions@4x.png"] = ga.breed_sheet(4)
     made["atlas.png"] = ga.atlas()

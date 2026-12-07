@@ -27,7 +27,7 @@ fn spots(window: u64, rooms: &[(&str, i32)]) -> String {
 }
 
 fn spot(id: &str, x: i32) -> Spot {
-    Spot { runtime_id: id.into(), x, y: 0 }
+    Spot::new(id, x, 0)
 }
 
 fn parsed(text: &str) -> Value {
@@ -55,7 +55,7 @@ fn spots_are_kept_per_window_and_each_list_replaces_the_last_one_whole() {
 fn a_spot_carries_how_high_the_cat_is_and_leaves_it_out_on_the_floor() {
     let app = app();
     app.hear(1, &json!({ "type": "spots", "window": 7, "rooms": [{ "runtime_id": "r1", "x": -20, "y": 55 }, { "runtime_id": "r2", "x": 12 }] }).to_string());
-    assert_eq!(app.spots(7), [Spot { runtime_id: "r1".into(), x: -20, y: 55 }, spot("r2", 12)]);
+    assert_eq!(app.spots(7), [Spot::new("r1", -20, 55), spot("r2", 12)]);
     assert_eq!(serde_json::to_value(app.spots(7)).unwrap(), json!([{ "runtime_id": "r1", "x": -20, "y": 55 }, { "runtime_id": "r2", "x": 12 }]));
     // 높이만 바뀌어도 바뀐 것이다
     let told = Arc::new(AtomicUsize::new(0));
@@ -69,6 +69,31 @@ fn a_spot_carries_how_high_the_cat_is_and_leaves_it_out_on_the_floor() {
     app.hear(1, r#"{"type":"spots","window":7,"rooms":[{"runtime_id":"r1","x":0,"y":"high"}]}"#);
     app.hear(1, r#"{"type":"spots","window":7,"rooms":[{"runtime_id":"r1","x":0,"y":1.5}]}"#);
     assert_eq!(app.spots(7)[0].y, 40);
+}
+
+// 스펙: specs/2026-12-07-add-remove-objects-collision.md
+// A12 `spots`의 방마다 선택 필드 `extra`(더한 것의 번호)를 받는다. 없으면 방 고양이의 자리이고, 없는 것은 다시 실을 때 뺀다
+// D11 엔진은 더한 것이 놓인 자리에서 밀려난 만큼을 `spots`에 번호와 함께 실어 보내고, 추적 스레드가 그것의 잡히는 칸을 옮긴다
+#[test]
+fn a_spot_says_which_added_thing_it_is_and_the_room_cat_has_none() {
+    let app = app();
+    let rooms = json!([{ "runtime_id": "r1", "x": -20 }, { "runtime_id": "r1", "x": 12, "extra": 3 }, { "runtime_id": "r1", "x": 0, "extra": 4 }]);
+    app.hear(1, &json!({ "type": "spots", "window": 7, "rooms": rooms }).to_string());
+    let third = Spot { extra: Some(4), ..spot("r1", 0) };
+    assert_eq!(app.spots(7), [spot("r1", -20), Spot { extra: Some(3), ..spot("r1", 12) }, third]);
+    assert_eq!(serde_json::to_value(app.spots(7)).unwrap(), rooms);
+    // 번호만 바뀌어도 바뀐 것이다
+    let told = Arc::new(AtomicUsize::new(0));
+    let counter = told.clone();
+    app.on_spots(move || {
+        counter.fetch_add(1, Ordering::SeqCst);
+    });
+    app.hear(1, &json!({ "type": "spots", "window": 7, "rooms": [{ "runtime_id": "r1", "x": -20 }, { "runtime_id": "r1", "x": 12, "extra": 5 }] }).to_string());
+    assert_eq!(told.load(Ordering::SeqCst), 1);
+    // 수가 아니거나 음수인 번호는 메시지째 버린다
+    app.hear(1, r#"{"type":"spots","window":7,"rooms":[{"runtime_id":"r1","x":0,"extra":"cup"}]}"#);
+    app.hear(1, r#"{"type":"spots","window":7,"rooms":[{"runtime_id":"r1","x":0,"extra":-1}]}"#);
+    assert_eq!(app.spots(7)[1].extra, Some(5));
 }
 
 #[test]

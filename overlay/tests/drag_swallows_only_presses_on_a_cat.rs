@@ -121,6 +121,8 @@ fn a_release_is_swallowed_only_after_a_swallowed_press() {
                 assert!(ups <= downs, "삼킨 Down 없이 Up을 삼켰다");
             }
             Event::Move { .. } => assert!(!step.swallow),
+            // 오른쪽 단추는 tests/right_click_on_a_cat_asks_for_the_menu_and_elsewhere_reaches_the_terminal.rs가 본다
+            Event::RightDown { .. } | Event::RightUp => unreachable!(),
         }
     }
     assert_eq!((downs, ups), (2, 2));

@@ -216,8 +216,9 @@ pub fn tell(title: &str, text: &str, error: bool) {
     message_box(title, text, MB_OK | if error { MB_ICONERROR } else { MB_ICONINFORMATION });
 }
 
-/// 훅 스레드가 추적 스레드를 깨우는 까닭. `Grab`·`Pull`·`Drop`·`Near`·`Pet`은 마우스 훅(`mouse.rs`)이,
-/// `Spots`는 내장 브로커의 ws 연결(`App::on_spots`)이 보낸다. 좌표는 화면 기준 물리 px다.
+/// 훅 스레드가 추적 스레드를 깨우는 까닭. `Grab`·`Pull`·`Drop`·`Menu`·`Near`·`Pet`은 마우스 훅(`mouse.rs`)이, `Picked`는 메뉴
+/// 스레드(`menu.rs`)가, `Spots`는 내장 브로커의 ws 연결(`App::on_spots`)이 보낸다. 좌표는 화면 기준 물리 px다.
+/// "고양이"는 방 고양이와 사용자가 그 방에 더한 고양이·소품을 함께 이른다.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum Wake {
     /// WT 창이 움직였거나, 앞으로 나왔거나, 최소화됐거나 복원됐다. 오버레이를 곧바로 다시 맞춘다.
@@ -230,6 +231,10 @@ pub enum Wake {
     Pull,
     /// 끌던 고양이를 (x, y)에서 놓았다.
     Drop { x: i32, y: i32 },
+    /// 사용자가 이 WT 창의 고양이 칸을 (x, y)에서 우클릭했다. 그 우클릭은 터미널에 닿지 않는다.
+    Menu { wt: isize, x: i32, y: i32 },
+    /// 메뉴의 항목을 골랐다. id는 그 메뉴를 띄울 때 준 번호, line은 고른 줄의 번호(0부터)다.
+    Picked { id: u32, line: usize },
     /// 커서가 고양이 구역 안에서 움직였다(live) 또는 커서를 지울 때다(구역을 나감, 단추·휠). 자리는 추적 스레드가 읽는다.
     Near { live: bool },
     /// 사용자가 이 WT 창의 고양이를 (x, y)에서 끌지 않고 클릭했다. 그 클릭은 터미널에도 다시 보낸다.
