@@ -40,6 +40,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - `TextPattern`을 쓰지 않습니다(WT 메모리 증가, microsoft/terminal#19710).
 - 매 주기 `FindAll`로 분할 창을 다시 찾지 않습니다. 그렇게 하면 WT 메모리가 분당 약 1.5–1.8MB씩 일직선으로 늘었습니다. 분할 창 목록은 구조 변경 이벤트가 올 때만 다시 찾고, 주기 폴링은 이미 가진 요소의 사각형과 `HelpText`만 읽습니다.
 - 분할선 이동에는 Win32·UIA 이벤트가 전혀 오지 않으므로 사각형 폴링(약 250ms)이 필요합니다. 창 이동·크기 변경은 이벤트가 옵니다. 구조 변경 이벤트는 한꺼번에 쏟아지므로 모아서(debounce) 처리하고, 분할 생성·닫기 애니메이션(약 200–300ms) 동안 사각형을 몇 번 더 읽습니다.
+- 분할 생성 애니메이션 동안 WT는 위·왼쪽(첫째 자식) 분할 창의 컨트롤을 분할 전 크기로 붙잡아 두므로(WT `Pane::_SetupEntranceAnimation`), 그 분할 창의 UIA 사각형이 새 분할 창과 겹치는 중간값으로 읽힙니다. 사용자 화면에서는 그 값이 2초 넘게 남았습니다(2026-12-07). 오버레이는 겹친 사각형을 위·왼쪽 창 쪽에서 잘라 쓰고, 바뀜·다시 찾기는 UIA가 낸 그대로의 값으로 봅니다(`specs/2026-12-07-split-stale-pane-rect.md`).
 - 비활성 탭의 `TermControl`은 UIA에서 사라졌다가 같은 `RuntimeId`로 돌아옵니다. 사라진 `RuntimeId`를 바로 지우지 않아야 탭 전환을 새 분할로 오판하지 않습니다. zoom 중의 형제 분할 창도 같은 모양으로 사라졌다 돌아옵니다.
 - 탭 머리는 `ControlType == TabItem`(`ClassName`은 `ListViewItem`)으로 찾습니다. `TermControl`의 조상이 아니므로 어느 분할 창이 어느 탭의 것인지는 보이는 동안 선택된 탭으로 기억해야 합니다. 전체 화면에서는 탭 머리가 UIA에서 사라지고, 닫힌 탭의 잡아 둔 요소는 빈 사각형과 오래된 선택 여부를 냅니다.
 - UIA를 읽는 프로세스는 UIA 호출 전에 Per-Monitor-V2 DPI 인식(`SetProcessDpiAwarenessContext(-4)`)을 켜야 합니다. 분할선 근처에서 1px 오차가 날 수 있습니다.
