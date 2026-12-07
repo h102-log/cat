@@ -11,7 +11,7 @@ import { expect, it } from "vitest";
 import { paced, sampleClock } from "../overlay/route";
 import type { Dot } from "../src/near";
 import { homeOf } from "../src/rooms";
-import { oneShotMs } from "../src/situation";
+import { oneShotMs, runMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, World } from "../src/world";
@@ -131,7 +131,8 @@ it("A3: 143Hz 화면 — 우다다가 끝나 달려 돌아오는 동안에도 �
   const samples = host(w, stop, stop + 1500, 1000 / 143);
   const dash = samples.filter(({ frame }) => frame.rooms[0].dash);
   expect(dash.length).toBeGreaterThan(5);
-  expect(dash.length).toBeLessThanOrEqual(Math.ceil((TUNING.dashMaxMs / 1000) * 30) + 1);
+  // 우다다는 제자리 양옆 48도트 안을 오가므로 돌아오는 거리는 많아야 48도트다 (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D1·D2)
+  expect(dash.length).toBeLessThanOrEqual(Math.ceil((runMs(TUNING.zoomiesReachDots) / 1000) * 30) + 1);
   for (const { frame } of dash) expect(frame).toMatchObject({ smooth: true, pace: PACE });
   // 제자리에 닿은 뒤의 표본은 격자 틱에서만 뜬다
   const home = samples.slice(samples.findIndex(({ frame }) => !frame.rooms[0].dash) + 1);

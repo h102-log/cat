@@ -2,7 +2,7 @@
 // 구경하기의 그림. 누가 언제 하는지는 World가 정하고, 여기서는 정해진 길과 시각으로 한 순간의 모습만 낸다 (specs/2026-12-06-neighbor-cats.md).
 import type { NearPose } from "./near";
 import { frameAt } from "./player";
-import { wallAt, type Wall } from "./situation";
+import { runMs, wallAt, type Wall } from "./situation";
 import { TUNING } from "./tuning";
 
 /** 짝 동작의 종류: 코 인사(nose_boop), 앞발 톡(paw_tap). */
@@ -42,7 +42,7 @@ export function toWall(run: Wall, t: number, lo: number, hi: number): number {
 
 // [의도] 이웃에게 달려가고 달려 돌아오는 고양이는 since부터 1000 / TUNING.neighborRunFps ms마다만 자리와 그림을 바꾼다. 그 사이의
 //        표본은 앞 칸의 시각으로 그린다
-// [이유] 짝 동작은 두 마리가 벽까지 갔다 오는 데 1초쯤 달려, 초당 30번으로 그리면 유휴 동작 차례 하나의 다시 그리기가 어슬렁만큼
+// [이유] 짝 동작은 두 마리가 벽까지 갔다 오는 데 1초 넘게 달려(거리만큼), 초당 30번으로 그리면 유휴 동작 차례 하나의 다시 그리기가 어슬렁만큼
 //        늘어 쉬는 고양이 4마리 30분의 상한(평균 초당 0.5회)을 넘었다 (specs/2026-12-06-neighbor-cats.md D6). 호스트가 표본을 아무리
 //        촘촘히 떠도 바뀌는 횟수가 같도록 엔진에서 묶는다
 /** since에 시작한 이웃 달리기를 시각 t에 그릴 때 쓰는 시각. */
@@ -87,7 +87,10 @@ export function watchPose(watch: Watch, t: number, frameMs: Record<string, numbe
   return { name: "sit_look", frame: 1, x, flip: watch.run.side < 0, heart: false };
 }
 
-/** 제자리에서 from 도트에 있는 고양이가 side 쪽 벽(제자리에서 잰 to 도트)까지 달려가는 길. 빠르기와 걸리는 시간의 상한은 달려 돌아오기와 같다. */
+/**
+ * 제자리에서 from 도트에 있는 고양이가 side 쪽 벽(제자리에서 잰 to 도트)까지 달려가는 길. 빠르기는 달려 돌아오기와 같고 걸리는
+ * 시간의 상한은 없다 (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2).
+ */
 export function runTo(side: -1 | 1, from: number, to: number, t: number): Wall {
-  return { side, since: t, from, to, ms: Math.min((Math.abs(to - from) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs) };
+  return { side, since: t, from, to, ms: runMs(to - from) };
 }

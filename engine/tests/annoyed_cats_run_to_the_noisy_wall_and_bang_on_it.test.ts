@@ -7,9 +7,11 @@
 //    되거나 `zoomies`가 꺼지면 달려 돌아와 하악질을 잇는다. 위아래 이웃만 시끄러우면 제자리에서 하악질을 잇는다
 // 스펙: specs/2026-12-06-smooth-walk-leftovers.md
 // D1 가로로 움직이는 동안의 표본은 초당 30번까지다. 벽까지 달려가는 동안도 그렇다
+// 스펙: specs/2026-12-07-zoomies-back-and-forth-steady-run.md
+// D2 모든 달리기는 늘 초당 96도트이고 걸리는 시간의 상한이 없다. 벽까지 달려가기와 돌아오기도 거리만큼 걸린다
 import { expect, it } from "vitest";
 import { homeOf, wallSide, type At, type Rect } from "../src/rooms";
-import { oneShotMs } from "../src/situation";
+import { oneShotMs, runMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, SessionMessage, Sprite, World } from "../src/world";
@@ -21,7 +23,11 @@ const SCREEN = 1000 / 144;
 // 입주 상자(C1)가 끝나 짜증(B1)을 그리기 시작하는 시각
 const BORN = oneShotMs("C1", FRAME_MS);
 const AFTER = TUNING.wallBangAfterMs;
-const BACK_MS = TUNING.dashMaxMs;
+// 2×2 방(400px, 배율 1)의 가운데 제자리에서 벽까지의 도트와 그만큼 달리는 시간
+const WALL = (RECTS.r1.w - atlas.cell) / 2;
+const WALL_MS = runMs(WALL);
+// 144Hz 표본 하나에 달려 움직일 수 있는 도트(초당 96도트에 도트 내림 1)
+const PER_SAMPLE = (TUNING.zoomiesDotsPerSec * (1000 / 144)) / 1000 + 1;
 const CELL = atlas.cell;
 const ANGER_W = atlas.props.bubble_anger[0].length;
 
@@ -72,7 +78,7 @@ it("1.5초 동안 제자리에서 하악질한 뒤, 오른쪽 옆방이 우다�
   const r1 = RECTS.r1;
   const at = home(r1);
   const w = scene([{ runtime_id: "r1", rect: r1 }, { runtime_id: "r2", rect: RECTS.r2 }], "r1", ["r2"]);
-  const samples = watch(w, BORN, AFTER + 2500);
+  const samples = watch(w, BORN, AFTER + WALL_MS + 2000);
   for (const { frame } of samples) expect(roomOf(frame, "r1").situation).toBe("B1");
 
   // 처음 1.5초는 제자리 하악질
@@ -83,12 +89,14 @@ it("1.5초 동안 제자리에서 하악질한 뒤, 오른쪽 옆방이 우다�
     expect(inside(frame, r1).map((sprite) => sprite.name)).toEqual(["annoyed_hiss", "bubble_anger"]);
   }
 
-  // 1.5초가 된 표본부터 먼지 없이 오른쪽 벽으로 달려간다. 달려 돌아오기와 같은 빠르기이고 길어야 0.5초다
+  // 1.5초가 된 표본부터 먼지 없이 오른쪽 벽으로 달려간다. 달려 돌아오기와 같은 초당 96도트이고 거리만큼 걸린다
   const right = r1.x + r1.w - at.x - CELL;
+  expect(right).toBe(WALL);
   const running = samples.filter(({ frame }) => roomOf(frame, "r1").wall === "run");
   expect(running[0].t - (BORN + AFTER)).toBeLessThan(SCREEN);
-  expect(running.at(-1)!.t - running[0].t).toBeLessThan(BACK_MS);
-  const perSample = (Math.max(TUNING.zoomiesDotsPerSec, right / (BACK_MS / 1000)) * SCREEN) / 1000 + 1;
+  expect(running.at(-1)!.t - running[0].t).toBeLessThan(runMs(right));
+  expect(running.at(-1)!.t - running[0].t).toBeGreaterThan(runMs(right) - 2 * SCREEN);
+  const perSample = PER_SAMPLE;
   let x = 0;
   for (const { frame } of running) {
     const cat = catIn(frame, r1);
@@ -125,7 +133,7 @@ it("왼쪽 옆방이 우다다면 왼쪽 벽까지 달려가 뒤집어 두들기
   const r2 = RECTS.r2;
   const at = home(r2);
   const w = scene([{ runtime_id: "r1", rect: RECTS.r1 }, { runtime_id: "r2", rect: r2 }], "r2", ["r1"]);
-  const samples = watch(w, BORN, AFTER + 1500);
+  const samples = watch(w, BORN, AFTER + WALL_MS + 1000);
   const running = samples.filter(({ frame }) => roomOf(frame, "r2").wall === "run");
   expect(running.length).toBeGreaterThan(0);
   for (const { frame } of running) expect(catIn(frame, r2)).toMatchObject({ name: "zoomies_run", flip: false });
@@ -186,7 +194,7 @@ it("양쪽 옆방이 다 우다다면 벽까지 가까운 쪽으로 가고, 같�
     [{ x: 0.5, y: 1 }, true],
   ] as const) {
     const w = scene(row(at), "M", ["L", "R"]);
-    const seen = banging(watch(w, BORN, AFTER + 1500), at, () => 400);
+    const seen = banging(watch(w, BORN, AFTER + WALL_MS + 1000), at, () => 400);
     expect(seen.length, `at ${at.x}`).toBeGreaterThan(0);
     expect(new Set(seen.map((s) => s.flip)), `at ${at.x}`).toEqual(new Set([flip]));
   }
@@ -200,7 +208,7 @@ it("양쪽 벽까지가 1도트 차이로 오가게 방 너비가 표본마다 �
     const w = scene(row(at, start), "M", ["L", "R"]);
     // 달려가기 시작하기 조금 전부터 흔든다
     const from = watch(w, BORN, AFTER - 10 * SCREEN).at(-1)!.t + SCREEN;
-    const samples = watch(w, from, 2000, (t, i) => w.setRooms(row(at, width(i)), t));
+    const samples = watch(w, from, WALL_MS + 1500, (t, i) => w.setRooms(row(at, width(i)), t));
     const seen = banging(samples, at, width);
     expect(seen.length, `너비 ${start}`).toBeGreaterThan(20);
     // 처음 고른 쪽: 400이면 같아서 왼쪽, 401이면 오른쪽
@@ -222,13 +230,14 @@ it("양쪽 옆방이 다 우다다라 왼쪽 벽을 두들기다 왼쪽만 조�
   const at = { x: 0.3, y: 1 };
   const rect = ROW().M;
   const w = scene(row(at), "M", ["L", "R"]);
-  const before = watch(w, BORN, AFTER + 1500);
+  const before = watch(w, BORN, AFTER + WALL_MS + 500);
   const last = before.at(-1)!.frame;
   expect(roomOf(last, "M").wall).toBe("bang");
   expect(catIn(last, rect)).toMatchObject({ name: "wall_bang", x: rect.x, flip: true });
   const t = before.at(-1)!.t + SCREEN;
   w.apply(session("n0", "L", "working"));
-  const after = watch(w, t, 2000);
+  // 왼쪽 벽에서 제자리까지(약 105도트)와 제자리에서 오른쪽 벽까지(약 247도트)를 달린다
+  const after = watch(w, t, runMs(rect.w - CELL) + 1000);
   const state = ({ frame }: Sample) => roomOf(frame, "M").wall ?? (roomOf(frame, "M").dash ? "dash" : "hiss");
   // [의도] 벽을 버린 표본에서는 새 벽을 고르지 않는다. 달려 돌아오는 동안에도 고르지 않고, 제자리에 닿은 다음 표본에 오른쪽으로 간다
   // [이유] specs/2026-12-06-work-variety.md D4 "그 방이 이웃이 아니게 되거나 `zoomies`가 꺼지면 달려 돌아와 하악질을 잇는다".
@@ -257,12 +266,12 @@ it("양쪽 옆방이 다 우다다라 왼쪽 벽을 두들기다 왼쪽만 조�
 function bangingAtRight(): { w: World; t: number; layout: Room[] } {
   const layout = [{ runtime_id: "r1", rect: RECTS.r1 }, { runtime_id: "r2", rect: RECTS.r2 }];
   const w = scene(layout, "r1", ["r2"]);
-  const samples = watch(w, BORN, AFTER + 1200);
+  const samples = watch(w, BORN, AFTER + WALL_MS + 500);
   expect(roomOf(samples.at(-1)!.frame, "r1").wall).toBe("bang");
   return { w, t: samples.at(-1)!.t + SCREEN, layout };
 }
 
-/** after의 표본들이 '벽에서 제자리까지 이어서 달려와 0.5초 안에 도착'인지 보고, 제자리에 닿은 첫 표본의 번호를 낸다. */
+/** after의 표본들이 '벽에서 제자리까지 이어서 초당 96도트로 달려와 거리만큼 걸려 도착'인지 보고, 제자리에 닿은 첫 표본의 번호를 낸다. */
 function expectRunHome(after: Sample[], situation: string): number {
   const r1 = RECTS.r1;
   const at = home(r1);
@@ -282,7 +291,8 @@ function expectRunHome(after: Sample[], situation: string): number {
     // 제자리(왼쪽)로 달리므로 뒤집지 않는다
     expect(catIn(frame, r1).flip).toBe(false);
     expect(now).toBeLessThanOrEqual(x);
-    expect(t - after[0].t).toBeLessThan(BACK_MS);
+    expect(x - now).toBeLessThanOrEqual(PER_SAMPLE);
+    expect(t - after[0].t).toBeLessThan(WALL_MS);
     x = now;
   });
   expect(arrived).toBeGreaterThan(0);
@@ -292,7 +302,7 @@ function expectRunHome(after: Sample[], situation: string): number {
 it("시끄러운 옆방의 우다다가 꺼지면 벽에서 달려 돌아와 제자리에서 하악질을 잇고, 다시 켜지면 곧바로 다시 달려간다", () => {
   const { w, t } = bangingAtRight();
   w.apply(session("n0", "r2", "working"));
-  const after = watch(w, t, 1500);
+  const after = watch(w, t, WALL_MS + 1000);
   const arrived = expectRunHome(after, "B1");
   for (const { frame } of after.slice(arrived)) {
     expect(catIn(frame, RECTS.r1)).toMatchObject({ name: "annoyed_hiss", x: home(RECTS.r1).x });
@@ -300,7 +310,7 @@ it("시끄러운 옆방의 우다다가 꺼지면 벽에서 달려 돌아와 제
   }
   // 짜증은 1.5초 넘게 이어졌으므로 기다리지 않는다
   w.apply(session("n0", "r2", "working", { zoomies: true }));
-  const again = watch(w, t + 1500, 300);
+  const again = watch(w, t + WALL_MS + 1000, 300);
   expect(roomOf(again[0].frame, "r1").wall).toBe("run");
 });
 
@@ -311,10 +321,11 @@ it("시끄러운 옆방이 이웃이 아니게 되면(분할 창이 닫히거나
   ]) {
     const { w, t } = bangingAtRight();
     w.setRooms(moved, t);
-    const after = watch(w, t, 1500);
+    const after = watch(w, t, WALL_MS + 1000);
     const arrived = expectRunHome(after, "B1");
     expect(catIn(after.at(-1)!.frame, RECTS.r1)).toMatchObject({ name: "annoyed_hiss", x: home(RECTS.r1).x });
-    expect(arrived * SCREEN).toBeLessThanOrEqual(BACK_MS + SCREEN);
+    // 표본 수로 견준다(부동소수 곱의 끝자리 오차를 피함)
+    expect(arrived).toBeLessThanOrEqual(Math.ceil(WALL_MS / SCREEN) + 1);
   }
 });
 
@@ -324,13 +335,13 @@ it("벽을 두들기던 방을 시끄러운 옆방 쪽으로 분할해 새 방�
   const half: Rect = { x: 0, y: 0, w: 397, h: 300 };
   const split: Rect = { x: 403, y: 0, w: 397, h: 300 };
   const w = scene([{ runtime_id: "r1", rect: wide }, { runtime_id: "r2", rect: noisy }], "r1", ["r2"]);
-  const before = watch(w, BORN, AFTER + 1500);
+  const before = watch(w, BORN, AFTER + runMs((wide.w - CELL) / 2) + 500);
   expect(roomOf(before.at(-1)!.frame, "r1").wall).toBe("bang");
   expect(catIn(before.at(-1)!.frame, wide).x + CELL).toBe(wide.x + wide.w);
   // 분할: r1이 반으로 줄고 새 방 r5가 r1과 시끄러운 r2 사이에 생겨, 같은 표본에 r2가 이웃이 아니게 된다
   const t = before.at(-1)!.t + SCREEN;
   w.setRooms([{ runtime_id: "r1", rect: half }, { runtime_id: "r2", rect: noisy }, { runtime_id: "r5", rect: split }], t);
-  const after = watch(w, t, 1000);
+  const after = watch(w, t, runMs((half.w - CELL) / 2) + 1000);
   // r1의 고양이. 칸이 r1 밖(r5)에 그려져도 찾도록 방이 아니라 그림 이름으로 고른다. r5는 입주 상자, r2는 오른쪽 끝 방의 우다다다
   const own = (frame: Frame) =>
     frame.sprites.find((sprite) => sprite.kind === "cat" && sprite.x < noisy.x && ["zoomies_run", "annoyed_hiss", "wall_bang"].includes(sprite.name))!;
@@ -357,7 +368,7 @@ it("두들기는 동안 방이 넓어지거나 좁아져도(분할선 이동, �
     for (const annoyed of ["r1", "r2"]) {
       const layout = [{ runtime_id: "r1", rect: RECTS.r1 }, { runtime_id: "r2", rect: RECTS.r2 }];
       const w = scene(layout, annoyed, [annoyed === "r1" ? "r2" : "r1"]);
-      const before = watch(w, BORN, AFTER + 1200);
+      const before = watch(w, BORN, AFTER + WALL_MS + 500);
       expect(roomOf(before.at(-1)!.frame, annoyed).wall).toBe("bang");
       const t = before.at(-1)!.t + SCREEN;
       // 분할선을 shift만큼 오른쪽으로 옮긴다. 두 방은 그대로 맞닿아 있다
@@ -381,10 +392,10 @@ it("두들기는 동안 방이 넓어지거나 좁아져도(분할선 이동, �
   }
 });
 
-it("짜증이 풀리면 벽에서 0.5초 안에 달려 돌아와 제자리에서 새 상황을 그린다", () => {
+it("짜증이 풀리면 벽에서 거리만큼 걸려 달려 돌아와 제자리에서 새 상황을 그린다", () => {
   const { w, t } = bangingAtRight();
   w.apply(session("a", "r1", "working"));
-  const after = watch(w, t, 1000);
+  const after = watch(w, t, WALL_MS + 1000);
   const arrived = expectRunHome(after, "A4");
   for (const { frame } of after.slice(arrived)) expect(catIn(frame, RECTS.r1)).toMatchObject({ name: "knead_sit", x: home(RECTS.r1).x });
 });
@@ -411,7 +422,7 @@ it("벽을 두들기다 쥐이면 그 표본에 손에 들리고, 놓으면 착�
 it("벽까지 달려가는 동안에는 초당 30번까지 표본을 뜨게 알리고, 벽에 닿으면 격자로 돌아간다. 벽 두들기기에는 !가 뜨지 않는다", () => {
   // 시끄러운 옆방도 짜증 나 있어 제자리에서 하악질한다(B1이 A5보다 앞선다). 그 방의 고양이는 움직이지 않는다
   const w = scene([{ runtime_id: "r1", rect: RECTS.r1 }, { runtime_id: "r2", rect: RECTS.r2 }], "r1", ["r2"], { annoyed: true });
-  const samples = watch(w, BORN, AFTER + 1500);
+  const samples = watch(w, BORN, AFTER + WALL_MS + 1000);
   for (const { frame } of samples) {
     expect(roomOf(frame, "r2")).toMatchObject({ situation: "B1" });
     expect(roomOf(frame, "r2").wall).toBeUndefined();
@@ -421,7 +432,7 @@ it("벽까지 달려가는 동안에는 초당 30번까지 표본을 뜨게 알�
   }
   const runs = samples.filter(({ frame }) => roomOf(frame, "r1").wall === "run");
   expect(runs.length).toBeGreaterThan(5);
-  expect(runs.length * SCREEN).toBeLessThanOrEqual(BACK_MS + SCREEN);
+  expect(runs.length).toBeLessThanOrEqual(Math.ceil(WALL_MS / SCREEN) + 1);
   expect(roomOf(samples.at(-1)!.frame, "r1").wall).toBe("bang");
 
   w.apply(session("a", "r1", "idle", { annoyed: true, failures: 1 }));

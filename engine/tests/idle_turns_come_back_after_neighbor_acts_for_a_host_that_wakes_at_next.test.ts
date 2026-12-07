@@ -6,12 +6,16 @@
 // 실제 창에서 짝 동작이 끝나 둘이 제자리에 닿은 표본의 next가 무한대여서, next에만 깨어나는 호스트에서는 유휴 동작이 다시 오지 않았다
 import { expect, it } from "vitest";
 import { gridTick } from "../overlay/route";
+import { runMs } from "../src/situation";
 import { SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, World } from "../src/world";
-import { RECTS, session, world } from "./fixtures";
+import { atlas, RECTS, session, world } from "./fixtures";
 
 const STEP = 1000 / SHARED_FPS;
+// 제자리(방 아랫변 가운데)에서 분할선 쪽 벽까지 달리는 시간. 늘 초당 96도트라 거리만큼 걸린다
+// (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2)
+const RUN = runMs((RECTS.r1.w - atlas.cell) / 2);
 
 /** values를 차례로 내고, 다 내면 rest를 낸다. 유휴 동작의 난수(dice)를 정해 둔다. */
 function script(values: number[], rest = 0): () => number {
@@ -79,7 +83,7 @@ it("A2·D2: next에만 깨어나는 호스트에서도 짝 동작이 끝나 둘�
   // 짝 동작(달려가기·2초·달려 돌아오기)과 간격 하한 45초를 더한 것보다 늦고, 상한 75초를 더한 것보다 이르다
   const gap = after!.t - acts[first].t;
   expect(gap).toBeGreaterThan(TUNING.pairMs + TUNING.idleGapMs[0]);
-  expect(gap).toBeLessThan(2 * TUNING.dashMaxMs + TUNING.pairMs + TUNING.idleGapMs[1] + 2 * STEP);
+  expect(gap).toBeLessThan(2 * RUN + TUNING.pairMs + TUNING.idleGapMs[1] + 2 * STEP);
   expect(samples.at(-1)!.t).toBeGreaterThan(after!.t);
 });
 
@@ -96,5 +100,5 @@ it("A4·D3: next에만 깨어나는 호스트에서도 구경을 마치고 달�
   const after = starts(samples).find(({ t }) => t > rested);
   expect(after, "구경 뒤의 다음 유휴 동작").toBeDefined();
   expect(after!.t - rested).toBeGreaterThanOrEqual(TUNING.idleGapMs[0]);
-  expect(after!.t - rested).toBeLessThan(TUNING.dashMaxMs + TUNING.idleGapMs[1] + 5_000);
+  expect(after!.t - rested).toBeLessThan(RUN + TUNING.idleGapMs[1] + 5_000);
 });

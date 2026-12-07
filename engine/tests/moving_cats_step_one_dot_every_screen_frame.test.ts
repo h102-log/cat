@@ -202,7 +202,7 @@ it("A4·A5: 우다다하는 방 고양이는 smooth이고 한 표본에 1도트 
       x = cat.x;
       flip = cat.flip;
     });
-    // 벽에서 돌아설 때도 건너뛰지 않는다
+    // 제자리 양옆의 끝에서 돌아설 때도 건너뛰지 않는다
     expect(turns).toBeGreaterThanOrEqual(2);
   }
 
@@ -228,8 +228,9 @@ it("A7: 쉬는 고양이 4마리 30분을 호스트처럼 세어도 그림이 �
     });
     // 어슬렁이 섞인 30분이어야 걷는 동안의 다시 그리기를 센 것이다
     expect(ambles).toBeGreaterThan(1);
-    // 걷는 동안에는 도트마다 다시 그려 어슬렁 한 번이 8×걸음 수+3회다. 시드 1–24로 재면 평균 0.41이고, 어슬렁·짝 동작이 유난히 잦은
-    // 시드(2, 6)는 0.52·0.53으로 이 상한을 넘는다(스펙의 남은 것, neighbor_cats_keep_the_idle_redraw_budget.test.ts)
+    // 걷는 동안에는 도트마다 다시 그려 어슬렁 한 번이 8×걸음 수+3회다. 시드 1–24로 재면 평균이 배율 1에서 0.48, 배율 2에서 0.43이고
+    // (짝 동작 비율 0.1), 어슬렁이 유난히 잦은 시드는 이 상한을 넘는다(배율 1에서 시드 10·18·20이 0.63–0.65. 스펙의 남은 것,
+    // neighbor_cats_keep_the_idle_redraw_budget.test.ts, specs/2026-12-07-zoomies-back-and-forth-steady-run.md D5)
     expect(changes / (minutes * 60)).toBeLessThanOrEqual(0.5);
   }
 });

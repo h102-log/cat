@@ -5,9 +5,11 @@
 // D3 클릭 ♥는 모든 방 고양이가 답한다. 하던 동작 위에 `bubble_heart`를 1.5초 얹고 상황은 바꾸지 않는다
 // D5 클릭 횟수는 `rooms` 메시지의 선택 필드 `pets`로 오고, 엔진은 그 값이 늘어난 방 목록을 받았을 때만 ♥를 띄운다
 // (2026-12-06) specs/2026-12-06-work-variety.md D2·D4로 작업(A4)의 도구 그림과 짜증(B1)의 벽 두들기기가 생겨 장면에 더했다.
-//    벽 두들기기 장면은 클릭을 받는 때(T0 + 0.5초)에 벽으로 달려가기 시작해 ♥가 달리는 동안과 두들기는 동안에 걸친다
+//    벽 두들기기 장면은 T0 + 0.5초에 벽으로 달려가기 시작하고, ♥가 달리는 동안과 두들기는 동안에 걸치게 달리는 도중에 클릭한다
+// (2026-12-07) specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2로 벽까지 달려가는 데 거리만큼(약 1.8초) 걸려
+//    그 장면의 클릭 시각을 그만큼 늦췄다
 import { expect, it } from "vitest";
-import { oneShotMs, type IdleAct } from "../src/situation";
+import { oneShotMs, runMs, type IdleAct } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, SessionMessage, Sprite, World } from "../src/world";
@@ -17,6 +19,8 @@ const STEP = 1000 / SHARED_FPS;
 // 입주 연출(C1)이 끝나고 한참 뒤의 시각
 const T0 = oneShotMs("C1", FRAME_MS) + 1000;
 const PET_AT = T0 + 500;
+// 벽 두들기기 장면의 클릭 시각: 벽에 닿기 ♥ 반쯤 앞(격자 틱에 맞춤). 벽까지는 제자리에서 (400 - 48) / 2 = 176도트다
+const WALL_PET_AT = PET_AT + Math.floor((runMs((RECTS.r1.w - atlas.cell) / 2) - TUNING.heartShowMs / 2) / STEP) * STEP;
 const HEART_W = atlas.props.bubble_heart[0].length;
 
 /** r1의 클릭 횟수가 pets인 방 목록. r2는 r1의 오른쪽 방이다. */
@@ -95,14 +99,15 @@ for (const scene of SCENES) {
       let shown = 0;
       let last = 0;
       const walls = new Set<string | undefined>();
-      for (let t = T0; t < PET_AT + 4000; t += STEP) {
-        if (t === PET_AT) petted.setRooms(stage(1), t);
+      const petAt = scene.wall ? WALL_PET_AT : PET_AT;
+      for (let t = T0; t < petAt + 4000; t += STEP) {
+        if (t === petAt) petted.setRooms(stage(1), t);
         const want = plain.frame(t, scale);
         const got = petted.frame(t, scale);
         expect(r1(got)).toEqual(r1(want));
         expect(r1(got).situation).toBe(scene.situation);
         const hearts = bubbles(got).filter((sprite) => sprite.name === "bubble_heart");
-        if (t < PET_AT) {
+        if (t < petAt) {
           expect(got.sprites).toEqual(want.sprites);
           continue;
         }
@@ -124,7 +129,7 @@ for (const scene of SCENES) {
         expect(others(got)).toEqual(others(want));
       }
       // 클릭을 받은 표본부터 이어서 1.5초 뜬다
-      expect(last - PET_AT).toBe((shown - 1) * STEP);
+      expect(last - petAt).toBe((shown - 1) * STEP);
       expect(shown * STEP).toBeGreaterThanOrEqual(TUNING.heartShowMs - STEP);
       expect(shown * STEP).toBeLessThanOrEqual(TUNING.heartShowMs + STEP);
       expect(walls).toEqual(new Set(scene.wall ? ["run", "bang"] : [undefined]));

@@ -12,7 +12,7 @@
 import { expect, it } from "vitest";
 import type { Dot } from "../src/near";
 import { homeOf, type At } from "../src/rooms";
-import { oneShotMs } from "../src/situation";
+import { oneShotMs, runMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, Sprite, World } from "../src/world";
@@ -25,9 +25,10 @@ const SAMPLE = 25;
 const T0 = oneShotMs("C1", FRAME_MS) + 1000;
 const PAUSED = oneShotMs("C1", FRAME_MS) + TUNING.restPauseMs + 1000;
 const PERK_MS = oneShotMs("E2", FRAME_MS);
-// 달려 돌아오기(스펙 D6)는 우다다 빠르기이고 길어야 0.5초다. 한 표본에 그 빠르기로 달리는 도트보다 1도트 넘게 더 움직이지 않는다
+// 달려 돌아오기(스펙 D6)는 우다다 빠르기(초당 96도트)이고 거리만큼 걸린다(specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2).
+// 한 표본에 그 빠르기로 달리는 도트보다 1도트 넘게 더 움직이지 않는다. 서성이던 고양이는 제자리에서 많아야 thinkPaceDots 떨어져 있다
 const RUN_STRIDE = Math.ceil((TUNING.zoomiesDotsPerSec * SAMPLE) / 1000) + 1;
-const BACK_MS = TUNING.dashMaxMs;
+const BACK_MS = runMs(TUNING.thinkPaceDots);
 // 왼쪽 벽까지 10도트인 자리. 40초에 오른쪽 끝(16도트)에 서 있다가 걸어 돌아간다
 const NEAR_WALL: At = { x: 10.5 / (RECTS.r1.w - atlas.cell), y: 1 };
 const LEFT_OF_CELL: Dot = { x: -20, y: 24 };

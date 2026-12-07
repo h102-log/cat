@@ -8,7 +8,7 @@
 // 글자 줄의 내용은 받지 않는다. 사각형만으로 자리와 길을 정한다
 import { expect, it } from "vitest";
 import {
-  ahead, climbMs, climbOf, climbPose, cover, descentMs, FLOOR, leapAt, leapMs, reaches, route, shelvesOf, stands, under, type Perch, type Shelf,
+  ahead, climbMs, climbOf, climbPose, cover, descentMs, FLOOR, landingOf, leapAt, leapMs, reaches, route, shelvesOf, stands, under, type Perch, type Shelf,
   type Walls,
 } from "../src/perch";
 import { FRAME_MS } from "../src/timing";
@@ -220,8 +220,20 @@ it("D5: 건너뛰기는 웅크림 → 뜀이고 마지막 줄에서만 착지 �
   expect(ahead(climb, second, FRAME_MS)).toEqual(stops.slice(1));
 });
 
-it("D6: 뛰어내리는 시간은 우다다의 빠르기로 재고 길어야 0.5초다", () => {
-  expect(descentMs({ x: 0, lift: 24 })).toBe((24 / TUNING.zoomiesDotsPerSec) * 1000);
-  expect(descentMs({ x: 18, lift: 24 })).toBeCloseTo((30 / TUNING.zoomiesDotsPerSec) * 1000);
-  expect(descentMs({ x: 150, lift: 175 })).toBe(TUNING.dashMaxMs);
+it("D6: 뛰어내려 닿는 자리는 제자리 쪽으로 건너뛰기 한 번의 가로 거리까지이고, 걸리는 시간은 건너뛰기 한 번과 같다", () => {
+  const { across } = TUNING.perchReachDots;
+  // 제자리가 그 가로 거리 안이면 제자리에 닿는다(-0 없음)
+  for (const x of [0, 18, -30, across, -across]) expect(Object.is(landingOf({ x, lift: 115 }, -200, 200), 0)).toBe(true);
+  // 더 멀면 그 거리만큼만 제자리 쪽으로 간 바닥에 닿는다. 나머지는 달려 돌아온다
+  expect(landingOf({ x: 150, lift: 175 }, -200, 200)).toBe(150 - across);
+  expect(landingOf({ x: -150, lift: 175 }, -200, 200)).toBe(across - 150);
+  // 닿는 자리는 방의 벽 안이다(방이 좁아져 벽 밖에 있던 고양이)
+  expect(landingOf({ x: 300, lift: 60 }, -200, 120)).toBe(120);
+  expect(landingOf({ x: -300, lift: 60 }, -120, 200)).toBe(-120);
+  // 걸리는 시간은 건너뛰기의 빠르기로 재고 0.25–0.5초다
+  const [shortest, longest] = TUNING.leapMs;
+  expect(descentMs({ x: 0, lift: 24 }, 0)).toBe(shortest);
+  expect(descentMs({ x: 36, lift: 48 }, 0)).toBeCloseTo((60 / TUNING.leapDotsPerSec) * 1000);
+  expect(descentMs({ x: 150, lift: 175 }, 150 - across)).toBe(longest);
+  expect(descentMs({ x: 150, lift: 175 }, 54)).toBe(leapMs({ x: 150, lift: 175 }, { x: 54, lift: 0 }));
 });

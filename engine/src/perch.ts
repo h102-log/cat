@@ -250,11 +250,24 @@ export function ahead(climb: Climb, t: number, frameMs: Record<string, number>):
   return climb.hops.slice(hop).map(({ to }) => to);
 }
 
-// [의도] 글자 줄 위에 있던 고양이는 있던 자리에서 바닥의 제자리까지 한 번에 뛰어내린다. 빠르기는 달려 돌아오기와 같고(우다다의
-//        빠르기), 길어야 TUNING.dashMaxMs다
-// [이유] 사용자가 "달려 돌아온 뒤 새 상태(길어야 0.5초)"를 골랐다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D1).
-//        높이가 더해져도 상태 표시가 늦는 시간은 같아야 한다 (specs/2026-12-07-text-cat-tower.md D6)
-/** from에서 바닥의 제자리까지 뛰어내리는 시간(ms). */
-export function descentMs(from: Perch): number {
-  return Math.min((Math.hypot(from.x, from.lift) / TUNING.zoomiesDotsPerSec) * 1000, TUNING.dashMaxMs);
+// [의도] 글자 줄 위에 있던 고양이는 있던 자리에서 바닥으로 한 번 뛰어내린다. 건너뛰기 한 번과 같은 규칙이다: 가로로는 제자리 쪽으로
+//        TUNING.perchReachDots.across까지만 가고, 빠르기와 걸리는 시간은 leapMs다. 제자리가 그보다 멀면 내려선 자리에서 여느 떠나
+//        있던 고양이처럼 달려 돌아온다(World의 settle)
+// [이유] 처음에는 제자리까지 "우다다의 빠르기로 길어야 0.5초"에 한 번에 뛰었다(순간이동 없애기 스펙 D1의 0.5초 상한을 높이에도
+//        지킨 것). 그 상한 때문에 먼 거리를 더 빨리 달리던 것을 사용자가 "급가속"이라 해 없앴으므로
+//        (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2), 먼 제자리까지 0.5초에 뛰면 같은 급가속이 남는다. 뛰는 것은
+//        건너뛰기의 가로 거리까지만 하고 나머지는 늘 같은 빠르기로 달린다 (specs/2026-12-07-text-cat-tower.md D6)
+/**
+ * from에서 뛰어내려 닿는 바닥의 가로 자리(제자리에서 잰 도트). 제자리 쪽으로 TUNING.perchReachDots.across까지 가고, 제자리가 그
+ * 안이면 제자리(0)다. lo·hi는 제자리에서 잰 방의 왼쪽·오른쪽 벽이고 닿는 자리는 그 안으로 자른다.
+ */
+export function landingOf(from: Perch, lo: number, hi: number): number {
+  const toward = from.x - Math.sign(from.x) * Math.min(Math.abs(from.x), TUNING.perchReachDots.across);
+  // + 0은 -0을 0으로 바꾼다
+  return Math.max(lo, Math.min(hi, toward)) + 0;
+}
+
+/** from에서 바닥의 가로 자리 to로 뛰어내리는 시간(ms). 건너뛰기 한 번과 같다(leapMs). */
+export function descentMs(from: Perch, to: number): number {
+  return leapMs(from, { x: to, lift: 0 });
 }

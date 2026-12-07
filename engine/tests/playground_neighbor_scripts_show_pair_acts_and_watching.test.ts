@@ -79,16 +79,22 @@ it("A6: 짝 동작 단추 — r3·r4가 코 인사를 하고, 이어서 앞발 �
   const boop = play(w, t, pairScript(t, "boop"), 8000);
   expect(stages(boop, west, "pair")).toEqual(["run", "boop", "-"]);
   expect(stages(boop, east, "pair")).toEqual(["run", "boop", "-"]);
-  // 마주 보고 코를 맞댄다: 왼쪽 방(r3) 고양이는 그대로, 오른쪽 방(r4) 고양이는 뒤집는다
-  const nose = boop.find(({ frame }) => roomOf(frame, west).pair === "boop")!.frame;
+  // 마주 보고 코를 맞댄다: 왼쪽 방(r3) 고양이는 그대로, 오른쪽 방(r4) 고양이는 뒤집는다.
+  // [의도] 둘 다 벽에 닿은 표본을 본다
+  // [이유] 달리기가 늘 초당 96도트라(specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2) 벽에 더 가까이 놓아 둔 r3(x 0.7)이
+  //        먼저 닿아 제 그림의 첫 프레임으로 r4를 기다린다(specs/2026-12-06-neighbor-cats.md D2의 "둘 다 닿은 때부터")
+  const both = (frame: Frame, stage: string) => roomOf(frame, west).pair === stage && roomOf(frame, east).pair === stage;
+  const nose = boop.find(({ frame }) => both(frame, "boop"))!.frame;
   const noses = nose.sprites.filter((sprite) => sprite.name === "nose_boop");
   expect(noses.map((sprite) => sprite.flip).sort()).toEqual([false, true]);
 
   // 짝 동작 동안 지난 유휴 동작 차례가 끝난 뒤에 누른다
   const u = settle(w, boop.at(-1)!.t + STEP);
-  const tap = play(w, u, pairScript(u, "tap"), 4000);
+  // 달려가기·앞발 톡 2초·달려 돌아오기. 방 너비 420px에서 벽까지 186도트라 한쪽에 약 1.9초다
+  // (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2, 늘 초당 96도트)
+  const tap = play(w, u, pairScript(u, "tap"), 7000);
   expect(stages(tap, west, "pair")).toEqual(["run", "tap", "-"]);
-  const paw = tap.find(({ frame }) => roomOf(frame, west).pair === "tap")!.frame;
+  const paw = tap.find(({ frame }) => both(frame, "tap"))!.frame;
   expect(paw.sprites.some((sprite) => sprite.name === "paw_tap" && !sprite.flip)).toBe(true);
   expect(paw.sprites.some((sprite) => sprite.name === "sit_look" && sprite.flip)).toBe(true);
 });

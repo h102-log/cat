@@ -6,9 +6,11 @@
 // 분할로 두 방 사이에 새 방이 생기면 좁아진 방에 `?`(C2)가 떠 둘 다 그만두고, 좁아진 방의 고양이는 벽 밖에 그려지지 않는다.
 // `?`가 뜨지 않는 배치 변화(두 방이 자리를 맞바꿈)로 그쪽 벽의 이웃이 아니게 되어도 둘 다 그만둔다
 // D6 그만두고 달려 돌아오는 동안도 이웃 달리기처럼 묶어 그린다
+// 스펙: specs/2026-12-07-zoomies-back-and-forth-steady-run.md
+// D2 모든 달리기는 늘 초당 96도트이고 걸리는 시간의 상한이 없다
 import { expect, it } from "vitest";
 import { homeOf, type Rect } from "../src/rooms";
-import { oneShotMs } from "../src/situation";
+import { oneShotMs, runMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { TUNING } from "../src/tuning";
 import type { Frame, Room, SessionMessage, Sprite, World } from "../src/world";
@@ -19,7 +21,8 @@ const STEP = 1000 / SHARED_FPS;
 const SCREEN = 1000 / 144;
 const RESTING = oneShotMs("C1", FRAME_MS);
 const CELL = atlas.cell;
-const RUN_MS = TUNING.dashMaxMs;
+// 제자리(방 아랫변 가운데)에서 분할선 쪽 벽까지 176도트를 초당 96도트로 달리는 시간(약 1.8초)
+const RUN_MS = runMs((RECTS.r1.w - CELL) / 2);
 const HOME = { r1: homeOf(RECTS.r1, { x: 0.5, y: 1 }, CELL), r2: homeOf(RECTS.r2, { x: 0.5, y: 1 }, CELL) };
 
 const roomOf = (frame: Frame, id: string) => frame.rooms.find((room) => room.runtime_id === id)!;
@@ -68,7 +71,7 @@ for (const [phase, after] of [
   ["코 인사 중", RUN_MS + 800],
 ] as const) {
   for (const [label, trigger] of TRIGGERS) {
-    it(`A3·D2 ${phase}에 ${label}: 다음 틱에 둘 다 그만두고 있던 자리에서 0.5초 안에 제자리로 달려 돌아온다`, () => {
+    it(`A3·D2 ${phase}에 ${label}: 다음 틱에 둘 다 그만두고 있던 자리에서 제자리로 달려 돌아온다`, () => {
       const { w, t0 } = booping();
       const before = sample(w, t0, t0 + after);
       const last = before.at(-1)!.frame;
@@ -83,9 +86,9 @@ for (const [phase, after] of [
         const arrived = after_.find(({ frame }) => catIn(frame, rect).x === HOME[id].x);
         expect(arrived, id).toBeDefined();
         expect(arrived!.t - t).toBeLessThanOrEqual(RUN_MS + 2 * STEP);
-        // 돌아오는 동안 제자리 쪽으로만 간다
+        // 돌아오는 동안 제자리 쪽으로만 간다. 닿은 뒤로는 보지 않는다(커서가 든 방의 고양이는 닿은 뒤 커서에 반응해 걷는다)
         let gap = Math.abs(catIn(first, rect).x - HOME[id].x);
-        for (const { frame } of after_) {
+        for (const { frame } of after_.filter(({ t: u }) => u <= arrived!.t)) {
           const now = Math.abs(catIn(frame, rect).x - HOME[id].x);
           expect(now).toBeLessThanOrEqual(gap);
           gap = now;
