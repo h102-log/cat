@@ -2,8 +2,9 @@
 // 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·D3–D5·E1이 한 번씩 나오고,
 // 끝에 쉬는 고양이의 유휴 동작 여섯 가지가 한 번씩 나온다. 작업 변주(specs/2026-12-06-work-variety.md A7)의 도구 그림(10–13초의 r1,
 // 37초의 r2), 좌우로 맞닿은 옆방 쪽 벽 두들기기(47.5–56.5초의 r4), 새끼 고양이(56–61초의 r1)도 그 사이에 나온다.
-// 같이 일하는 리듬(turnScript)과 이웃 고양이끼리(pairScript, busyScript), 글자 캣타워(towerScript, textLines)는 타임라인 뒤에 단추로
-// 재생하는 각본이다.
+// 같이 일하는 리듬(turnScript)과 이웃 고양이끼리(pairScript, busyScript), 글자 캣타워(towerScript, textLines), 더한 것의 충돌
+// (bumpScript)은 타임라인 뒤에 단추로 재생하는 각본이다.
+import type { Extra, GuestActKind } from "../src/guest";
 import type { PairKind } from "../src/neighbors";
 import type { Ledge } from "../src/perch";
 import type { Rect } from "../src/rooms";
@@ -23,6 +24,10 @@ export interface Step {
    * specs/2026-12-07-text-cat-tower.md)
    */
   act?: { room: string; kind: Asked };
+  /** 이 방에 각본이 더하는 고양이·소품. 사용자가 메뉴로 더한 것은 그대로 두고 각본의 것(번호 SCRIPT_EXTRA 이상)만 바꾼다 */
+  guests?: { room: string; extras: Extra[] };
+  /** 이 방의 더한 고양이에게 시킬 동작 (specs/2026-12-07-add-remove-objects-collision.md A15) */
+  tell?: { room: string; extra: number; kind: GuestActKind; dir?: -1 | 1 };
 }
 
 // 2×2 분할. 창 사이 간격 6px은 150% 모니터에서 잰 값이고(experiments/01-uia-tree-dump/README.md),
@@ -264,6 +269,29 @@ export function towerScript(at: number): Step[] {
       at,
       label: `r4 글자 캣타워 — 글자 줄을 ${fewest}–${most}번 건너뛰어 올라가 눌러앉음(이미 올라앉았으면 다른 줄로). 일을 시작하거나 발밑 줄이 사라지면 뛰어내림`,
       act: { room: TOWER_ROOM, kind: "climb" },
+    },
+  ];
+}
+
+// [의도] 충돌도 타임라인 뒤에 단추로 본다. r4의 왼쪽 벽 가까이에 고양이를, 그 오른쪽에 컵을 더하고(방 위에서 떨어진다), 1.5초 뒤 그
+//        고양이를 컵 쪽으로 달리게 한다. 달려와 컵에 닿으면 두 충돌 그림(놀람, 헤롱헤롱) 가운데 하나를 하고 컵은 밀려난다
+// [이유] specs/2026-12-07-add-remove-objects-collision.md A15. 실제 오버레이에서는 사용자가 우클릭 메뉴로 더하고 고양이가 15–30초마다
+//        스스로 달린다. 여기서는 기다리지 않고 보려고 달리기를 시킨다. 메뉴로 더한 것과 섞이지 않게 번호는 SCRIPT_EXTRA부터다
+export const BUMP_ROOM = "r4";
+export const SCRIPT_EXTRA = 900;
+
+/** 충돌 각본. at에 r4에 고양이와 컵을 더하고 1.5초 뒤 고양이를 컵 쪽(오른쪽)으로 달리게 한다. */
+export function bumpScript(at: number): Step[] {
+  const extras: Extra[] = [
+    { id: SCRIPT_EXTRA, kind: "cat", at: { x: 0.02, y: 1 } },
+    { id: SCRIPT_EXTRA + 1, kind: "cup", at: { x: 0.3, y: 1 } },
+  ];
+  return [
+    { at, label: "r4에 고양이와 컵을 더함 — 방 위에서 떨어져 착지", guests: { room: BUMP_ROOM, extras } },
+    {
+      at: at + 1500,
+      label: `더한 고양이가 컵 쪽으로 달림 — ${TUNING.bumpRunDots}도트 넘게 달려와 닿으면 충돌 동작(놀람 또는 헤롱헤롱) ${TUNING.bumpMs / 1000}초, 컵은 ${TUNING.knockDots}도트 밀려남`,
+      tell: { room: BUMP_ROOM, extra: SCRIPT_EXTRA, kind: "zoom", dir: 1 },
     },
   ];
 }

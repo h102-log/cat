@@ -47,10 +47,13 @@ FRAME_COUNTS = {
     "sniff_floor": 2, "look_up": 2, "wall_bang": 3, "kitten_walk": 2, "kitten_sit": 1,
     # 이웃 짝 동작 (specs/2026-12-06-neighbor-cats.md D5)
     "nose_boop": 2, "paw_tap": 2,
+    # 달리다 부딪힌 헤롱헤롱 (specs/2026-12-07-add-remove-objects-collision.md D9)
+    "dizzy_sway": 4,
 }
 # README 4.2 표의 소품
 PROP_NAMES = ["cup", "cup_lying", "box_closed", "box_open", "dust_1", "dust_2",
-              "bubble_dots", "bubble_bang", "bubble_anger", "bubble_question", "bubble_heart", "toy_mouse"]
+              "bubble_dots", "bubble_bang", "bubble_anger", "bubble_question", "bubble_heart", "toy_mouse",
+              "stars_1", "stars_2"]
 
 
 def open_edges(rows):

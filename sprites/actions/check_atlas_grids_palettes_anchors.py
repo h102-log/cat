@@ -31,6 +31,8 @@ PAIRS = {
     # 작업 변주: 조용한 작업(A4)의 도구 그림(셸은 box_peek)에도 `!`를, 벽 두들기기에는 💢를 얹는다
     # (specs/2026-12-06-work-variety.md D2, D5)
     "sniff_floor": ["bubble_bang"], "look_up": ["bubble_bang"], "wall_bang": ["bubble_anger"],
+    # 달리다 부딪힌 헤롱헤롱의 머리 위 별 (specs/2026-12-07-add-remove-objects-collision.md D9)
+    "dizzy_sway": ["stars_1", "stars_2", "bubble_bang"],
 }
 # 클릭 ♥는 어느 동작 위에든 얹으므로 모든 동작에 `bubble_heart`의 자리가 있다 (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D3)
 for _action in ga.ACTIONS:

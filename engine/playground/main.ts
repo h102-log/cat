@@ -1,21 +1,26 @@
 // 플레이그라운드. 위쪽은 가짜 2×2 방에 가짜 이벤트 타임라인을 재생하는 무대이고,
 // 아래쪽은 동작 19종을 어두운 배경과 밝은 배경에서 함께 재생하는 견본이다. 무대 위의 마우스는 오버레이의 커서처럼 고양이가 보고,
 // 고양이를 클릭하면 ♥가 뜬다. "가짜 글자 줄"을 켜면 방마다 글자 줄(회색 막대)이 놓이고 쉬는 고양이가 그 위로 올라가 눌러앉는다
-// (specs/2026-12-07-text-cat-tower.md A12).
+// (specs/2026-12-07-text-cat-tower.md A12). 무대의 고양이나 더한 것을 우클릭하면 오버레이와 같은 메뉴(추가·삭제·전체삭제)가 뜨고,
+// 충돌 단추는 더한 고양이를 컵에 부딪히게 한다 (specs/2026-12-07-add-remove-objects-collision.md A15).
 // 파일 불러오기, 타이머, DOM은 여기서 맡고 엔진(../src)은 그리기만 한다 (스펙 D4).
 import atlasJson from "../../sprites/actions/atlas.json";
 import atlasUrl from "../../sprites/actions/atlas.png";
 import type { SceneAtlas } from "../src/atlas";
 import { drawFrame, drawSprites, type SheetImages } from "../src/draw";
 import { paintProps, paintSheet, type Bitmap } from "../src/paint";
+import type { Extra } from "../src/guest";
 import type { NearPhase } from "../src/near";
 import { frameAt } from "../src/player";
 import { HOME_AT, homeOf } from "../src/rooms";
-import type { IdleAct, Situation } from "../src/situation";
+import type { BumpArt, IdleAct, Situation } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
 import { World, type Frame, type Presence, type Room, type Spot } from "../src/world";
 import { paced, sampleClock } from "../overlay/route";
-import { busyScript, pairScript, RHYTHM_ROOM, SESSIONS, STAGE, textLines, TIMELINE, towerScript, turnScript, type Step } from "./timeline";
+import { chosen, extraAt, menuItems, type MenuId } from "./extras";
+import {
+  bumpScript, busyScript, pairScript, RHYTHM_ROOM, SCRIPT_EXTRA, SESSIONS, STAGE, textLines, TIMELINE, towerScript, turnScript, type Step,
+} from "./timeline";
 
 const atlas: SceneAtlas = atlasJson;
 const names = Object.keys(atlas.actions);
@@ -74,6 +79,8 @@ const NEAR: Record<NearPhase, string> = {
   notice: "알아챔", gaze: "바라봄", walk: "따라 걷기", paw: "앞발", watch: "지켜봄", pounce: "덮치기", sit: "멈춰 앉기", snub: "무시",
   flop: "드러누움", heart: "♥",
 };
+// 달리다 부딪혀 하는 충돌 동작의 이름 (specs/2026-12-07-add-remove-objects-collision.md D9)
+const BUMPS: Record<BumpArt, string> = { startle_jump: "놀람", dizzy_sway: "헤롱헤롱" };
 
 const roomsCanvas = document.querySelector<HTMLCanvasElement>("#rooms")!;
 const roomsCtx = roomsCanvas.getContext("2d")!;
@@ -203,8 +210,12 @@ function drawRooms(frame: Frame): void {
       const watch = room.watch === "run" ? " + 구경하러 달려감" : room.watch === "sit" ? " + 바쁜 이웃 구경" : "";
       // 글자 캣타워 (specs/2026-12-07-text-cat-tower.md)
       const tower = room.climb ? " + 글자 줄 건너뛰는 중" : room.perch ? " + 글자 줄 위" : "";
+      // 더한 고양이·소품과 충돌 (specs/2026-12-07-add-remove-objects-collision.md)
+      const hit = room.extras?.find((each) => each.bump);
+      const bump = room.bump ? ` + 충돌 ${BUMPS[room.bump]}` : hit?.bump ? ` + 더한 고양이 충돌 ${BUMPS[hit.bump]}` : "";
+      const extras = room.extras ? ` + 더한 것 ${room.extras.length}` : "";
       roomsCtx.fillText(
-        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance}${rhythm}${wall}${kittens}${pair}${watch}${tower} · ${room.palette}`,
+        `${room.runtime_id} · ${room.situation} ${SITUATIONS[room.situation]}${act}${near}${dash}${stay}${glance}${rhythm}${wall}${kittens}${pair}${watch}${tower}${bump}${extras} · ${room.palette}`,
         rect.x + pad, rect.y + pad, rect.w - 2 * pad,
       );
     }
@@ -256,6 +267,13 @@ function tick(onGrid = false): void {
     }
     if (step.msg) world.apply(step.msg);
     if (step.act) world.ask(step.act.room, step.act.kind);
+    if (step.guests) {
+      // 각본이 더하는 것은 번호가 SCRIPT_EXTRA 이상이다. 메뉴로 더한 것은 그대로 둔다
+      const mine = (guests.get(step.guests.room) ?? []).filter((extra) => extra.id < SCRIPT_EXTRA);
+      guests.set(step.guests.room, [...mine, ...step.guests.extras]);
+      resend();
+    }
+    if (step.tell) world.tell(step.tell.room, step.tell.extra, step.tell.kind, step.tell.dir);
     stepInfo.textContent = `각본 · ${(step.at / 1000).toFixed(1)}초 · ${step.label}`;
   }
   const frame = world.frame(clock, scale);
@@ -278,6 +296,12 @@ let pointer: { id: string; x: number; y: number } | null = null;
 // [이유] 오버레이의 추적 스레드는 방 고양이의 칸 위에서 끌지 않고 뗀 클릭을 방마다 세어 방 목록에 싣는다
 //        (specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D5)
 const pets = new Map<string, number>();
+// [의도] 무대의 고양이나 더한 것을 우클릭하면 오버레이의 메뉴와 같은 항목(고양이·상자·컵·장난감 쥐 추가, 삭제, 전체삭제)의 메뉴를
+//        띄우고, 고른 대로 방마다의 목록을 고쳐 방 목록의 `extras`로 넘긴다. 빈 데의 우클릭은 브라우저에 그대로 둔다. 더한 것을
+//        클릭하면 그것의 클릭 횟수를 올린다
+// [이유] 오버레이의 추적 스레드가 더한 것의 주인이고 엔진은 방 목록으로만 안다. 고양이 칸 위의 우클릭만 삼키고 그 밖의 우클릭은
+//        터미널에 그대로 닿는다 (specs/2026-12-07-add-remove-objects-collision.md D2·D4)
+const guests = new Map<string, Extra[]>();
 
 // [의도] 타자·자리 비움·조르기 단추는 오버레이가 싣는 방의 `typing`과 창 단위 `away`·`nudges`를 흉내 낸다. 프롬프트 받기·긴 생각
 //        단추는 r4의 세션에 각본(timeline.ts의 turnScript)을 재생한다. 각본은 앞서 넣은 각본이 끝난 뒤에 이어 붙인다
@@ -313,6 +337,7 @@ function live(rooms: Room[]): Room[] {
     ...(pointer?.id === room.runtime_id && { cursor: { x: pointer.x, y: pointer.y } }),
     ...(pets.has(room.runtime_id) && { pets: pets.get(room.runtime_id) }),
     ...(typingRoom === room.runtime_id && { typing: true }),
+    ...((guests.get(room.runtime_id)?.length ?? 0) > 0 && { extras: guests.get(room.runtime_id) }),
   }));
 }
 
@@ -391,12 +416,72 @@ roomsCanvas.addEventListener("mousemove", (event) => point(pointAt(event)));
 roomsCanvas.addEventListener("mousedown", () => point(null));
 roomsCanvas.addEventListener("mouseleave", () => point(null));
 roomsCanvas.addEventListener("wheel", () => point(null), { passive: true });
+/** 무대의 그 자리에 있는 더한 것과 그 방. 오버레이가 마우스로 잡는 칸과 같다(playground/extras.ts의 gripOf). */
+function extraUnder(event: MouseEvent): { room: Room; id: number } | null {
+  const px = event.offsetX * dpr;
+  const py = (event.offsetY * dpr) % STAGE.height;
+  for (const room of stageRooms) {
+    const id = extraAt(atlas, guests.get(room.runtime_id) ?? [], room.runtime_id, spots, room.rect, scale, px, py);
+    if (id !== null) return { room, id };
+  }
+  return null;
+}
+
 roomsCanvas.addEventListener("click", (event) => {
+  // 더한 것이 방 고양이보다 먼저다(오버레이도 더한 것의 칸을 먼저 본다)
+  const extra = extraUnder(event);
+  if (extra) {
+    const list = guests.get(extra.room.runtime_id)!;
+    guests.set(extra.room.runtime_id, list.map((each) => (each.id === extra.id ? { ...each, pets: (each.pets ?? 0) + 1 } : each)));
+    resend();
+    return;
+  }
   const id = catAt(event);
   if (id === null) return;
   pets.set(id, (pets.get(id) ?? 0) + 1);
   resend();
 });
+
+const menu = document.querySelector<HTMLDivElement>("#menu")!;
+function closeMenu(): void {
+  menu.hidden = true;
+  menu.replaceChildren();
+}
+roomsCanvas.addEventListener("contextmenu", (event) => {
+  closeMenu();
+  const extra = extraUnder(event);
+  const room = extra?.room ?? stageRooms.find((each) => each.runtime_id === catAt(event));
+  // 고양이나 더한 것의 칸 밖: 메뉴를 띄우지 않고 브라우저의 우클릭 그대로 둔다
+  if (!room) return;
+  event.preventDefault();
+  const px = event.offsetX * dpr;
+  const target = extra?.id ?? null;
+  for (const item of menuItems(atlas, guests.get(room.runtime_id) ?? [], target, room.rect, scale)) {
+    if (item.id === "remove") menu.append(document.createElement("hr"));
+    const button = document.createElement("button");
+    button.type = "button";
+    button.textContent = item.label;
+    button.disabled = !item.enabled;
+    button.dataset.item = item.id;
+    button.addEventListener("click", () => {
+      guests.set(room.runtime_id, chosen(atlas, guests.get(room.runtime_id) ?? [], item.id as MenuId, target, px, room.rect, scale));
+      closeMenu();
+      resend();
+    });
+    menu.append(button);
+  }
+  menu.style.left = `${event.pageX}px`;
+  menu.style.top = `${event.pageY}px`;
+  menu.hidden = false;
+});
+// 메뉴 밖을 누르거나 Esc를 누르면 닫는다
+document.addEventListener("mousedown", (event) => {
+  if (!menu.hidden && !menu.contains(event.target as Node)) closeMenu();
+});
+document.addEventListener("keydown", (event) => {
+  if (event.key === "Escape") closeMenu();
+});
+document.querySelector<HTMLButtonElement>("#bump")!.addEventListener("click", () => playNeighbors(bumpScript(clock)));
 
 const typingButton = document.querySelector<HTMLButtonElement>("#typing")!;
 typingButton.addEventListener("pointerdown", () => {
@@ -468,6 +553,8 @@ document.querySelector<HTMLButtonElement>("#restart")!.addEventListener("click",
   world = new World(atlas, frameMs, nextBreed, undefined, Math.random);
   stageRooms = [];
   pets.clear();
+  guests.clear();
+  closeMenu();
   clearTimeout(typingOff);
   typingRoom = null;
   presence.away = awayBox.checked;

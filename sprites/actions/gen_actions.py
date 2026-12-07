@@ -1503,6 +1503,46 @@ TAP_OUT = (0, 29, """
 """)
 
 
+# 달리다 부딪힌 고양이의 헤롱헤롱 (specs/2026-12-07-add-remove-objects-collision.md D9, README 7장 51).
+# dizzy_sway: 정면 앉기의 두 눈을 소용돌이 눈(5x5)으로 바꾼다. 흰자(w) 위에 눈 선(K)으로 소용돌이를 그리고 프레임마다 90도씩 돌려
+# 눈이 빙글빙글 돈다. 하이라이트(W)가 없고 흰자가 끼어 품종의 홍채는 들어가지 않는다 (coats.open_eyes).
+# 왼쪽 눈은 원래 눈(15~18번 열)에서 왼쪽으로, 오른쪽 눈(26~29번 열)도 왼쪽으로 한 칸 넓혀 얼굴 오른쪽 여백을 그대로 둔다
+SWIRL = "hKKKh KwwwK KwKwK KwKKw hKwwh"
+SWIRL_AT = [(14, 13), (25, 13)]
+# 입은 작게 벌린다. 정면 앉기의 입 선(20번 줄) 가운데를 열고 아래(21번 줄)를 입 선으로 닫는다
+DIZZY_MOUTH = [(21, 20, "mMGMm"), (22, 21, "mMm")]
+# 홀수 프레임은 고개를 한 칸 떨군다. 눈이 도는 동안 머리가 까딱거린다
+DIZZY_DROP = 1
+
+
+def turned(text, n):
+    """공백으로 나눈 정사각 조각을 시계 방향으로 90도씩 n번 돌린 것."""
+    rows = text.split()
+    for _ in range(n):
+        rows = ["".join(rows[len(rows) - 1 - x][y] for x in range(len(rows))) for y in range(len(rows))]
+    return " ".join(rows)
+
+
+def swirl_eyes(n):
+    """n번 돌린 소용돌이 눈 두 개. 오른쪽 눈은 왼쪽 눈을 좌우로 뒤집어 두 눈이 서로 반대로 돈다."""
+    left = turned(SWIRL, n)
+    right = " ".join(row[::-1] for row in left.split())
+    return [(*SWIRL_AT[0], left), (*SWIRL_AT[1], right)]
+
+
+# 헤롱헤롱의 머리 위에 도는 별 2프레임 (11x7): 별 둘이 높낮이를 바꾼다. 색은 상자 윗단(E)과 흰 면(w)을 다시 쓴다
+STARS_1 = """
+..#........
+.#E#.......
+#EwE#...#..
+.#E#...#E#.
+..#...#EwE#
+.......#E#.
+........#..
+""".strip("\n").split("\n")
+STARS_2 = STARS_1[::-1]
+
+
 def build(coat=lambda layout, rows: rows):
     """동작 -> 프레임 격자들. coat(배치, 격자)는 조각을 덮은 키포즈 격자에 품종을 입힌다 (coats.py).
 
@@ -1559,6 +1599,8 @@ def build(coat=lambda layout, rows: rows):
         # 이웃 짝 동작: 고개를 내밂 → 코를 맞대고 눈 감음, 앞발 듦 → 분할선 쪽으로 톡 (README 7장 48, 49)
         "nose_boop": [to_wall(head_out(sit(BOOP), BOOP_LEAN[0])), to_wall(head_out(sit(BOOP_SHUT), BOOP_LEAN[1]))],
         "paw_tap": [to_wall(sit(wide(SIT_SIDE), TAP_UP)), to_wall(sit(wide(SIT_SIDE), TAP_OUT))],
+        # 달리다 부딪힘: 소용돌이 눈이 90도씩 돌고 홀수 프레임에 고개를 떨군다 (README 7장 51)
+        "dizzy_sway": [head_down(sit(SIT, *swirl_eyes(n), *DIZZY_MOUTH), DIZZY_DROP * (n % 2)) for n in range(4)],
     }
 
 
@@ -1574,6 +1616,8 @@ PROPS = {
     "bubble_heart": patch(BUBBLE, BUBBLE_HEART),
     # 긴 턴이 끝난 뒤 제자리 옆 바닥에 두는 장난감 쥐 (specs/2026-12-06-work-rhythm.md D3, README 7장 42)
     "toy_mouse": TOY_MOUSE,
+    # 헤롱헤롱의 머리 위 별 (specs/2026-12-07-add-remove-objects-collision.md D9, README 7장 51)
+    "stars_1": STARS_1, "stars_2": STARS_2,
 }
 
 # 상황 23개의 미리보기 한 컷: (상황, 동작, 프레임 번호, 소품). README 3장 표의 순서다 (5장 7단계, 7장 26~28).
@@ -1603,6 +1647,8 @@ SITUATIONS = [
     ("D5", "land_squash", 0, None),
     ("E1", "sit_tail_up", 1, None),
     ("E2", "perk_up", 1, None),
+    # 달리다 부딪힘: 놀람(startle_jump)과 헤롱헤롱 가운데 하나다. 컷은 새로 그린 헤롱헤롱이다
+    ("F1", "dizzy_sway", 0, "stars_1"),
 ]
 # 장면 칸. 말풍선·먼지 구름·누운 컵이 고양이 칸(48) 밖에 놓이므로 고양이 칸보다 넓다
 SCENE = 64
@@ -1627,6 +1673,11 @@ def prop_at(cat, name, action=None):
         return -len(prop[0]) - 2, 1
     if name.startswith("dust"):
         return len(cat[0]) + 1, 0
+    if name.startswith("stars"):
+        # 머리(귀·머리 털 글자)의 가로 가운데, 귀 끝보다 한 줄 위에 띄운다
+        top = [(x, y) for y, row in enumerate(cat) for x, ch in enumerate(row) if ch in "eifhS"]
+        xs = [x for x, _ in top]
+        return (min(xs) + max(xs) + 1 - len(prop[0])) // 2, min(y for _, y in top) - 1 - len(cat)
     if name.startswith("box"):
         # 두 격자를 고양이 칸 가운데에 겹칠 때와 같은 자리 (PEEK 주석)
         return (CELL - len(prop[0])) // 2 - (CELL - len(cat[0])) // 2, 0
@@ -1714,6 +1765,8 @@ ANCHORED = {
     # 작업 변주: 조용한 작업(A4)의 도구 그림에도 `!`를 얹고(상자를 그리는 셸은 box_peek), 벽 두들기기는 하악질처럼 💢를 띄운다
     # (specs/2026-12-06-work-variety.md D2, D5). 새끼는 ♥ 자리만 둔다
     "sniff_floor": ["bubble_bang"], "look_up": ["bubble_bang"], "wall_bang": ["bubble_anger"],
+    # 달리다 부딪힌 헤롱헤롱은 머리 위에 별 두 프레임을 번갈아 띄운다 (specs/2026-12-07-add-remove-objects-collision.md D9)
+    "dizzy_sway": ["stars_1", "stars_2", "bubble_bang"],
     # 이웃 짝 동작(nose_boop, paw_tap)은 Idle 위의 연출이라 `!`·`...`를 얹지 않고, 아래에서 ♥ 자리만 둔다 (specs/2026-12-06-neighbor-cats.md D5)
 }
 # 클릭 ♥는 하던 동작 위에 얹으므로 모든 동작에 `bubble_heart`의 자리를 둔다. 자리는 다른 말풍선과 같은 규칙(머리의 오른쪽 위)이다
