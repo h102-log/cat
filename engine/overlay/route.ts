@@ -4,6 +4,7 @@ import type { SceneAtlas } from "../src/atlas";
 import { drawSprites, type SheetImages } from "../src/draw";
 import type { SessionView } from "../src/situation";
 import type { BrokerMessage, Presence, Room, Spot, Sprite, Tab, World } from "../src/world";
+import { ledgesOf, type LedgesMessage } from "./ledges";
 
 /** WT 창 하나에서 지금 보이는 방 전체. rect는 그 창 왼쪽 위 기준 물리 px다 (`broker/README.md`). */
 export interface RoomsMessage {
@@ -24,20 +25,39 @@ function presence(msg: RoomsMessage): Presence {
   return { away: msg.away ?? false, nudges: msg.nudges ?? 0 };
 }
 
-/** 오버레이가 받는 ws 메시지. 엔진이 아는 메시지에 방 목록이 더해진다. */
+/** 오버레이가 받는 ws 메시지. 엔진이 아는 메시지에 방 목록과 글자 줄이 더해진다. */
 export type HostMessage =
-  | { type: "snapshot"; sessions: SessionView[]; rooms: RoomsMessage[] }
+  | { type: "snapshot"; sessions: SessionView[]; rooms: RoomsMessage[]; ledges?: LedgesMessage[] }
   | RoomsMessage
+  | LedgesMessage
   | Exclude<BrokerMessage, { type: "snapshot" }>;
 
-/** ws 메시지 하나를 반영한다. window는 이 오버레이 창이 덮는 WT 창이다. 다른 창의 방은 버린다. */
-export function route(world: World, msg: HostMessage, window: number, t: number): void {
+/** 세션 하나의 글자 줄을 엔진에 넘긴다. 방 사각형은 엔진이 쥐고 있어, 칸을 픽셀로 바꾸는 함수째 넘긴다. */
+function perch(world: World, { session_id, ledges }: LedgesMessage, dpr: () => number): void {
+  world.setLedges(session_id, ledges && ((rect) => ledgesOf(ledges, rect, dpr())));
+}
+
+// [의도] `ledges` 메시지는 엔진의 apply에 넘기지 않고 여기서 setLedges로 바꾼다. 스냅숏은 실린 세션의 글자 줄을 실린 대로
+//        다시 맞추고, 싣지 않은 세션의 것은 지운다
+// [이유] 엔진의 apply는 모르는 종류의 메시지를 세션이 사라진 것(`removed`)으로 다룬다. 글자 줄 메시지를 그대로 넘기면 그 세션의
+//        고양이가 잠든다. 브로커는 다시 붙은 구독자에게 지금 쥔 글자 줄을 스냅숏으로만 알린다(specs/2026-12-07-text-cat-tower.md D3)
+/**
+ * ws 메시지 하나를 반영한다. window는 이 오버레이 창이 덮는 WT 창이다. 다른 창의 방은 버린다. dpr은 지금 화면 배율을 내는
+ * 함수로, 글자 줄의 칸을 픽셀로 바꿀 때마다 불린다.
+ */
+export function route(world: World, msg: HostMessage, window: number, t: number, dpr: () => number = () => 1): void {
   if (msg.type === "rooms") {
     if (msg.window === window) world.setRooms(msg.rooms, t, msg.tabs, presence(msg));
     return;
   }
+  if (msg.type === "ledges") {
+    perch(world, msg, dpr);
+    return;
+  }
   world.apply(msg);
   if (msg.type === "snapshot") {
+    const kept = new Map((msg.ledges ?? []).map((one) => [one.session_id, one]));
+    for (const { session_id } of msg.sessions) perch(world, kept.get(session_id) ?? { type: "ledges", session_id, ledges: null }, dpr);
     const mine = msg.rooms.find((r) => r.window === window);
     // 자기 창이 없는 스냅숏은 창 단위 값을 싣지 않았으므로 앞 값을 그대로 둔다
     world.setRooms(mine?.rooms ?? [], t, mine?.tabs, mine && presence(mine));
@@ -148,10 +168,13 @@ export function paced(sinceLast: number, pace: number): boolean {
   return sinceLast >= pace - PACE_SLACK_MS;
 }
 
-/** 오버레이가 창을 만들 때 주소에 붙여 준 값 (`overlay.html?port=…&token=…&window=…`). */
-export function params(search: string): { port: number; token: string; window: number } {
+/**
+ * 오버레이가 창을 만들 때 주소에 붙여 준 값 (`overlay.html?port=…&token=…&window=…`). `ledges=1`이 붙어 있으면 글자 줄
+ * 발판의 윗변을 덧그린다(오버레이를 `NYANG_DEBUG_LEDGES=1`로 띄웠을 때. ledges.ts의 ledgeTracer).
+ */
+export function params(search: string): { port: number; token: string; window: number; ledges: boolean } {
   const query = new URLSearchParams(search);
-  return { port: Number(query.get("port")), token: query.get("token") ?? "", window: Number(query.get("window")) };
+  return { port: Number(query.get("port")), token: query.get("token") ?? "", window: Number(query.get("window")), ledges: query.get("ledges") === "1" };
 }
 
 // [의도] 도트 하나를 몇 장치 픽셀로 그릴지 화면 배율에서 정한다

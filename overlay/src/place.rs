@@ -1,6 +1,7 @@
 //! 방 안의 고양이 자리: 칸 사각형, 끌어 놓은 px와 비율 사이의 변환, 방마다의 자리, 저장한 기본 자리, 마우스로 잡히는 칸과
 //! 커서 구역. Win32를 부르지 않는다 (specs/2026-12-05-cat-drag.md D2·D4·D5, specs/2026-12-05-cat-gravity.md D4,
-//! specs/2026-12-07-always-floor-no-gravity-menu.md D2·D4, specs/2026-12-06-cursor-follow.md D1·D4).
+//! specs/2026-12-07-always-floor-no-gravity-menu.md D2·D4, specs/2026-12-06-cursor-follow.md D1·D4,
+//! specs/2026-12-07-text-cat-tower.md D8).
 use std::collections::HashMap;
 use std::path::Path;
 
@@ -32,25 +33,27 @@ pub fn cell(rect: Rect, at: At, size: i32) -> Rect {
 
 /// 마우스로 잡을 수 있는 곳: 칸 가운데 방 안에 든 부분. 칸보다 좁은 방에서 옆방으로 넘친 곳은 잡히지 않는다.
 pub fn hit(rect: Rect, at: At, size: i32) -> Option<Rect> {
-    hit_moved(rect, at, size, 0)
+    hit_moved(rect, at, size, (0, 0))
 }
 
-// [의도] 마우스로 잡히는 칸은 그려진 몸을 따라간다. 제자리 칸을 웹뷰가 알린 만큼 가로로 옮기고 방 안으로 자른다
+// [의도] 마우스로 잡히는 칸은 그려진 몸을 따라간다. 제자리 칸을 웹뷰가 알린 만큼 가로·세로로 옮기고 방 안으로 자른다
 // [이유] 따라오기·어슬렁·우다다·달려 돌아오기로 제자리를 떠난 고양이도 그려진 자리에서 끌고 클릭 ♥를 받아야 한다
-//        (specs/2026-12-06-cursor-follow.md D4). shift는 ws로 들어온 값이라 넘치지 않게 더한다
-/// 제자리 칸을 shift px만큼 가로로 옮긴 칸 가운데 방 안에 든 부분. 방 밖으로 다 나갔으면 None이다.
+//        (specs/2026-12-06-cursor-follow.md D4). 글자 줄 위에 올라앉은 고양이는 세로로도 떠나 있다
+//        (specs/2026-12-07-text-cat-tower.md D8). shift는 ws로 들어온 값이라 넘치지 않게 더한다
+/// 제자리 칸을 shift(가로, 세로 px. 세로는 아래가 양수)만큼 옮긴 칸 가운데 방 안에 든 부분. 방 밖으로 다 나갔으면 None이다.
 /// 테스트: tests/grab_cell_follows_the_drawn_cat_and_keeps_the_cursor.rs
-pub fn hit_moved(rect: Rect, at: At, size: i32, shift: i32) -> Option<Rect> {
+pub fn hit_moved(rect: Rect, at: At, size: i32, shift: (i32, i32)) -> Option<Rect> {
     let home = cell(rect, at, size);
-    let cell = Rect { x: home.x.saturating_add(shift), ..home };
+    let cell = Rect { x: home.x.saturating_add(shift.0), y: home.y.saturating_add(shift.1), ..home };
     let (left, top) = (cell.x.max(rect.x), cell.y.max(rect.y));
-    let (right, bottom) = (cell.x.saturating_add(cell.w).min(rect.x + rect.w), (cell.y + cell.h).min(rect.y + rect.h));
+    let (right, bottom) = (cell.x.saturating_add(cell.w).min(rect.x + rect.w), cell.y.saturating_add(cell.h).min(rect.y + rect.h));
     (left < right && top < bottom).then_some(Rect { x: left, y: top, w: right - left, h: bottom - top })
 }
 
-/// 그 방 고양이가 제자리에서 가로로 옮겨 그려진 px: 웹뷰가 알린 spots의 도트에 배율을 곱한다. 그 방이 없으면 0(제자리)이다.
-pub fn shift(spots: &[Spot], runtime_id: &str, scale: i32) -> i32 {
-    spots.iter().find(|spot| spot.runtime_id == runtime_id).map_or(0, |spot| spot.x.saturating_mul(scale))
+/// 그 방 고양이가 제자리에서 옮겨 그려진 px(가로, 세로): 웹뷰가 알린 spots의 도트에 배율을 곱한다. spots의 y는 위가 양수라
+/// 화면 세로(아래가 양수)로는 부호를 뒤집는다. 그 방이 없으면 (0, 0)(제자리)이다.
+pub fn shift(spots: &[Spot], runtime_id: &str, scale: i32) -> (i32, i32) {
+    spots.iter().find(|spot| spot.runtime_id == runtime_id).map_or((0, 0), |spot| (spot.x.saturating_mul(scale), spot.y.saturating_mul(scale).saturating_neg()))
 }
 
 // [의도] 쥘 때는 누른 곳이 든 방을 고르고, 쥔 곳은 지금 옮겨진 칸의 왼쪽 위에서 재어 칸 안(0..size-1)으로 자른다
@@ -58,14 +61,14 @@ pub fn shift(spots: &[Spot], runtime_id: &str, scale: i32) -> i32 {
 //        누른 곳이 옮겨진 칸 밖일 수 있고, 그 칸으로 다시 찾으면 훅은 이미 누름을 삼킨 채 끌기도 터미널 클릭도 없이 사라진다.
 //        칸 안으로 잘라야 쥔 고양이가 커서 밑에 온다. 클릭 ♥도 이 길로 고양이를 찾는다
 //        (specs/2026-12-06-cursor-follow.md D4)
-/// 방 rect의 고양이를 point(px)에서 쥐었을 때, 지금 그려진 칸(제자리 칸을 shift px만큼 가로로 옮긴 칸)의 왼쪽 위에서 잰
+/// 방 rect의 고양이를 point(px)에서 쥐었을 때, 지금 그려진 칸(제자리 칸을 shift px만큼 옮긴 칸)의 왼쪽 위에서 잰
 /// 쥔 곳(px). 칸 안으로 자른다. point가 그 방 밖이면 None이다.
 /// 테스트: tests/grab_cell_follows_the_drawn_cat_and_keeps_the_cursor.rs
-pub fn grip(rect: Rect, at: At, size: i32, shift: i32, point: (i32, i32)) -> Option<(i32, i32)> {
+pub fn grip(rect: Rect, at: At, size: i32, shift: (i32, i32), point: (i32, i32)) -> Option<(i32, i32)> {
     zone(rect).filter(|zone| contains(*zone, point.0, point.1))?;
     let cell = cell(rect, at, size);
     let inside = |px: i32| px.clamp(0, size - 1);
-    Some((inside(point.0.saturating_sub(cell.x.saturating_add(shift))), inside(point.1 - cell.y)))
+    Some((inside(point.0.saturating_sub(cell.x.saturating_add(shift.0))), inside(point.1.saturating_sub(cell.y.saturating_add(shift.1)))))
 }
 
 // [의도] 커서에 반응하는 구역은 그 방 사각형 전체다. 커서와 고양이 사이의 거리는 엔진이 도트로 재어 행동을 나눈다

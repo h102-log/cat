@@ -2,7 +2,7 @@
 
 냥터미널의 공유 코어입니다. Claude Code hook을 받아 세션별 상태(대기, 생각 중, 도구 실행, 권한 대기, 소음)를 판별하고, 로그와 WebSocket으로 내보냅니다. [03 문서 6.2](../docs/03-nyang-terminal-plan-v2-revisions.md#62-2단계-cat-broker--hook)의 2단계 범위를 구현했습니다.
 
-- 들어 있는 것: 상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프, 세션-창 레지스트리, 방 목록과 이웃 계산, hook 수신과 hook 설정 생성, `SessionStart` command hook, 방이 없는 세션의 프로세스와 창을 찾아 표식을 다시 쓰는 늦은 handshake, Claude Code 사용자 설정에 hook을 병합하고 지우는 설치 모듈.
+- 들어 있는 것: 상태 판별, Thinking 추정, 권한 15초 타이머, 소음 계산, 보정 루프, 세션-창 레지스트리, 방 목록과 이웃 계산, hook 수신과 hook 설정 생성, `SessionStart` command hook, 방이 없는 세션의 프로세스와 창을 찾아 표식을 다시 쓰는 늦은 handshake, Claude Code 사용자 설정에 hook을 병합하고 지우는 설치 모듈, 플러그인이 보내는 글자 줄 모양 받기(`POST /ledges`, 아래 "글자 줄").
 - UIA 추적은 여기에 없습니다. 오버레이([overlay](../overlay/README.md), 4단계)가 이 크레이트를 같은 프로세스에 넣어 쓰고, 읽은 분할 창을 `App::update_window`로 넘깁니다. `cat-broker run`으로 혼자 띄우면 방 목록을 넣는 쪽이 없어, 실제 세션의 출력에서 `pane`은 `null`, 받은 소음(`heard`)은 0입니다.
 - Windows 전용입니다(`windows-sys`).
 
@@ -34,7 +34,7 @@ cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로�
 | `src/state.rs` | 상태 머신, 세션-창 레지스트리, 방 목록과 이웃. 입출력이 없고 시각을 인자로 받습니다 |
 | `src/reconcile.rs` | 보정 루프의 입출력. 프로세스 핸들로 생존을 확인하고 Claude Code 상태 파일을 읽습니다. 상태 파일에서 세션의 프로세스를 찾는 것도 여기 있습니다 |
 | `src/late.rs` | 늦은 handshake. 누구에게 걸지는 `state.rs`가 정하고, 여기서는 프로세스를 찾아 도우미(`late` 하위 명령)를 띄우고 짝지어질 때까지 기다립니다. 도우미가 콘솔 제목에 표식을 쥐었다 되돌리는 규칙도 여기 있습니다 |
-| `src/server.rs` | `POST /hook`, `GET /ws`, 1초 주기 구동, 로그, hook 설정 생성. 같은 프로세스에 넣어 쓰는 쪽은 `bind`로 포트·토큰·`App`을 받은 뒤 `Bound::serve`를 돌립니다 |
+| `src/server.rs` | `POST /hook`, `POST /ledges`(글자 줄 모양), `GET /ws`, 1초 주기 구동, 로그, hook 설정 생성. 같은 프로세스에 넣어 쓰는 쪽은 `bind`로 포트·토큰·`App`을 받은 뒤 `Bound::serve`를 돌립니다 |
 | `src/hook.rs` | `SessionStart` command hook. `WT_SESSION`, Claude Code PID, WT 창 핸들, 상태 파일 경로를 붙여 브로커로 보냅니다. Claude Code가 막 뜬 때에는 시작 제목이 써질 때까지 출력을 미룹니다 |
 | `src/install.rs` | 설치. hook 설정을 Claude Code 사용자 설정(`settings.json`)에 병합하고 냥터미널 hook만 지웁니다. 저장한 포트·토큰(`install.json`)을 읽고 씁니다. 부르는 쪽은 오버레이입니다 |
 | `src/main.rs` | 명령줄 |
@@ -102,7 +102,7 @@ cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로�
 - `"stray":true`는 방(`pane`)과 짝짓지 못한 채 2초가 지난 세션에만 붙습니다(오버레이가 창 하단에 그림). 짝지어지면 빠집니다. 2초는 짝짓기가 343–495ms에 끝나고 hook의 시작 제목 대기 상한이 1초인 것에 맞춘 시작값이고, 시간만 흘러 바뀌는 값이라 1초 주기가 내보냅니다. `/clear`로 바뀐 세션은 앞 세션이 기다린 시간을 물려받습니다([저하 규칙 스펙](../specs/2026-12-04-wt-overlay-degradation.md) D5). 늦은 handshake가 도는 동안에는 새로 붙지 않습니다.
 - 늦은 handshake를 한 번 걸 때마다 `{"t":…,"late":{"session":…,"pid":12068,"hwnd":590742,"marked":true,"ms":893}}` 한 줄을 더 적습니다. `marked`는 표식을 썼는지, `ms`는 걸기 시작해 끝날 때까지입니다. 짝지어졌는지는 그 앞 `state` 줄의 `pane`에 있습니다.
 - `GET /ws?token=<token>`으로 붙으면 먼저 `{"type":"snapshot","sessions":[…],"rooms":[…]}`를 받고, 그 뒤로 위 `state`와 같은 객체를 변화마다 받습니다. 밀린 구독자는 끊기며, 다시 붙으면 스냅숏부터 받습니다.
-- **ws로 받는 것(엔진 → 브로커):** 엔진 웹뷰 호스트는 제자리를 떠난 방 고양이의 가로 자리를 `{"type":"spots","window":3408686,"rooms":[{"runtime_id":"42.263796.4.52","x":-20}]}`로 보냅니다. `x`는 제자리에서 잰 도트(정수, 왼쪽이 음수)이고, 목록은 그 창의 것 통째로입니다(빠진 방과 빈 목록은 제자리). 브로커는 창마다 마지막 목록을 `App::spots(window)`로 읽게 두고, 바뀌면 `App::on_spots`로 끼운 곳(오버레이의 추적 스레드)을 부릅니다. 다른 ws 클라이언트에 내보내지 않고 스냅숏·`broker.jsonl`에도 넣지 않습니다. 형식이 틀렸거나 모르는 `type`의 글과 이진 메시지는 버리고 연결은 그대로 둡니다. 연결이 끊기면 그 연결이 마지막으로 보낸 창의 목록을 지웁니다(엔진이 다시 붙으면 다시 보냅니다). 오버레이는 이 값만큼 마우스로 잡히는 칸을 옮깁니다([커서 따라오기 스펙](../specs/2026-12-06-cursor-follow.md) D4).
+- **ws로 받는 것(엔진 → 브로커):** 엔진 웹뷰 호스트는 제자리를 떠난 방 고양이의 가로 자리를 `{"type":"spots","window":3408686,"rooms":[{"runtime_id":"42.263796.4.52","x":-20}]}`로 보냅니다. `x`는 제자리에서 잰 도트(정수, 왼쪽이 음수)이고, 목록은 그 창의 것 통째로입니다(빠진 방과 빈 목록은 제자리). 글자 줄 위에 올라 있거나 뛰는 고양이는 선택 필드 `y`(제자리 바닥에서 위로 잰 도트, 정수. 없으면 0이고 0이면 다시 실을 때 뺌)도 실어, 오버레이가 잡히는 칸을 세로로도 옮기게 합니다([글자 캣타워 스펙](../specs/2026-12-07-text-cat-tower.md) D8). 브로커는 창마다 마지막 목록을 `App::spots(window)`로 읽게 두고, 바뀌면 `App::on_spots`로 끼운 곳(오버레이의 추적 스레드)을 부릅니다. 다른 ws 클라이언트에 내보내지 않고 스냅숏·`broker.jsonl`에도 넣지 않습니다. 형식이 틀렸거나 모르는 `type`의 글과 이진 메시지는 버리고 연결은 그대로 둡니다. 연결이 끊기면 그 연결이 마지막으로 보낸 창의 목록을 지웁니다(엔진이 다시 붙으면 다시 보냅니다). 오버레이는 이 값만큼 마우스로 잡히는 칸을 옮깁니다([커서 따라오기 스펙](../specs/2026-12-06-cursor-follow.md) D4).
 
 ### 방 목록 (오버레이가 넣을 때만)
 
@@ -120,6 +120,27 @@ cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로�
 - **짝짓기:** `tags`는 `HelpText`가 표식(`nyang:<8자>`)인 방의 (표식, `runtime_id`)입니다. 표식이 아는 세션의 것이면 그 세션의 `pane`이 그 방이 됩니다. 방 하나에는 세션 하나라, 같은 방에 있던 이전 세션은 방을 잃습니다. 모르는 표식과 모르는 방은 무시합니다.
 - **이웃:** 같은 창에서 지금 보이는 방끼리, 한 축에서는 변이 겹치고 다른 축에서는 8px 이하로 떨어져 있으면 이웃입니다. 엔진의 옆방 판정(`engine/src/rooms.ts`, `engine/src/tuning.ts`의 `neighborGapPx`)과 같은 규칙·같은 시작값이고, 값은 정해진 것이 아닙니다.
 - **탭 전환:** 목록에서 사라진 방의 세션은 `pane`과 마지막으로 본 이웃을 그대로 둡니다.
+
+### 글자 줄
+
+Claude Code 플러그인([plugin](../plugin/README.md))이 화면에 그려진 글자 줄의 **모양만**(칸 단위 사각형. 글자 내용·색·커서 자리는 없음) 보내면, 브로커가 세션마다 쥐었다가 엔진에 넘겨 쉬는 고양이의 발판이 되게 합니다([글자 캣타워 스펙](../specs/2026-12-07-text-cat-tower.md) D1·D3).
+
+```
+POST /ledges        (X-Nyang-Token: <token>, content-type: application/json)
+{"session_id":"0fd89914-…","columns":100,"rows":30,"lines":[[0,22,61,1],[0,24,84,1],[0,26,100,1],[0,28,100,1]]}
+```
+
+```json
+{"type":"ledges","session_id":"0fd89914-…","ledges":{"columns":100,"rows":30,"lines":[[0,22,61,1],[0,24,84,1],[0,26,100,1],[0,28,100,1]]}}
+{"type":"ledges","session_id":"0fd89914-…","ledges":null}
+```
+
+- `columns`·`rows`는 터미널의 열·행 수, `lines`의 줄 하나는 창의 왼쪽 위에서 잰 `[x, y, 열, 행]`(칸)입니다. 모두 0–65535의 정수여야 하고, 본문의 다른 필드는 읽지 않고 버립니다. 줄은 256개에서 자릅니다.
+- **응답:** 받으면 200, 토큰이 없거나 다르면 401, JSON이 아니거나 모양이 다르면 400, 본문이 64KiB를 넘으면 413, **브로커가 모르는 세션이면 404**입니다(값은 버립니다. 플러그인은 다음 60초 주기에 다시 보냅니다).
+- **내보내는 때:** 세션마다 마지막 값을 하나 쥐고, 그 세션이 쉬는 동안(`phase`가 `idle`)에만 ws로 위 메시지를 내보냅니다. 쉬지 않는 동안 받은 값은 쥐고 있다가 쉬게 되면 내보냅니다(플러그인이 턴 끝에 보내는 값이 `Stop` hook보다 먼저 닿아도 잃지 않음). 쉬다가 쉬지 않게 되면 쥔 값을 버리고 그 세션 메시지 바로 뒤에 `"ledges":null`을 내보냅니다. 일하는 동안에는 화면이 바뀌는데 플러그인은 그동안 보내지 않으므로, 턴 앞의 줄을 남기면 턴이 끝난 직후 낡은 발판이 잠깐 살아납니다. 같은 값은 다시 내보내지 않고(플러그인의 60초 재전송이 엔진을 깨우지 않음), 빈 `lines`는 지우는 것입니다.
+- 세션 메시지에 싣지 않고 따로 내는 까닭: 엔진은 세션 메시지를 받으면 멈춘 고양이를 깨워 1분을 새로 셉니다.
+- 스냅숏에는 지금 내보낸 값이 있는 세션만 선택 필드 `"ledges":[{"type":"ledges","session_id":…,"ledges":{…}}]`로 실립니다(없으면 뺌). 세션이 사라지면(`removed`) 함께 사라지고, `/clear`로 바뀐 세션은 물려받지 않습니다. `broker.jsonl`에는 다른 출력처럼 `state`로 적힙니다(칸 사각형뿐입니다).
+- 칸을 화면의 px로 바꾸는 것은 브로커가 아니라 웹뷰 호스트의 일입니다(`engine/overlay/ledges.ts`. [overlay README](../overlay/README.md#글자-캣타워)).
 
 ## 문서와 다르게 둔 곳
 
@@ -167,10 +188,11 @@ cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로�
 
 ## 검증
 
-- **테스트 192개 통과**(2026-12-07, Linux에서 `x86_64-pc-windows-gnu`로 빌드해 wine 9.0으로 돌림. 2026-12-06의 196개에서 `registry_rooms_carry_gravity` 5개를 지우고 하나를 더함). `state_tool_kind_follows_the_latest_working_actor`(도구 갈래 `tool`), `state_counts_prompts_and_turns_with_the_last_turn_length`(프롬프트·턴 횟수와 마지막 턴 길이), `registry_rooms_carry_typing_away_and_nudges`(방의 `typing`, 창 단위 `away`·`nudges`), `registry_rooms_carry_the_cursor`(방의 `cursor`), `registry_rooms_carry_the_cat_place`·`registry_dragging_a_cat_sends_no_session_message`(방의 고양이 자리 `at`과 쥠 `held`, `gravity`를 싣지 않음), `late_handshake_registers_and_pairs_sessions_without_a_room`(늦은 handshake를 언제 걸고 무엇을 채우는지), `late_finds_the_process_of_a_session_in_status_files`(상태 파일에서 프로세스 찾기), `late_helper_holds_the_marker_then_restores_the_title`(도우미가 표식을 쥐었다 되돌리는 규칙), `install_merges_and_removes_only_nyang_hooks`(병합·제거 규칙), `install_rewrites_settings_file_keeping_its_shape`(설정 파일 다시 쓰기), `install_saved_address_and_first_run_question`(저장한 주소, 첫 실행 질문), `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `state_failure_count`(실패 누적 횟수), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
+- **테스트 217개 통과**(2026-12-07, Linux에서 `x86_64-pc-windows-gnu`로 빌드해 wine 9.0으로 돌림. 2026-12-06의 196개에서 `registry_rooms_carry_gravity` 5개를 지우고 하나를 더해 192개, 글자 줄의 `registry_ledges_ride_their_own_message_and_leave_with_the_session`·`state_ledges_clear_when_the_session_leaves_idle`·`server_ledges_endpoint` 8개씩과 `spots`의 세로 자리 하나를 더함). `state_tool_kind_follows_the_latest_working_actor`(도구 갈래 `tool`), `state_counts_prompts_and_turns_with_the_last_turn_length`(프롬프트·턴 횟수와 마지막 턴 길이), `registry_rooms_carry_typing_away_and_nudges`(방의 `typing`, 창 단위 `away`·`nudges`), `registry_rooms_carry_the_cursor`(방의 `cursor`), `registry_rooms_carry_the_cat_place`·`registry_dragging_a_cat_sends_no_session_message`(방의 고양이 자리 `at`과 쥠 `held`, `gravity`를 싣지 않음), `late_handshake_registers_and_pairs_sessions_without_a_room`(늦은 handshake를 언제 걸고 무엇을 채우는지), `late_finds_the_process_of_a_session_in_status_files`(상태 파일에서 프로세스 찾기), `late_helper_holds_the_marker_then_restores_the_title`(도우미가 표식을 쥐었다 되돌리는 규칙), `install_merges_and_removes_only_nyang_hooks`(병합·제거 규칙), `install_rewrites_settings_file_keeping_its_shape`(설정 파일 다시 쓰기), `install_saved_address_and_first_run_question`(저장한 주소, 첫 실행 질문), `state_phase_rules`(03 문서 5.1 규칙), `state_noise`(01 문서 5장), `state_failure_count`(실패 누적 횟수), `registry_session_pane`(4.4 레지스트리와 handshake 표식), `registry_rooms_neighbors`(방 목록, 표식 짝짓기, 이웃), `reconcile_status_and_process`(4.3 보정 루프), `server_hook_endpoint`(토큰, hook 설정), `recorded_sessions_replay`(실제 세션 녹화 재생), `hook_holds_output_until_start_title`(hook 출력을 미루는 규칙). 파일마다 지키는 요구를 머리 주석에 적었습니다.
 - **실제 세션 2개(2단계 완료 기준):** 분할 창 2개에 세션을 동시에 띄워 로그를 확인했습니다([`two-sessions.broker.jsonl`](../experiments/07-hook-latency/two-sessions.broker.jsonl)). 한 세션은 `idle → thinking → working → thinking → idle → removed`, 권한 프롬프트가 뜬 다른 세션은 `idle → thinking → working → permission_wait → working → thinking → idle → removed`로 찍혔습니다. ws 구독자가 받은 메시지 28건도 로그의 상태 변화와 순서까지 같았습니다.
 - **Hook 지연(실험 항목 7):** 합격. http hook p95 64ms. [기록](../experiments/07-hook-latency/README.md)
 - **중단 복구(실험 항목 8):** 합격. 15회 중 15회. [기록](../experiments/08-interrupt-recovery/README.md)
+- **글자 줄(실험 항목 11의 결과 8):** wine으로 띄운 브로커에 진짜 플러그인을 붙여, 세션을 모르는 동안 404, 세션이 쉬게 된 뒤 `ledges`, 일을 시작한 같은 ms에 `null`, 턴이 끝난 27ms 뒤 다시 `ledges`가 ws로 나오고 스냅숏에도 실리는 것을 봤습니다(Linux 컨테이너, 1회). [기록](../experiments/11-text-ledges/README.md)
 - **늦은 handshake(실험 항목 10):** 합격. 표식 쓰기 19번 모두 제 분할 창에만 보였고 제목이 돌아왔습니다. [기록](../experiments/10-late-handshake/README.md). 구현을 실제 창에서 본 결과는 [overlay README](../overlay/README.md#늦은-handshake-5단계-2번-조각)에 있습니다.
 
 ## 알려진 한계
@@ -180,6 +202,7 @@ cat-broker late <pid> <표식>          # 늦은 handshake의 도우미. 브로�
 - **압축과 권한 거부 녹화는 경우마다 1건씩입니다**(haiku, Claude Code 2.1.336). 주 세션이 권한을 기다리는 중에 주 세션 자신의 문맥이 압축되는 경우와 auto 모드에서 분류기가 거부하는 경우는 보지 않았습니다.
 - **`cat-broker run`이나 `--settings`·`--port`를 준 오버레이를 다시 띄우면 이미 떠 있는 세션과 끊깁니다(추론).** 포트와 토큰이 실행마다 바뀌는데, 세션은 시작할 때 읽은 설정을 계속 씁니다. 저장한 주소로 뜨는 오버레이는 다시 띄워도 주소가 같아 hook이 닿습니다. 다만 브로커는 세션을 기억하지 않으므로, 그 세션은 아래 "브로커보다 먼저 시작된 세션"이 됩니다.
 - **브로커보다 먼저 시작된 세션**은 쉬고 있는 동안에는 브로커가 모릅니다. 깨우는 hook이 처음 닿을 때 생기고, 그때 늦은 handshake로 PID·창·방을 찾습니다. 그래서 오버레이를 다시 띄운 뒤 쉬는 세션의 방에는 다음 프롬프트까지 빈 방의 고양이가 있습니다.
+- **브로커가 모르는 세션의 글자 줄은 버립니다(404).** 플러그인은 그 뒤 60초 동안 보내지 않으므로, 세션이 알려진 뒤에도 길면 60초 동안 그 방에는 발판이 없습니다(실험 11에서는 46초). 쉬는 세션은 깨우는 hook이 닿기 전에는 브로커가 모릅니다(위 항목).
 - **상태 파일에서 프로세스를 찾지 못한 세션**은 전처럼 PID와 창을 모르는 채로 남습니다. 상태는 따라가지만 강제 종료를 알아챌 수 없고 그려지지 않습니다. 브로커와 다른 `CLAUDE_CONFIG_DIR`로 띄운 세션, 실행 파일 이름이 `claude.exe`가 아닌 설치, Claude Code agent view로 백그라운드에 옮겨진 세션(다른 세션 ID·PID로 다시 뜨고 분할 창의 콘솔에 붙어 있지 않습니다. 2.1.337에서 1회 관찰)이 그렇습니다.
 - **늦은 handshake는 떠 있는 세션의 콘솔 제목을 잠깐 바꿉니다.** 짝지어질 때까지(잰 값 0.3–1.0초, 상한 2초) 분할 창과 탭의 제목에 `nyang:<8자>`가 보입니다. 표식을 쥔 동안 그 분할 창에서 Ctrl+C를 누르는 경우, 관리자 권한 세션, `suppressApplicationTitle`을 켠 프로필, WT가 아닌 터미널은 확인하지 않았습니다.
 - **상태 파일은 문서화되지 않은 내부 파일**입니다. 필요한 세 필드만 읽고, 모양이 다르면 무시합니다. 그러면 권한 대기는 도구가 끝날 때까지 남습니다.

@@ -2,10 +2,10 @@
 // A12 플레이그라운드에서 가짜 글자 줄을 켜고 캣타워 단추로 오르기를, 스크롤 단추로 뛰어내리기를 일으켜 본다
 //     (엔진 쪽: 단추가 재생하는 각본과 가짜 글자 줄이 타임라인 뒤의 r4에서 오르기·눌러앉기·뛰어내리기를 낸다. 화면의 단추와
 //      회색 막대, 방 이름 글자는 playground/main.ts가 맡는다)
-// D4 설 자리의 조건: 문단의 아랫줄은 윗줄이 몸을 가리면 설 수 없다
+// D4 설 자리의 조건: 문단의 아랫줄에도 설 수 있지만 윗줄이 몸을 가린다(길은 덜 가리는 윗줄을 먼저 고른다)
 import { expect, it } from "vitest";
 import { LINE_DOTS, SESSIONS, STAGE, textLines, TIMELINE, TOWER_ROOM, towerScript, type Step } from "../playground/timeline";
-import { shelvesOf, stands } from "../src/perch";
+import { cover, shelvesOf, stands } from "../src/perch";
 import { homeOf } from "../src/rooms";
 import { SHARED_FPS } from "../src/timing";
 import type { Frame, Room, RoomState, World } from "../src/world";
@@ -87,7 +87,7 @@ it("가짜 글자 줄은 배율과 민 줄 수가 달라도 방 안에 있고, �
   expect(STAGE.height).toBeGreaterThan(RECT.h);
 });
 
-it("D4: 문단 윗줄에는 설 수 있고, 윗줄이 몸을 가리는 아랫줄 밑에는 설 수 없다(배율 1)", () => {
+it("D4: 문단의 윗줄과 아랫줄에 설 수 있고, 윗줄 밑의 아랫줄에서는 몸이 글자를 가린다(배율 1)", () => {
   const feet = HOME.y + atlas.floor - RECT.y;
   const shelves = shelvesOf(textLines(RECT, 1, 0), HOME.x - RECT.x, feet, 1);
   const walls = { lo: -(HOME.x - RECT.x), hi: RECT.x + RECT.w - atlas.cell - HOME.x, top: HOME.y - RECT.y };
@@ -96,11 +96,16 @@ it("D4: 문단 윗줄에는 설 수 있고, 윗줄이 몸을 가리는 아랫줄
   expect(stands({ x: 0, lift: 36 }, shelves, walls, atlas.cell)).toBe(true);
   expect(stands({ x: 60, lift: 116 }, shelves, walls, atlas.cell)).toBe(true);
   expect(stands({ x: -40, lift: 196 }, shelves, walls, atlas.cell)).toBe(true);
-  // 셋째 문단의 아랫줄(180도트): 윗줄이 몸 상자를 가린다
-  expect(stands({ x: -40, lift: 180 }, shelves, walls, atlas.cell)).toBe(false);
-  // 둘째 문단의 아랫줄(100도트): 윗줄보다 왼쪽으로 튀어나온 끝에는 설 수 있고, 윗줄 밑에는 설 수 없다
+  // 문단 윗줄에 앉으면 가리는 글자가 없다
+  for (const at of [{ x: 0, lift: 36 }, { x: 60, lift: 116 }, { x: -40, lift: 196 }]) expect(cover(at, shelves, atlas.cell)).toBe(0);
+  // 셋째 문단의 아랫줄(180도트): 설 수는 있지만 윗줄이 몸 상자를 가린다
+  expect(stands({ x: -40, lift: 180 }, shelves, walls, atlas.cell)).toBe(true);
+  expect(cover({ x: -40, lift: 180 }, shelves, atlas.cell)).toBeGreaterThan(0);
+  // 둘째 문단의 아랫줄(100도트): 윗줄보다 왼쪽으로 튀어나온 끝에서는 가리지 않고, 윗줄 밑에서는 가린다
   expect(stands({ x: 6, lift: 100 }, shelves, walls, atlas.cell)).toBe(true);
-  expect(stands({ x: 80, lift: 100 }, shelves, walls, atlas.cell)).toBe(false);
+  expect(cover({ x: 6, lift: 100 }, shelves, atlas.cell)).toBe(0);
+  expect(stands({ x: 80, lift: 100 }, shelves, walls, atlas.cell)).toBe(true);
+  expect(cover({ x: 80, lift: 100 }, shelves, atlas.cell)).toBeGreaterThan(0);
   // 첫째 문단의 아랫줄(20도트)은 바닥에서 너무 낮다
   expect(stands({ x: 0, lift: 20 }, shelves, walls, atlas.cell)).toBe(false);
 });

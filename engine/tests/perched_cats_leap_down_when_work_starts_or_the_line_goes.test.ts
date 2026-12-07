@@ -93,11 +93,14 @@ it("A7: 글자 줄이 지워지면(세션이 일을 시작해 브로커가 지�
   }
 });
 
-it("A7: 올라앉은 자리의 윗줄에 글자가 차면 뛰어내린다", () => {
+it("A7: 올라앉은 자리의 윗줄에 글자가 차도 발밑 줄이 그대로면 내려오지 않는다", () => {
   const { w, t } = perched();
-  // 둘째 줄 바로 위에 새 줄이 생겨 몸을 가린다
+  // 둘째 줄 바로 위에 새 줄이 생겨 몸을 가린다. 가리는 자리도 설 수 있는 자리다(D4)
   w.setLedges("s1", fixed([...STAIRS, { x: 150, y: STAIRS[1].y - 16, w: 200, h: 16 }]));
-  expectLeapDown(watch(w, t, 1500));
+  for (const { frame } of watch(w, t, 1500)) {
+    expect(room(frame)).toMatchObject({ perch: true });
+    expect(room(frame).dash).toBeUndefined();
+  }
 });
 
 it("A7: 발밑 줄이 그대로면 다른 줄이 바뀌어도 내려오지 않는다", () => {

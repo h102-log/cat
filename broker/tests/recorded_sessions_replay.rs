@@ -26,7 +26,7 @@ fn replay(fixture: &str, statuses: &[(Ms, &str, Ms)]) -> (Core, BTreeMap<String,
                     timeline.entry(session_id[..8].to_string()).or_default().push(format!("{cause}:removed"));
                 }
                 // 녹화에는 오버레이가 없어 방 목록이 나오지 않는다.
-                Output::Rooms { .. } => {}
+                Output::Rooms { .. } | Output::Ledges { .. } => {}
             }
         }
     };

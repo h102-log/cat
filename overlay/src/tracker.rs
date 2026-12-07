@@ -360,7 +360,7 @@ fn run(handle: AppHandle, app: Arc<App>, port: u16, token: String, home: Option<
         }
         keys_at = (near.is_some() && near_moved.is_some_and(|at| at.elapsed() < KEYS_FOR)).then(|| Instant::now() + KEYS_EVERY);
 
-        // 마우스 훅이 잡을 칸. 잡히는 칸은 웹뷰가 알린 만큼(spots) 가로로 옮긴다. 바뀌었을 때만 훅 스레드에 넘긴다
+        // 마우스 훅이 잡을 칸. 잡히는 칸은 웹뷰가 알린 만큼(spots) 가로·세로로 옮긴다. 바뀌었을 때만 훅 스레드에 넘긴다
         spots = windows.keys().map(|wt| (*wt, app.spots(*wt as u64))).filter(|(_, spots)| !spots.is_empty()).collect();
         let mut cells = Vec::new();
         for (wt, tracked) in &windows {
@@ -477,7 +477,9 @@ fn pull(windows: &BTreeMap<isize, Tracked>, places: &mut Places, held: &Held, po
 //        위치·크기·z-order를 `SetWindowPos`로만 맞춘다. tao가 창 플래그를 다시 계산하면 확장 스타일이 덮어써지기 때문이다.
 fn attach(handle: &AppHandle, wt: isize, port: u16, token: &str) -> Option<isize> {
     // 웹뷰 호스트는 Tauri IPC 없이 이 주소의 값만으로 브로커에 붙는다(스펙 D5).
-    let url = format!("overlay.html?port={port}&token={token}&window={wt}");
+    // `NYANG_DEBUG_LEDGES=1`이면 글자 줄 발판의 윗변을 덧그리게 한다(실제 창에서 발판이 글자에 맞는지 볼 때.
+    // specs/2026-12-07-text-cat-tower.md의 남은 것)
+    let url = track::page(port, token, wt, std::env::var("NYANG_DEBUG_LEDGES").is_ok_and(|v| v == "1"));
     let window = WebviewWindowBuilder::new(handle, label(wt), WebviewUrl::App(url.into()))
         .title("nyang-overlay")
         .transparent(true)

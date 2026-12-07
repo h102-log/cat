@@ -64,9 +64,11 @@ export function under(at: Perch, shelves: Shelf[], cell: number): Shelf | undefi
   return shelves.find((shelf) => shelf.lift === at.lift && shelf.x <= from && to <= shelf.x + shelf.w);
 }
 
-// [의도] 자리 at에 앉은 고양이의 몸 상자(칸 가운데 TUNING.perchBodyDots, 발 위)가 글자 줄들과 겹치는 넓이를 몸 상자 넓이로 나눈다
-// [이유] 사용자가 본 플러그인은 "글자는 피해서" 눈을 그렸다. 줄 윗변에 서면 몸은 그 윗줄들 자리에 오므로, 윗줄이 비어 있는
-//        데에만 서게 한다 (specs/2026-12-07-text-cat-tower.md D4). 발밑의 줄은 발 높이 아래라 겹치지 않는다
+// [의도] 자리 at에 앉은 고양이의 몸 상자(칸 가운데 TUNING.perchBodyDots, 발 위)가 글자 줄들과 겹치는 넓이를 몸 상자 넓이로 나눈다.
+//        이 값으로 자리를 막지는 않고, 길을 고를 때 덜 가리는 자리를 먼저 고르는 데에만 쓴다(route)
+// [이유] 사용자가 본 플러그인은 "글자는 피해서" 눈을 그렸다. 줄 윗변에 서면 몸은 그 윗줄들 자리에 온다. 처음에는 30%를 넘게
+//        가리는 자리에 서지 못하게 했는데, 실제 화면(실험 11의 표본)은 줄이 한 줄 건너 하나씩 이어져 설 자리가 거의 남지 않았다.
+//        그래서 막지 않고 순서만 정한다 (specs/2026-12-07-text-cat-tower.md D4). 발밑의 줄은 발 높이 아래라 겹치지 않는다
 /** 자리 at의 고양이 몸이 가리는 글자의 비율(0–1). */
 export function cover(at: Perch, shelves: Shelf[], cell: number): number {
   const [wide, tall] = TUNING.perchBodyDots;
@@ -80,14 +82,14 @@ export function cover(at: Perch, shelves: Shelf[], cell: number): number {
   return hidden / (wide * tall);
 }
 
-// [의도] 설 수 있는 자리는 넷을 다 채워야 한다: 칸이 방 안이고, 바닥에서 TUNING.perchMinLiftDots 이상 높고, 발밑 전체를 받치는
-//        글자 줄 윗변이 그 높이에 있고, 몸이 가리는 글자가 TUNING.perchCoverMax 이하다
+// [의도] 설 수 있는 자리는 셋을 다 채워야 한다: 칸이 방 안이고, 바닥에서 TUNING.perchMinLiftDots 이상 높고, 발밑 전체를 받치는
+//        글자 줄 윗변이 그 높이에 있다. 몸이 윗줄 글자를 가리는지는 보지 않는다(cover의 주석)
 // [이유] specs/2026-12-07-text-cat-tower.md D4. 바닥과 높이가 거의 같은 줄(입력줄 아래의 상태 줄 등)은 올라간 티가 나지 않아 뺀다.
 //        올라앉은 뒤에도 표본마다 같은 조건을 보아, 화면이 밀리거나(스크롤) 방이 좁아져 조건이 깨지면 내려온다
 /** 자리 at이 글자 줄 shelves 위에 설 수 있는 자리인지. */
 export function stands(at: Perch, shelves: Shelf[], walls: Walls, cell: number): boolean {
   if (at.x < walls.lo || at.x > walls.hi || at.lift > walls.top || at.lift < TUNING.perchMinLiftDots) return false;
-  return under(at, shelves, cell) !== undefined && cover(at, shelves, cell) <= TUNING.perchCoverMax;
+  return under(at, shelves, cell) !== undefined;
 }
 
 /** from에서 to로 한 번에 건너뛸 수 있는지. 가로·오르기·내리기의 거리가 TUNING.perchReachDots 안이어야 한다. */
@@ -120,10 +122,12 @@ function landings(from: Perch, shelves: Shelf[], walls: Walls, cell: number, ski
   return found;
 }
 
-// [의도] 길은 TUNING.perchHops 안에서 굴린 횟수만큼 건너뛴다. 뛸 때마다 지금 자리에서 닿는 자리 가운데 글자를 가장 덜 가리는
-//        자리들에서 하나를 굴려 고르고, 이번 길에서 이미 밟은 줄과 지금 선 줄로는 가지 않는다. 닿는 자리가 없으면 거기서 멈춘다
+// [의도] 길은 TUNING.perchHops 안에서 굴린 횟수만큼 건너뛴다. 뛸 때마다 지금 자리에서 닿는 자리 가운데 지금보다 높은 자리들을
+//        먼저 보고(없으면 닿는 자리 모두), 그 가운데 글자를 가장 덜 가리는 자리들에서 하나를 굴려 고른다. 이번 길에서 이미 밟은
+//        줄과 지금 선 줄로는 가지 않는다. 닿는 자리가 없으면 거기서 멈춘다
 // [이유] 사용자가 "글자를 캣 타워 마냥 밟으면서 여기저기 이동"을 바랐고 "올라가서 눌러앉기"를 골랐다
-//        (specs/2026-12-07-text-cat-tower.md D2·D5). 같은 줄 위에서 옆으로만 옮기는 것은 건너뛰기로 보이지 않는다
+//        (specs/2026-12-07-text-cat-tower.md D2·D4·D5). 같은 줄 위에서 옆으로만 옮기는 것은 건너뛰기로 보이지 않는다. 높은 자리를
+//        먼저 보지 않으면 덜 가리는 자리만 좇아, 실제 화면에서는 한 번 올랐다가 곧바로 입력줄 위의 낮은 줄로 내려앉았다
 /**
  * from(바닥의 제자리나 올라앉은 자리)에서 글자 줄을 건너뛰어 갈 자리들을 차례로 낸다. 갈 데가 없으면 빈 목록이다.
  * roll은 0 이상 1 미만의 수를 돌려준다.
@@ -138,8 +142,10 @@ export function route(from: Perch, shelves: Shelf[], walls: Walls, cell: number,
   for (let hop = 0; hop < hops; hop++) {
     const options = landings(at, shelves, walls, cell, used);
     if (options.length === 0) break;
-    const least = Math.min(...options.map((option) => option.hidden));
-    const best = options.filter((option) => option.hidden === least);
+    const higher = options.filter((option) => option.to.lift > at.lift);
+    const pool = higher.length > 0 ? higher : options;
+    const least = Math.min(...pool.map((option) => option.hidden));
+    const best = pool.filter((option) => option.hidden === least);
     const pick = best[Math.floor(roll() * best.length)];
     stops.push(pick.to);
     used.add(pick.shelf);

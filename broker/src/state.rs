@@ -164,10 +164,36 @@ pub struct Dot {
 
 /// 엔진 웹뷰 호스트가 ws로 알린, 제자리를 떠난 방 고양이 한 마리의 가로 자리. x는 제자리에서 잰 도트이고 왼쪽이 음수다.
 /// 오버레이가 마우스로 잡히는 칸을 그만큼 옮긴다 (specs/2026-12-06-cursor-follow.md D4).
+///
+/// y는 제자리 바닥에서 위로 잰 도트다(글자 줄 위에 올라 있거나 뛰는 고양이). 0이면 싣지 않고, 없이 온 것은 0으로 읽는다
+/// (specs/2026-12-07-text-cat-tower.md D8).
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 pub struct Spot {
     pub runtime_id: String,
     pub x: i32,
+    #[serde(default, skip_serializing_if = "is_level")]
+    pub y: i32,
+}
+
+fn is_level(y: &i32) -> bool {
+    *y == 0
+}
+
+/// 받아 두는 글자 줄 사각형의 상한. 넘는 것은 뒤에서부터 버린다.
+pub const LEDGE_LINES_MAX: usize = 256;
+
+/// 세션 하나의 화면에서 글자가 있는 곳의 모양. Claude Code 플러그인(`plugin/`)이 `POST /ledges`로 알린다.
+// [의도] 칸 단위 사각형만 든다. 글자 내용은 받지도 내보내지도 않는다
+// [이유] 화면 내용을 읽지 않는 원칙(03의 "읽는 속성 한정")을 지킨다. 쉬는 고양이가 글자 줄 윗변을 발판으로 쓰는 데는
+//        모양만 있으면 된다 (specs/2026-12-07-text-cat-tower.md D1)
+/// 테스트: tests/registry_ledges_ride_their_own_message_and_leave_with_the_session.rs
+#[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
+pub struct Ledges {
+    /// 터미널 화면의 열 수와 행 수.
+    pub columns: u16,
+    pub rows: u16,
+    /// 글자가 있는 사각형 `[x, y, 열 수, 행 수]`. 화면 왼쪽 위 칸이 (0, 0)이다.
+    pub lines: Vec<[u16; 4]>,
 }
 
 impl Room {
@@ -283,6 +309,12 @@ pub enum Output {
     Removed {
         session_id: String,
     },
+    /// 세션 하나의 글자 줄 모양. 세션이 쉬는 동안에만 값이 있고, 지울 때는 `ledges`가 null이다.
+    /// 세션 메시지에 싣지 않는다: 엔진은 세션 메시지를 받으면 멈춘 고양이를 깨워 1분을 새로 센다.
+    Ledges {
+        session_id: String,
+        ledges: Option<Ledges>,
+    },
     /// WT 창 하나에서 지금 보이는 분할 창 전체. 세션이 없는 방도 들어 있다.
     /// `tabs`는 가려진 탭 가운데 분할 창을 본 적이 있는 것이고, 비면 내보내지 않는다.
     /// `away`·`nudges`는 PC 전체의 입력 리듬(`Presence`)이고 모든 창에 같은 값이 실린다. 거짓·0이면 내보내지 않는다.
@@ -394,6 +426,10 @@ struct Session {
     sought: BTreeSet<String>,
     neighbors: Vec<String>,
     shown: Option<View>,
+    /// 플러그인이 마지막으로 알린 글자 줄. 쉬는 동안에만 내보내고, 쉬다가 쉬지 않게 되면 지운다.
+    ledges: Option<Ledges>,
+    /// 마지막으로 내보낸 글자 줄(ws 구독자가 아는 값).
+    ledges_shown: Option<Ledges>,
 }
 
 impl Session {
@@ -672,6 +708,32 @@ impl Core {
         self.sessions.iter_mut().map(|(id, s)| session_output(s, id, now)).collect()
     }
 
+    // [의도] 플러그인이 알린 글자 줄을 세션마다 하나 쥔다. 세션이 쉬는 동안(`idle`)에만 `ledges` 메시지로 내보내고,
+    //        쉬지 않는 동안 받은 것은 쥐고 있다가 쉬게 되면 내보내며, 쉬다가 쉬지 않게 되면 쥔 것을 지운다(`flush`)
+    // [이유] 고양이는 쉬는 동안에만 글자 줄에 오른다. 일하는 동안에는 화면이 바뀌는데 플러그인은 그동안 보내지 않으므로,
+    //        턴 앞의 줄을 남겨 두면 턴이 끝난 직후 낡은 발판에 오른다. 플러그인은 턴이 끝나면(Esc 중단 포함) 한 번 보내는데
+    //        그 요청과 `Stop`·`Interrupt` hook 가운데 어느 것이 먼저 닿을지 정해져 있지 않아, 쉬기 전에 받은 것도 버리지
+    //        않는다 (specs/2026-12-07-text-cat-tower.md D3)
+    /// 플러그인이 알린 글자 줄을 반영한다. 줄이 없으면 지운다. 모르는 세션이면 거짓을 돌려주고 아무것도 하지 않는다.
+    /// 테스트: tests/registry_ledges_ride_their_own_message_and_leave_with_the_session.rs,
+    ///         tests/state_ledges_clear_when_the_session_leaves_idle.rs
+    pub fn set_ledges(&mut self, now: Ms, session_id: &str, mut ledges: Ledges) -> (bool, Vec<Output>) {
+        let mut out = Vec::new();
+        let Some(s) = self.sessions.get_mut(session_id) else { return (false, out) };
+        ledges.lines.truncate(LEDGE_LINES_MAX);
+        s.ledges = if ledges.lines.is_empty() { None } else { Some(ledges) };
+        self.flush(now, &mut out);
+        (true, out)
+    }
+
+    /// 지금 내보내고 있는 글자 줄. ws 구독자가 처음 받는 스냅숏에 싣는다.
+    pub fn ledges(&self) -> Vec<Output> {
+        self.sessions
+            .iter()
+            .filter_map(|(id, s)| s.ledges_shown.clone().map(|ledges| Output::Ledges { session_id: id.clone(), ledges: Some(ledges) }))
+            .collect()
+    }
+
     /// 방과 짝짓지 못한 세션이 있는지. 오버레이는 이때만 분할 창 제목(`HelpText`)에서 표식을 찾는다.
     pub fn awaits_pane(&self) -> bool {
         self.sessions.values().any(|s| s.pane.is_none())
@@ -920,9 +982,20 @@ impl Core {
     fn flush(&mut self, now: Ms, out: &mut Vec<Output>) {
         for (id, s) in self.sessions.iter_mut() {
             let view = s.view(id, now);
+            let rests = view.phase == Phase::Idle;
+            // 쉬다가 쉬지 않게 됐다: 쥔 글자 줄은 이제 낡았다 (`set_ledges`의 [이유])
+            if !rests && s.shown.as_ref().is_some_and(|shown| shown.phase == Phase::Idle) {
+                s.ledges = None;
+            }
             if s.shown.as_ref() != Some(&view) {
                 s.shown = Some(view);
                 out.push(session_output(s, id, now));
+            }
+            // 세션 메시지 뒤에 낸다: 엔진은 아는 세션의 글자 줄만 받는다
+            let open = if rests { s.ledges.clone() } else { None };
+            if open != s.ledges_shown {
+                s.ledges_shown = open.clone();
+                out.push(Output::Ledges { session_id: id.clone(), ledges: open });
             }
         }
     }

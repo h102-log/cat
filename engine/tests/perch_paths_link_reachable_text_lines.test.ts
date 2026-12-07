@@ -1,8 +1,8 @@
 // 스펙: specs/2026-12-07-text-cat-tower.md
-// A4 설 수 있는 자리는 칸이 방 안이고, 바닥에서 24도트 이상 높고, 칸 가운데 24도트의 발밑 전체를 글자 줄 윗변이 받치고, 몸 상자가
-//    가리는 글자가 30% 이하인 자리다
-// A5 길은 한 번에 닿는 자리(가로 96·오르기 96·내리기 144도트)만 잇고 2–3번 건너뛴다. 이번 길에서 밟은 줄과 지금 선 줄로는 가지 않고,
-//    글자를 덜 가리는 자리를 먼저 고른다
+// A4 설 수 있는 자리는 칸이 방 안이고, 바닥에서 24도트 이상 높고, 칸 가운데 24도트의 발밑 전체를 글자 줄 윗변이 받치는 자리다.
+//    몸 상자가 윗줄 글자를 가려도 설 수 있다
+// A5 길은 한 번에 닿는 자리(가로 96·오르기 144·내리기 144도트)만 잇고 2–3번 건너뛴다. 이번 길에서 밟은 줄과 지금 선 줄로는 가지 않고,
+//    지금보다 높은 자리를 먼저, 그 가운데 글자를 덜 가리는 자리를 먼저 고른다
 // D5 건너뛰기 한 번은 웅크림(pounce 0·1) → 뜀(pounce 2)이고 마지막 줄에서 착지(land_squash)한다. 오를 때는 줄보다 높이 떴다가
 //    위에서 내려앉는다
 // 글자 줄의 내용은 받지 않는다. 사각형만으로 자리와 길을 정한다
@@ -61,33 +61,30 @@ it("A4: 바닥에서 24도트보다 낮은 줄, 방 밖으로 나가는 자리, 
   expect(stands({ x: 0, lift: 193 }, high, WALLS, CELL)).toBe(false);
 });
 
-it("A4: 몸 상자가 윗줄 글자를 30% 넘게 가리는 자리에는 서지 않는다", () => {
+it("A4: 몸 상자가 윗줄 글자를 가리는 자리에도 설 수 있고, 가리는 비율은 따로 잰다", () => {
   const [wide, tall] = TUNING.perchBodyDots;
   // 발밑 줄 바로 위에 높이 16도트의 줄이 가로 0부터 있다. 몸 상자는 칸 가운데 36도트다
   const stacked: Shelf[] = [
     { x: -200, lift: 60, w: 400, h: 16 },
     { x: 0, lift: 76, w: 200, h: 16 },
   ];
-  // 윗줄이 몸 상자 전체 너비를 지나면 16/36을 가린다
+  // 윗줄이 몸 상자 전체 너비를 지나면 16/36을 가린다. 그래도 설 수 있다
   expect(cover({ x: 0, lift: 60 }, stacked, CELL)).toBeCloseTo(16 / tall);
-  expect(stands({ x: 0, lift: 60 }, stacked, WALLS, CELL)).toBe(false);
+  expect(stands({ x: 0, lift: 60 }, stacked, WALLS, CELL)).toBe(true);
   // 윗줄의 왼쪽 끝 밖에서는 가리지 않는다
   expect(cover({ x: -(CELL + wide) / 2, lift: 60 }, stacked, CELL)).toBe(0);
   expect(stands({ x: -(CELL + wide) / 2, lift: 60 }, stacked, WALLS, CELL)).toBe(true);
   // 발밑 줄은 가리는 것으로 치지 않는다
   expect(cover({ x: -100, lift: 60 }, stacked, CELL)).toBe(0);
-  // 머리 끝이 윗줄에 조금 걸치는 것(30% 이하)은 선다
-  const brushing: Shelf[] = [
-    { x: -200, lift: 60, w: 400, h: 16 },
-    { x: -200, lift: 60 + tall + 6, w: 400, h: 16 },
-  ];
-  expect(cover({ x: 0, lift: 60 }, brushing, CELL)).toBeCloseTo(10 / tall);
-  expect(stands({ x: 0, lift: 60 }, brushing, WALLS, CELL)).toBe(true);
+  // 줄이 빈틈없이 쌓인 글(실제 화면의 문단)에서는 몸 상자 전체가 가려져도 선다
+  const dense: Shelf[] = [60, 76, 92, 108].map((lift) => ({ x: -200, lift, w: 400, h: 16 }));
+  expect(cover({ x: 0, lift: 60 }, dense, CELL)).toBeCloseTo(1);
+  expect(stands({ x: 0, lift: 60 }, dense, WALLS, CELL)).toBe(true);
 });
 
-it("A5: 한 번에 닿는 거리는 가로 96·오르기 96·내리기 144도트다", () => {
+it("A5: 한 번에 닿는 거리는 가로 96·오르기 144·내리기 144도트다", () => {
   const { across, up, down } = TUNING.perchReachDots;
-  expect([across, up, down]).toEqual([96, 96, 144]);
+  expect([across, up, down]).toEqual([96, 144, 144]);
   expect(reaches(FLOOR, { x: across, lift: up })).toBe(true);
   expect(reaches(FLOOR, { x: across + 1, lift: 0 })).toBe(false);
   expect(reaches(FLOOR, { x: 0, lift: up + 1 })).toBe(false);
@@ -111,7 +108,7 @@ it("A5: 바닥에서 계단 세 줄을 아래부터 차례로 건너뛰는 길�
 
 it("A5: 닿는 줄이 없으면 빈 길이고, 닿는 줄이 모자라면 닿는 데까지만 간다", () => {
   expect(route(FLOOR, [], WALLS, CELL, first)).toEqual([]);
-  // 바닥에서 97도트 위의 줄은 한 번에 오르지 못한다
+  // 오르기 거리보다 1도트 높은 줄은 한 번에 오르지 못한다
   const tooHigh: Shelf[] = [{ x: -100, lift: TUNING.perchReachDots.up + 1, w: 300, h: 16 }];
   expect(route(FLOOR, tooHigh, WALLS, CELL, first)).toEqual([]);
   // 가로로 97도트 넘게 떨어진 줄도 닿지 않는다
@@ -145,6 +142,31 @@ it("A5: 글자를 덜 가리는 자리를 먼저 고른다", () => {
     const [stop] = route(FLOOR, shelves, { lo: -176, hi: 176, top: 80 }, CELL, () => roll);
     expect(stop.x).toBeGreaterThan(0);
   }
+});
+
+it("A5: 지금보다 높은 자리가 닿으면 덜 가리는 낮은 자리보다 먼저 고른다", () => {
+  // 가운데 줄(60)에서 닿는 것은 아무것도 가리지 않는 낮은 줄(30)과, 그 위에 줄이 한 줄 더 쌓여 몸이 가려지는 높은 줄(90)이다
+  const shelves: Shelf[] = [
+    { x: -40, lift: 60, w: 120, h: 16 },
+    { x: 80, lift: 30, w: 80, h: 16 },
+    { x: -150, lift: 90, w: 120, h: 16 },
+    { x: -150, lift: 106, w: 120, h: 16 },
+  ];
+  const walls: Walls = { lo: -176, hi: 176, top: 100 };
+  const from: Perch = { x: 0, lift: 60 };
+  for (const roll of [0, 0.5, 0.999]) {
+    const [stop] = route(from, shelves, walls, CELL, () => roll);
+    expect(stop.lift).toBe(90);
+    expect(cover(stop, shelves, CELL)).toBeGreaterThan(0);
+  }
+});
+
+it("A5: 더 높은 자리가 없으면 낮은 자리로 건너뛴다", () => {
+  const top: Perch = { x: -40, lift: LIFTS[2] };
+  expect(stands(top, SHELVES, WALLS, CELL)).toBe(true);
+  const stops = route(top, SHELVES, WALLS, CELL, first);
+  expect(stops.length).toBeGreaterThan(0);
+  expect(stops[0].lift).toBeLessThan(LIFTS[2]);
 });
 
 it("D5: 오를 때는 줄보다 높이 떴다가 위에서 내려앉고, 방 위쪽 끝은 넘지 않는다", () => {
