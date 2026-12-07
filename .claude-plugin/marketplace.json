@@ -1,0 +1,5 @@
+{
+  "name": "nyang-terminal",
+  "owner": { "name": "h102-log" },
+  "plugins": [{ "name": "nyang-terminal", "source": "./plugin" }]
+}
