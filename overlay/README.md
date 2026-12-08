@@ -148,7 +148,7 @@ powershell -NoProfile -ExecutionPolicy Bypass -File overlay\package\package.ps1 
 ```
 
 - 엔진 웹뷰 페이지와 GNU 툴체인 release 빌드를 만든 뒤 `overlay\target\package\nyang-terminal-<버전>-windows-x64.zip`을 쓰고 그 경로를 출력합니다. 버전은 `Cargo.toml`의 `version`입니다.
-- ZIP 안에는 폴더 `nyang-terminal` 하나에 `nyang-overlay.exe`, `WebView2Loader.dll`, 사용법 `README.txt`(`package/README.txt`, 설치·폴더를 옮겼을 때·제거)가 있습니다. GNU 빌드의 실행 파일은 Windows 시스템 DLL 말고는 `WebView2Loader.dll`만 가져다 씁니다(2026-12-06 `objdump -p`).
+- ZIP 안에는 폴더 `nyang-terminal` 하나에 `nyang-overlay.exe`, `WebView2Loader.dll`, 사용법 `README.txt`(`package/README.txt`, 필요한 것·사양·설치·설치가 바꾸는 곳·쓰는 법·알아 둘 것·폴더를 옮겼을 때·제거. 루트 [README](../README.md)와 같은 사실만 짧게 옮김)가 있습니다. GNU 빌드의 실행 파일은 Windows 시스템 DLL 말고는 `WebView2Loader.dll`만 가져다 씁니다(2026-12-06 `objdump -p`).
 - 받은 사람은 폴더를 계속 둘 곳에 풀고 `nyang-overlay.exe`를 실행합니다. 첫 실행 질문으로 hook이 설치되고, 그 hook에는 푼 폴더의 실행 파일 경로가 적힙니다. 폴더를 옮기면 트레이에서 hook을 다시 설치합니다.
 - WebView2 런타임은 Windows 11에 들어 있습니다. 다른 PC나 Windows 10에서는 돌려 보지 않았습니다. 서명하지 않은 실행 파일이라 인터넷에서 받은 ZIP은 SmartScreen 경고가 뜰 수 있습니다(`README.txt`에 적음).
 - GitHub Release에 올리는 것은 이 스크립트가 하지 않습니다. 올릴 때 따로 승인받습니다(스펙 D9).
