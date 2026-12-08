@@ -64,14 +64,23 @@ export function route(world: World, msg: HostMessage, window: number, t: number,
   }
 }
 
-/** msg가 이 창의 방 목록을 실었으면 그 가운데 사용자가 쥔 방이 있는지를, 아니면 undefined를 낸다. */
-export function heldIn(msg: HostMessage, window: number): boolean | undefined {
-  if (msg.type === "rooms") return msg.window === window ? msg.rooms.some((room) => room.held === true) : undefined;
-  if (msg.type !== "snapshot") return undefined;
-  return (msg.rooms.find((r) => r.window === window)?.rooms ?? []).some((room) => room.held === true);
+// [의도] 방 고양이를 쥔 방(방의 `held`)뿐 아니라 그 방에 더한 고양이·소품을 쥔 방(`extras`의 `held`)도 쥔 방으로 본다
+// [이유] 더한 것을 쥐면 추적 스레드는 방의 `held`를 빼고 그것의 `held`만 싣는다(overlay/src/tracker.rs의 `rooms_of`). 방의 `held`만
+//        보던 때는 더한 것을 끄는 동안 격자대로 초당 8번만 그려, 끌려오는 것이 커서보다 최대 125ms 늦게 툭툭 따라왔다(사용자가
+//        "프레임 드랍"으로 알림. specs/2026-12-07-add-remove-objects-collision.md A18)
+/** 사용자가 이 방의 고양이나 이 방에 더한 것을 쥐고 있는지. */
+function grabbed(room: Room): boolean {
+  return room.held === true || (room.extras ?? []).some((extra) => extra.held === true);
 }
 
-// [의도] 고양이를 끄는 동안과 놓는 순간의 방 목록만 공유 타이머의 격자를 기다리지 않고 곧바로 그리게 한다
+/** msg가 이 창의 방 목록을 실었으면 그 가운데 사용자가 쥔 것(방 고양이나 그 방에 더한 것)이 있는 방이 있는지를, 아니면 undefined를 낸다. */
+export function heldIn(msg: HostMessage, window: number): boolean | undefined {
+  if (msg.type === "rooms") return msg.window === window ? msg.rooms.some(grabbed) : undefined;
+  if (msg.type !== "snapshot") return undefined;
+  return (msg.rooms.find((r) => r.window === window)?.rooms ?? []).some(grabbed);
+}
+
+// [의도] 고양이(방 고양이나 그 방에 더한 것)를 끄는 동안과 놓는 순간의 방 목록만 공유 타이머의 격자를 기다리지 않고 곧바로 그리게 한다
 // [이유] 8fps 격자대로면 끌려오는 고양이가 커서보다 최대 125ms 늦는다. 그 밖의 메시지는 격자 그대로라서
 //        쉬는 창의 비용은 그대로다 (specs/2026-12-05-cat-drag.md D6, specs/2026-12-04-overlay-idle-cpu.md D3).
 //        놓는 순간에도 곧바로 그려야 마지막 자리가 다음 틱까지 밀리지 않는다

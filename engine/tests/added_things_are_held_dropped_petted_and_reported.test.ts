@@ -3,10 +3,12 @@
 //    `Frame.smooth`가 참이다. 클릭 횟수(`pets`)가 늘면 더한 고양이가 ♥를 띄운다
 // A9 놓인 자리를 떠난 것의 자리는 `Frame.spots`에 번호(`extra`)와 함께 실리고 호스트가 그대로 보낸다. 방 목록의 `extras`는 호스트가
 //    그대로 엔진에 넘긴다
+// A18 더한 것을 쥔 방 목록과 놓은 직후의 방 목록도 오버레이 호스트가 8fps 격자를 기다리지 않고 곧바로 그린다
+//     (specs/2026-12-05-cat-drag.md D6을 더한 것까지. 2026-12-08 고침)
 // D4 (가정) 더한 것의 주인은 오버레이의 추적 스레드다: 방 목록의 방마다 `extras: [{id, kind, at, held, pets}]`
 // D11 (가정) `spots`에 선택 필드 `extra`(번호)를 더해 더한 것의 그려진 자리를 되돌려 보낸다
 import { expect, it } from "vitest";
-import { route, spotsSender } from "../overlay/route";
+import { heldIn, holdWatcher, route, spotsSender, type RoomsMessage } from "../overlay/route";
 import { EXTRA_PROPS, type Extra } from "../src/guest";
 import { homeOf, type At } from "../src/rooms";
 import { TUNING } from "../src/tuning";
@@ -157,6 +159,31 @@ it("호스트는 방 목록의 extras를 엔진에 그대로 넘기고, 더한 �
   route(w, { type: "snapshot", sessions: [], rooms: [{ type: "rooms", window: MINE, rooms: [room([extras[0]])] }] }, MINE, t + STEP);
   const after = w.frame(t + STEP, 1);
   expect(after.rooms[0].extras!.map((each) => each.id)).toEqual([1]);
+});
+
+it("더한 것을 쥔 방 목록과 놓은 직후의 방 목록도 호스트가 격자를 기다리지 않고 곧바로 그린다", () => {
+  const MINE = 7;
+  const rooms = (extras: Extra[]): RoomsMessage => ({ type: "rooms", window: MINE, rooms: [room(extras)] });
+  const resting = rooms([put(1, "cat", 40), put(2, "cup", 120)]);
+  // 방 고양이가 아니라 그 방에 더한 것을 쥐었다: 방의 `held`는 없고 그것의 `held`만 있다. 고양이든 소품이든 같다
+  const catHeld = rooms([{ id: 1, kind: "cat", at: HAND, held: true }, put(2, "cup", 120)]);
+  const cupHeld = rooms([put(1, "cat", 40), { id: 2, kind: "cup", at: HAND, held: true }]);
+  for (const msg of [catHeld, cupHeld]) {
+    expect(msg.rooms[0].held).toBeUndefined();
+    expect(heldIn(msg, MINE)).toBe(true);
+    expect(heldIn({ type: "snapshot", sessions: [], rooms: [msg] }, MINE)).toBe(true);
+    // 다른 창의 방 목록은 이 창의 것이 아니다
+    expect(heldIn({ ...msg, window: 8 }, MINE)).toBeUndefined();
+  }
+  expect(heldIn(resting, MINE)).toBe(false);
+  // 끄는 동안의 방 목록과 놓은 직후(바닥 자리로 온 첫 방 목록)에만 곧바로 그리고, 그 뒤는 격자대로다
+  const atOnce = holdWatcher(MINE);
+  expect(atOnce(resting)).toBe(false);
+  expect(atOnce(catHeld)).toBe(true);
+  expect(atOnce(catHeld)).toBe(true);
+  const dropped = rooms([{ id: 1, kind: "cat", at: { x: HAND.x, y: 1 } }, put(2, "cup", 120)]);
+  expect(atOnce(dropped)).toBe(true);
+  expect(atOnce(dropped)).toBe(false);
 });
 
 it("extras가 없거나 빈 방 목록은 전과 똑같이 그린다", () => {
