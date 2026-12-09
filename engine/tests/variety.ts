@@ -1,6 +1,8 @@
 // 쉬는 고양이와 일하는 고양이가 얼마나 다양하게 움직이는지 재는 도구 (specs/2026-12-09-livelier-resting-and-working-cats.md의
-// 지표 1·2). 엔진의 공개 API(World, Frame)만 써서, 고치기 전의 엔진에도 그대로 돌릴 수 있다.
+// 지표 1·2). 엔진의 공개 API(World, Frame)와 플레이그라운드의 도구 많은 턴(TOOL_TURN)만 써서, 고치기 전의 엔진에도 그대로 돌릴 수
+// 있다(고치기 전의 기준선은 TOOL_TURN이 이 파일에 있던 커밋 fccc708로 쟀다).
 import { paced, sampleClock } from "../overlay/route";
+import { TOOL_TURN } from "../playground/timeline";
 import { homeOf } from "../src/rooms";
 import { SHARED_FPS } from "../src/timing";
 import type { Frame, World } from "../src/world";
@@ -201,31 +203,6 @@ export function measureRest(ids: string[], seed: number, scale: number, minutes 
     turns: order.length,
   };
 }
-
-/**
- * 도구를 연달아 부르는 턴 하나의 각본: 생각 사이사이에 읽기·셸·편집을 섞은 142초. 시각(ms)과 그때 보낼 세션 모습.
- * 읽기·편집은 1–2초(도구 여러 개를 한 묶음으로 부르는 경우), 셸은 30·40초(빌드·테스트)로 둔다
- */
-export const TOOL_TURN: [number, "thinking" | "working" | "idle", ("read" | "edit" | "shell")?][] = [
-  [0, "thinking"],
-  [8_000, "working", "read"],
-  [9_500, "thinking"],
-  [15_500, "working", "shell"],
-  [45_500, "thinking"],
-  [52_500, "working", "edit"],
-  [53_500, "thinking"],
-  [58_500, "working", "read"],
-  [60_500, "thinking"],
-  [69_500, "working", "edit"],
-  [71_000, "thinking"],
-  [77_000, "working", "shell"],
-  [117_000, "thinking"],
-  [125_000, "working", "edit"],
-  [126_000, "thinking"],
-  [133_000, "working", "read"],
-  [134_000, "thinking"],
-  [142_000, "idle"],
-];
 
 /** 도구 많은 턴에서 나온 그림(고양이·소품·말풍선의 이름:프레임:뒤집기)의 가짓수와, 턴 동안 그림이 바뀐 횟수. */
 export function measureToolTurn(scale = 1): { pictures: number; cat: number; changes: number } {

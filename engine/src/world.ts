@@ -283,8 +283,18 @@ interface Cat {
   /** 프롬프트 받기(E2)를 시작한 시각과 그 가로 자리(제자리에서 잰 도트). 시각은 없으면 -Infinity다 */
   perkAt: number;
   perkX: number;
-  /** 길어지는 생각에서 서성이기 시작한 A3의 시작 시각과, 그때 정한 두 끝(`paceEnds`). 서성인 적이 없으면 null이다 */
-  pace: { since: number; ends: PaceEnds } | null;
+  /**
+   * 길어지는 생각에서 서성이기(또는 곧바로 졸기) 시작한 A3 구간의 시작 시각과, 그때 정한 두 끝(`paceEnds`), 그때 그려져 있던 가로
+   * 자리(from). 서성인 적이 없으면 null이다
+   */
+  pace: { since: number; ends: PaceEnds; from: number } | null;
+  /**
+   * 그 턴 동안 생각(A3)으로 그려진 시간. 세션·프롬프트 횟수와, 끝난 A3 구간들의 길이 합(before), 지금 A3 구간의 시작 시각(since,
+   * A3가 아니면 null). 세션이 없거나 쉬면 null이다 (specs/2026-12-09-livelier-resting-and-working-cats.md D9)
+   */
+  ponder: { session: string; prompts: number; before: number; since: number | null } | null;
+  /** 조용한 작업(A4)으로 그려지는 도구 갈래와 그 갈래가 이어지기 시작한 시각. A4가 아니면 null이다 (같은 스펙 D8) */
+  tool: { kind: string; since: number } | null;
   /** 짜증(B1) 고양이가 시끄러운 옆방 쪽 벽까지 달려가는 길. 달려가기 시작할 때 정하고, 달려가거나 두들기는 동안에만 있다 */
   wall: Wall | null;
   /** 그 방 세션의 서브에이전트만큼 나타난 새끼 고양이들. 서브에이전트가 없거나 세션이 없으면 null이다 */
@@ -563,7 +573,7 @@ export class World {
       palette: this.pickBreed(), rect, at, held, droppedAt: -Infinity, fallFrom: null, bornAt: -Infinity, shrunkAt: -Infinity, blinkAt: -Infinity,
       shown: "A1", since: t, still: fresh(t), act: null, hold: null, cursor: null, movedAt: -Infinity, goneAt: -Infinity, speed: 0, near: null, nearSeen: -Infinity,
       restUntil: -Infinity, away: 0, dash: null, zoom: null, zoomRight: false, stay: null, homing: null, playedAt: t, pets, heartAt: -Infinity,
-      typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null, wall: null, brood: null, duet: null, watch: null,
+      typing: false, dozing: false, rouse: null, perkAt: -Infinity, perkX: 0, pace: null, ponder: null, tool: null, wall: null, brood: null, duet: null, watch: null,
       perch: null, climb: null, lift: 0, tower: null, bump: null, run: null, bumps: 0, lodge: lodge(),
     };
   }
@@ -1477,10 +1487,39 @@ export class World {
       //        흔들릴 때 튄다(paceEnds와 같은 까닭). 있던 자리에서 이어 달리기는 no-teleport D6이다
       // 글자 줄 위에 있거나 뛰어내리는 중인 고양이의 길은 여기서 정하지 않고, 바닥에 닿는 표본에 닿은 자리에서 정한다(settle)
       if (shown === "A5" && cat.zoom?.since !== since && cat.lift === 0 && cat.dash?.lift === undefined) this.zoomFrom(cat, since, cat.away, left, right);
-      // 길어지는 생각: 10초가 지나면 서성이고 40초가 지나면 존다. 제자리를 떠나 있는 동안의 자리는 이 모습이 정한다(settle).
-      // 서성일 두 끝은 서성이기 시작한 표본의 방으로 정해 그 A3 동안 그대로 쓴다(paceEnds)
-      if (shown === "A3" && t - since >= TUNING.thinkPaceMs && cat.pace?.since !== since) cat.pace = { since, ends: paceEnds(left, right) };
-      const thought = shown === "A3" && cat.pace?.since === since ? muse(atlas, frameMs, since, t, cat.pace.ends, left, right) : undefined;
+      // [의도] 그 턴 동안 생각(A3)으로 그려진 시간을 모은다. A3 구간이 끝나는 표본에 그 길이를 더하고, 세션이 없거나 쉬거나 바뀌거나
+      //        프롬프트 횟수가 늘면(새 턴) 비운다
+      // [이유] 도구를 쓸 때마다 생각 시간을 0초부터 다시 세어 도구가 많은 턴에서는 서성임·졸기가 나오지 않았다
+      //        (specs/2026-12-09-livelier-resting-and-working-cats.md D9, 리듬 스펙 D6의 기준 시각을 바꿈)
+      const view = session?.view;
+      if (!view || view.phase === "idle") cat.ponder = null;
+      else if (!cat.ponder || cat.ponder.session !== view.session_id || (view.prompts ?? 0) > cat.ponder.prompts) {
+        // 생각하던 중에 새 턴이 되면(벌떡 일어나기 없이 프롬프트 횟수만 늚, 세션이 바뀜) 지금부터 새로 센다
+        cat.ponder = { session: view.session_id, prompts: view.prompts ?? 0, before: 0, since: shown === "A3" ? t : null };
+      }
+      if (cat.ponder && shown === "A3") cat.ponder.since ??= since;
+      else if (cat.ponder && cat.ponder.since !== null) {
+        cat.ponder.before += t - cat.ponder.since;
+        cat.ponder.since = null;
+      }
+      // 이번 A3 구간의 시작(새 턴이 구간 가운데서 시작했으면 그때)과 그 턴의 앞 A3 구간들의 시간
+      const segment = shown === "A3" ? (cat.ponder?.since ?? since) : since;
+      const before = shown === "A3" ? (cat.ponder?.before ?? 0) : 0;
+      // [의도] 조용한 작업(A4)으로 그려지는 도구 갈래가 쉬지 않고 이어진 시간을 센다. 갈래가 바뀌거나 A4가 아니게 되면 새로 센다
+      // [이유] 오래 걸리는 도구 하나(긴 명령, 서브에이전트, 웹 가져오기)의 그림을 바꾸기 위해서다 (같은 스펙 D8)
+      const kind = view?.tool ?? "other";
+      if (shown !== "A4") cat.tool = null;
+      else if (cat.tool?.kind !== kind) cat.tool = { kind, since: t };
+      // 길어지는 생각: 그 턴의 생각이 10초가 지나면 서성이고 40초가 지나면 존다. 제자리를 떠나 있는 동안의 자리는 이 모습이
+      // 정한다(settle). 서성일 두 끝은 서성이기 시작한 표본의 방으로, 길의 시작 자리는 그때 그려져 있던 자리로 정해 그 A3 동안
+      // 그대로 쓴다(paceEnds)
+      if (shown === "A3" && before + t - segment >= TUNING.thinkPaceMs && cat.pace?.since !== segment) {
+        cat.pace = { since: segment, ends: paceEnds(left, right), from: cat.lift === 0 ? cat.away : 0 };
+      }
+      const thought =
+        shown === "A3" && cat.pace?.since === segment
+          ? muse(atlas, frameMs, segment, t, cat.pace.ends, left, right, before, cat.pace.from)
+          : undefined;
       // [의도] 방이 좁아져(분할, 분할선 이동) 커서에 반응하던·눌러앉은·걸어 돌아가던 고양이의 지금 자리가 벽 밖이 되면 그것을
       //        그만두고, 마지막으로 그린 자리를 벽 안으로 자른 데서 제자리로 달려 돌아온다(settle). 벽 안이면 그대로 잇는다.
       //        칸보다 좁은 방에서도 제자리(0)는 벽 안으로 친다
@@ -1701,6 +1740,7 @@ export class World {
         muse: thought,
         perkX: cat.perkX,
         tool: session?.view.tool,
+        toolMs: cat.tool ? t - cat.tool.since : 0,
         wall: cat.wall ?? undefined,
       });
       // 손에 있는 동안의 가로 자리는 손이 정한다. 그 밖에는 방금 그린 몸의 자리가 지금 있는 자리다

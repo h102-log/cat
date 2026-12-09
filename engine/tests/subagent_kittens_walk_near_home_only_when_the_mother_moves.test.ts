@@ -210,12 +210,15 @@ it("엄마 그림이 125ms마다 바뀌는 동안 새끼는 어슬렁 빠르기(
   //        걷는 그림이 보인 시간으로 나눈 거리가 초당 16도트(한 걸음 kittenStepDots를 FRAME_MS.kitten_walk마다)다
   // [이유] 위 두 단언은 걸음이 격자 두 칸에 한 번으로 줄어도(걷는 그림으로 제자리에 선 표본이 낌) 통과해, 제목의 빠르기를 재지
   //        않았다(검토 결함 6). specs/2026-12-06-work-variety.md D3 "8fps 격자로 걷다 앉다"
+  // [바꿈 2026-12-09] 같은 도구가 12초 넘게 이어지면 엄마가 꾹꾹이(125ms)와 앞발 핥기(groom_paw, 250ms)를 번갈아 그린다
+  //   (specs/2026-12-09-livelier-resting-and-working-cats.md D8). 제목의 "엄마 그림이 125ms마다 바뀌는 동안"은 꾹꾹이인 표본이다
+  const kneading = (i: number) => [i - 1, i, i + 1].every((j) => motherOf(ticks[j].frame).some((sprite) => sprite.name === "knead_sit"));
   const stride = TUNING.kittenStepDots * SCALE;
   let walking = 0;
   let dots = 0;
   for (let i = 1; i < ticks.length - 1; i++) {
     const [now] = kittensOf(ticks[i].frame);
-    if (now.name !== "kitten_walk") continue;
+    if (now.name !== "kitten_walk" || !kneading(i)) continue;
     const dx = Math.abs(now.x - kittensOf(ticks[i - 1].frame)[0].x);
     walking++;
     dots += dx / SCALE;

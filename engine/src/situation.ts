@@ -299,21 +299,41 @@ export function paceEnds(left: number, right: number): PaceEnds {
 // [이유] 사용자가 "대부분이 대기거나 ... 모션만 나오는게" 단조롭다고 해 생각이 길어지면 단계를 바꾸기로 골랐다
 //        (specs/2026-12-06-work-rhythm.md D6). 걷는 빠르기는 어슬렁(walk_amble 한 프레임에 TUNING.ambleStepDots)이고 1도트씩
 //        옮긴다(specs/2026-12-06-no-teleport-smooth-walk-click-heart.md D2). 조는 단계는 프레임 경계와 `...`가 바뀔 때만 바뀐다
+// [의도] 단계의 시계는 이번 A3 구간의 시간에 그 턴의 앞 A3 구간들의 시간(before)을 더한 것이다. 서성이는 길과 졸러 걸어 돌아가는
+//        길은 이번 구간에서 그 단계에 든 순간에 시작하고, 그때 그려진 자리(from)에서 떠난다. 이미 40초를 넘긴 구간은 곧바로 존다
+// [이유] 도구를 쓸 때마다 A3가 0초부터 다시 시작해, 도구가 많은 턴에서는 서성임·졸기가 나오지 않았다. 리듬 스펙 D6의 "그 고양이가
+//        A3로 그려지기 시작한 때부터 잰다"를 턴 누적으로 바꾼다 (specs/2026-12-09-livelier-resting-and-working-cats.md D9).
+//        구간 시작에 제자리로 달려 돌아오던 고양이가 서성이면 그 자리에서 길을 이어, 순간이동하지 않는다
 /**
- * 생각 중인 고양이가 since부터 생각해 온 시각 t의 모습. 처음 TUNING.thinkPaceMs 동안은 undefined다.
- * ends는 서성이기 시작할 때 정한 두 끝(`paceEnds`)이다. left·right는 지금 제자리의 고양이 칸에서 방의 왼쪽·오른쪽 벽까지 남은
+ * 생각 중인 고양이가 since부터 생각해 온 시각 t의 모습. 그 턴의 앞 A3 구간들에서 before ms를 생각했으면 그만큼 앞선 단계다.
+ * 단계의 시계가 TUNING.thinkPaceMs에 닿기 전에는 undefined다. ends는 서성이기 시작할 때 정한 두 끝(`paceEnds`)이고, from은 그때
+ * 그려져 있던 가로 자리(제자리에서 잰 도트, 보통 0)다. left·right는 지금 제자리의 고양이 칸에서 방의 왼쪽·오른쪽 벽까지 남은
  * 도트 수이고, 그려지는 자리는 그 안으로 자른다.
  */
-export function muse(atlas: SceneAtlas, frameMs: Record<string, number>, since: number, t: number, ends: PaceEnds, left: number, right: number): Muse | undefined {
-  const u = t - since;
+export function muse(
+  atlas: SceneAtlas,
+  frameMs: Record<string, number>,
+  since: number,
+  t: number,
+  ends: PaceEnds,
+  left: number,
+  right: number,
+  before = 0,
+  from = 0,
+): Muse | undefined {
+  const u = before + t - since;
   if (u < TUNING.thinkPaceMs) return undefined;
+  // 이번 구간에서 서성이기·졸기 시작한 때(구간 시작에서 잰 ms)와 지금
+  const paceFrom = Math.max(0, TUNING.thinkPaceMs - before);
+  const dozeFrom = Math.max(0, TUNING.thinkDozeMs - before);
+  const s = t - since;
   const dotMs = frameMs.walk_amble / TUNING.ambleStepDots;
   const steps = (walked: number) => Math.floor(walked / frameMs.walk_amble) % atlas.actions.walk_amble.frames;
   // 방이 좁아졌으면 그려지는 자리만 벽 안으로 자른다. 칸보다 좁은 방에서도 제자리(0)는 벽 안으로 친다
   const inside = (x: number) => Math.max(Math.min(0, -left), Math.min(Math.max(0, right), x));
   /** 서성이기 시작한 지 ms 뒤의 자리와, 걷는 중이면 가는 쪽(-1 왼쪽, 1 오른쪽)과 걸은 시간 */
   const pace = (ms: number) => {
-    let x = 0;
+    let x = from;
     let at = 0;
     for (let leg = 0; ; leg++) {
       const to = ends[leg % 2];
@@ -326,21 +346,21 @@ export function muse(atlas: SceneAtlas, frameMs: Record<string, number>, since: 
     }
   };
   if (u < TUNING.thinkDozeMs) {
-    const { x, dir, walked } = pace(u - TUNING.thinkPaceMs);
+    const { x, dir, walked } = pace(s - paceFrom);
     // walk_amble은 머리가 왼쪽이라 오른쪽으로 걸을 때 뒤집는다. 끝에서는 chatter_alert로 서 있다
     if (dir !== 0) return { stage: "pace", name: "walk_amble", frame: steps(walked), x: inside(x), flip: dir > 0, dots: true, walking: true, next: t };
     return { stage: "pace", name: "chatter_alert", frame: frameAt(atlas.actions.chatter_alert.frames, frameMs.chatter_alert, t), x: inside(x), flip: false, dots: true, walking: false, next: t };
   }
-  // 40초에 있던 자리에서 제자리로 걸어 돌아간다
-  const from = pace(TUNING.thinkDozeMs - TUNING.thinkPaceMs).x;
-  const back = u - TUNING.thinkDozeMs;
+  // 40초에 있던 자리(이번 구간이 이미 졸 때 시작했으면 구간을 시작할 때 있던 자리)에서 제자리로 걸어 돌아간다
+  const there = dozeFrom > paceFrom ? pace(dozeFrom - paceFrom).x : from;
+  const back = s - dozeFrom;
   const walked = Math.floor(back / dotMs);
-  if (walked < Math.abs(from)) {
-    const x = inside(Math.sign(from) * (Math.abs(from) - walked));
-    return { stage: "doze", name: "walk_amble", frame: steps(back), x, flip: from < 0, dots: true, walking: true, next: t };
+  if (walked < Math.abs(there)) {
+    const x = inside(Math.sign(there) * (Math.abs(there) - walked));
+    return { stage: "doze", name: "walk_amble", frame: steps(back), x, flip: there < 0, dots: true, walking: true, next: t };
   }
   // 제자리에 닿은 뒤로는 졸다가 TUNING.thinkDotsEveryMs마다 마지막 TUNING.thinkDotsMs 동안 `...`를 띄운다
-  const dozing = back - Math.abs(from) * dotMs;
+  const dozing = back - Math.abs(there) * dotMs;
   const every = TUNING.thinkDotsEveryMs;
   const quiet = every - TUNING.thinkDotsMs;
   const cycle = Math.floor(dozing / every) * every;
@@ -489,6 +509,8 @@ export interface PoseInput {
   perkX?: number;
   /** 조용한 작업(A4)에서 실행 중인 도구의 갈래. 없거나 모르는 값이면 꾹꾹이다 */
   tool?: string;
+  /** 조용한 작업(A4)에서 지금 갈래의 도구가 쉬지 않고 이어진 시간(ms). 없으면 0이다 */
+  toolMs?: number;
   /** 옆방 소음 짜증(B1)에서 벽까지 달려가는 길. 있으면 제자리 하악질 대신 그린다. 그때 t는 지금 시각이어야 한다 */
   wall?: Wall;
   /**
@@ -657,10 +679,26 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
       // [이유] 사용자가 "도구마다 다른 동작"(아이디어 3-2)을 골랐다 (specs/2026-12-06-work-variety.md D2). A3와 A4가 도구 호출마다
       //        오가므로 킁킁·위 보기는 꾹꾹이·생각 중과 같은 앉은 몸통이다(sprites/actions/README.md 4.1). A4는 `!`를 띄우는
       //        상황이라(MAY_BANG) 네 그림 모두 `bubble_bang` 자리가 있다
-      if (input.tool === "read") return [cat("sniff_floor", loop("sniff_floor"))];
-      if (input.tool === "web") return [cat("look_up", loop("look_up"))];
-      if (input.tool === "shell") return withProp("box_peek", "box_open", 1);
-      return [cat("knead_sit", loop("knead_sit"))];
+      // [의도] 셸의 상자는 모든 고양이가 함께 쓰는 시계로 머리를 내밀고(box_peek 1번) 있다가 잠깐 쏙 들어가기(0번)를 되풀이한다.
+      //        같은 갈래의 도구가 TUNING.toolLongMs 넘게 이어지면 기본 그림과 변주를 TUNING.toolSwapMs마다 번갈아 그린다. 변주는
+      //        읽기·웹이 앉아 옆을 봄(sit_look 1번, 변주마다 보는 쪽을 바꿈), 편집·그 밖이 앞발 핥기(groom_paw), 셸이 반대쪽을 봄이다.
+      //        `!`가 떠 있으면 기본 그림이다
+      // [이유] 사용자가 "일하는 동안에도 한 그림만 나온다"고 했다. 셸 그림이 한 장으로 멈춰 있었고, 서브에이전트·긴 명령처럼 오래
+      //        걸리는 도구는 몇 분씩 같은 그림이었다 (specs/2026-12-09-livelier-resting-and-working-cats.md D7·D8, 작업 변주 스펙 D2를
+      //        바꿈). groom_paw에는 `bubble_bang` 자리가 없다
+      const long = (input.toolMs ?? 0) - TUNING.toolLongMs;
+      const swap = long < 0 ? -1 : Math.floor(long / TUNING.toolSwapMs);
+      const varied = swap >= 0 && swap % 2 === 0 && !input.bang;
+      // 변주마다 보는 쪽을 바꾼다. sit_look 1번은 오른쪽을 본다
+      const aside = Math.floor(swap / 2) % 2 === 1;
+      if (input.tool === "shell") {
+        const [out, ducked] = TUNING.shellPeekMs;
+        const peek = t % (out + ducked) < out ? 1 : 0;
+        return [cat("box_peek", peek, 0, 0, varied), prop("box_open", "box_peek", peek, 0, 0, varied)];
+      }
+      if (input.tool === "read") return [varied ? cat("sit_look", 1, 0, 0, aside) : cat("sniff_floor", loop("sniff_floor"))];
+      if (input.tool === "web") return [varied ? cat("sit_look", 1, 0, 0, !aside) : cat("look_up", loop("look_up"))];
+      return [varied ? cat("groom_paw", loop("groom_paw")) : cat("knead_sit", loop("knead_sit"))];
     case "A5": {
       // [의도] 있던 자리(보통은 제자리)에서 시작해 제자리 양옆 칸 한 칸(벽이 더 가까우면 벽) 사이를 오간다. 두 끝은 우다다를 시작할
       //        때 정한 것이고, 방이 좁아지면 그려지는 자리만 벽 안으로 자른다. zoomies_run은 머리가 왼쪽이라 오른쪽으로 달릴 때 뒤집는다

@@ -78,7 +78,7 @@ it.runIf(REPORT)("지표 1·2 보고: 스펙의 전후 표에 옮길 값", () =>
   rows("쉬는 고양이 1마리 창", SEEDS.map((seed) => measureRest(ONE, seed, 1)));
   rows("2×2 4마리 창", SEEDS.map((seed) => measureRest(FOUR, seed, 1)));
   const turn = measureToolTurn();
-  lines.push(`### 도구 많은 턴 (142초, variety.ts의 TOOL_TURN)`);
+  lines.push(`### 도구 많은 턴 (142초, playground/timeline.ts의 TOOL_TURN)`);
   lines.push(`그림 가짓수 ${turn.pictures}(고양이 그림 ${turn.cat}), 턴 동안 다시 그리기 ${turn.changes}회`, "");
   lines.push("### 2×2 4마리 창 시드별 초당 다시 그리기 (오버레이 호스트 / 예산 테스트 호스트 144Hz)");
   lines.push("| 시드 | 배율 1 | 배율 2 | 144Hz 배율 1 | 144Hz 배율 2 |", "|---|---|---|---|---|");

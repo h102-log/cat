@@ -19,7 +19,7 @@ import { World, type Frame, type Presence, type Room, type Spot } from "../src/w
 import { paced, sampleClock } from "../overlay/route";
 import { chosen, extraAt, menuItems, type MenuId } from "./extras";
 import {
-  bumpScript, busyScript, pairScript, RHYTHM_ROOM, SCRIPT_EXTRA, SESSIONS, STAGE, textLines, TIMELINE, towerScript, turnScript, type Step,
+  bumpScript, busyScript, pairScript, RHYTHM_ROOM, SCRIPT_EXTRA, SESSIONS, STAGE, textLines, TIMELINE, toolTurnScript, towerScript, turnScript, type Step,
 } from "./timeline";
 
 const atlas: SceneAtlas = atlasJson;
@@ -514,13 +514,13 @@ document.querySelector<HTMLButtonElement>("#nudge")!.addEventListener("click", (
   resend();
 });
 
-/** r4의 세션에 프롬프트 하나의 턴을 재생한다. 앞서 넣은 각본이 있으면 그 뒤에 이어 붙인다. */
-function playTurn(thinkMs: number, turnMs: number): void {
-  const steps = turnScript(Math.max(clock, script.at(-1)?.at ?? -Infinity), counts, thinkMs, turnMs);
+/** r4의 세션에 프롬프트 하나의 턴(make가 만드는 각본)을 재생한다. 앞서 넣은 각본이 있으면 그 뒤에 이어 붙인다. */
+function playTurn(make: (at: number, from: { prompts: number; turns: number } | null) => Step[]): void {
+  const steps = make(Math.max(clock, script.at(-1)?.at ?? -Infinity), counts);
   counts = { prompts: (counts?.prompts ?? 0) + 1, turns: (counts?.turns ?? 0) + 1 };
   script = [...script, ...steps];
 }
-document.querySelector<HTMLButtonElement>("#prompt")!.addEventListener("click", () => playTurn(3000, 3000));
+document.querySelector<HTMLButtonElement>("#prompt")!.addEventListener("click", () => playTurn((at, from) => turnScript(at, from, 3000, 3000)));
 
 /** 이웃 고양이 각본을 앞서 넣은 이웃 각본과 시각 순서로 섞는다. */
 function playNeighbors(steps: Step[]): void {
@@ -530,7 +530,8 @@ for (const kind of ["boop", "tap"] as const) {
   document.querySelector<HTMLButtonElement>(`#${kind}`)!.addEventListener("click", () => playNeighbors(pairScript(clock, kind)));
 }
 document.querySelector<HTMLButtonElement>("#busy")!.addEventListener("click", () => playNeighbors(busyScript(clock)));
-document.querySelector<HTMLButtonElement>("#long-think")!.addEventListener("click", () => playTurn(50_000, 130_000));
+document.querySelector<HTMLButtonElement>("#long-think")!.addEventListener("click", () => playTurn((at, from) => turnScript(at, from, 50_000, 130_000)));
+document.querySelector<HTMLButtonElement>("#tool-turn")!.addEventListener("click", () => playTurn(toolTurnScript));
 
 const linesBox = document.querySelector<HTMLInputElement>("#lines")!;
 linesBox.addEventListener("change", () => {

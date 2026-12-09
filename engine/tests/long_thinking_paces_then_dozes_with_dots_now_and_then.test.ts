@@ -6,6 +6,8 @@
 //    40초가 넘으면 제자리로 걸어 돌아가 `loaf_doze`로 졸다가 5초마다 1초씩 `...`를 띄운다. 상황은 A3 그대로이고 `!`는 어느
 //    단계에서나 `...` 대신 뜬다. 조는 단계는 프레임 경계와 말풍선이 바뀔 때만 다시 그린다. 시간은 그 고양이가 A3로 그려지기
 //    시작한 때부터 잰다
+//    [바꿈 2026-12-09] 시간은 그 턴에 A3로 그려진 시간을 모아 잰다. 쉬거나 세션이 바뀌거나 프롬프트를 새로 받으면 0초부터다. 서성이는
+//    길은 그 단계에 든 순간 그려져 있던 자리에서 시작한다 (specs/2026-12-09-livelier-resting-and-working-cats.md D9)
 // (조는 단계의 비용은 tests/work_rhythm_draws_less_while_away_and_while_dozing_over_a_long_think.test.ts)
 import { expect, it } from "vitest";
 import { homeOf, type At } from "../src/rooms";
@@ -218,16 +220,66 @@ it("서성이다 상태가 바뀌면 있던 자리에서 달려 돌아와 제자
   expect(r1(after.at(-1)!.frame).dash).toBeUndefined();
 });
 
-it("시간은 A3로 그려지기 시작한 때부터 잰다: 도구를 쓰고 다시 생각하면 처음 10초부터다", () => {
+// [바꿈 2026-12-09] 이전 테스트는 "시간은 A3로 그려지기 시작한 때부터 잰다: 도구를 쓰고 다시 생각하면 처음 10초부터다"였고, 도구를
+//   쓰고 다시 생각한 뒤 10초 동안 chatter_alert(ponder 없음)를 단언했다. 이제 그 턴에 생각한 시간에 이어 곧바로 서성인다
+it("D9: 시간은 그 턴에 A3로 그려진 시간을 모아 잰다: 15초 생각하고 1초 도구를 쓴 뒤 다시 생각하면 곧바로 서성이고, 생각만 모아 40초에 존다", () => {
   const w = thinking();
   run(w, STEP, 15_000);
   w.apply(session("s1", "r1", "working"));
   run(w, 15_000, 16_000);
   w.apply(session("s1", "r1", "thinking"));
-  for (const { frame } of run(w, 16_500, 16_000 + PACE_AT - STEP)) {
-    expect(r1Cat(frame)).toMatchObject({ name: "chatter_alert", x: HOME.x });
-    expect(r1(frame).ponder).toBeUndefined();
+  // 도구를 쓴 1초는 세지 않는다: 다시 생각한 지 25초(모아서 40초) 전까지는 서성이고, 그 뒤로는 졸러 간다
+  for (const { u, frame } of run(w, 16_000, 16_000 + DOZE_AT - 15_000 - STEP)) expect(r1(frame).ponder, String(u)).toBe("pace");
+  for (const { u, frame } of run(w, 16_000 + DOZE_AT - 15_000, 16_000 + DOZE_AT - 15_000 + 5000)) expect(r1(frame).ponder, String(u)).toBe("doze");
+});
+
+it("D9: 그 턴에 이미 40초 넘게 생각했으면 도구를 쓴 뒤 다시 생각할 때 곧바로 존다", () => {
+  const w = thinking();
+  run(w, STEP, DOZE_AT + 5000);
+  w.apply(session("s1", "r1", "working"));
+  run(w, DOZE_AT + 5000, DOZE_AT + 6000);
+  w.apply(session("s1", "r1", "thinking"));
+  for (const { u, frame } of run(w, DOZE_AT + 6000, DOZE_AT + 9000)) {
+    expect(r1(frame).ponder, String(u)).toBe("doze");
+    expect(r1Cat(frame)).toMatchObject({ name: "loaf_doze", x: HOME.x });
   }
+});
+
+it("D9: 쉬었다가 다시 생각하거나 프롬프트를 새로 받으면(새 턴) 처음 10초부터 다시 잰다", () => {
+  // 쉬었다가(2초) 다시 생각한다
+  const rested = thinking();
+  run(rested, STEP, 15_000);
+  rested.apply(session("s1", "r1", "idle"));
+  run(rested, 15_000, 17_000);
+  rested.apply(session("s1", "r1", "thinking"));
+  for (const { u, frame } of run(rested, 17_000, 17_000 + PACE_AT - STEP)) expect(r1(frame).ponder, String(u)).toBeUndefined();
+  expect(r1(rested.frame(T0 + 17_000 + PACE_AT + STEP, 1)).ponder).toBe("pace");
+  // 쉬지 않은 채 프롬프트 횟수가 는다(새 턴). 벌떡 일어나기(E2) 뒤 처음 10초 동안은 서성이지 않는다
+  const prompted = thinking();
+  run(prompted, STEP, 15_000);
+  prompted.apply(session("s1", "r1", "thinking", { prompts: 1 }));
+  for (const { u, frame } of run(prompted, 15_000, 15_000 + PACE_AT - STEP)) expect(r1(frame).ponder, String(u)).toBeUndefined();
+});
+
+it("D9: 서성이다 도구를 써서 제자리로 달려 돌아오던 고양이가 다시 생각하면 그 자리에서 서성이기를 잇고, 순간이동하지 않는다", () => {
+  const w = thinking();
+  // 제자리에서 8도트 넘게 떠나 걷는 순간까지 서성인다
+  let u = STEP;
+  for (; u < PACE_AT || Math.abs(xOf(w.frame(T0 + u, 1))) < 8; u += SCREEN) {
+    if (u > DOZE_AT) throw new Error("서성이며 제자리에서 8도트 넘게 떠나지 않는다");
+  }
+  // 도구는 화면 표본 두 번 동안만 써서, 달려 돌아오는 도중에 다시 생각한다
+  w.apply(session("s1", "r1", "working"));
+  const xs: number[] = [xOf(w.frame(T0 + u, 1))];
+  for (let i = 1; i <= 2; i++) xs.push(xOf(w.frame(T0 + u + i * SCREEN, 1)));
+  w.apply(session("s1", "r1", "thinking"));
+  const back = run(w, u + 3 * SCREEN, u + 3 * SCREEN + 5000, SCREEN);
+  expect(r1(back[0].frame).ponder).toBe("pace");
+  xs.push(...back.map(({ frame }) => xOf(frame)));
+  // 달리는 빠르기(초당 96도트)로도 화면 표본(1/30초) 하나에 4도트 넘게 옮기지 않는다
+  for (let i = 1; i < xs.length; i++) expect(Math.abs(xs[i] - xs[i - 1]), `${i}번째 표본`).toBeLessThanOrEqual(4);
+  // 다시 생각한 첫 표본은 제자리가 아니다(달려 돌아오다 만 자리에서 잇는다)
+  expect(xs[3]).not.toBe(0);
 });
 
 it("창 하단의 생각 중인 고양이는 이 연출을 하지 않는다", () => {
