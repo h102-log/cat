@@ -37,7 +37,7 @@ it("지표 2: 쉬는 고양이 1마리 창도 시드 1–24에서 초당 1.5회 
   for (const seed of SEEDS) expect(measureRest(ONE, seed, 1).rate, `시드 ${seed}`).toBeLessThanOrEqual(1.5);
 });
 
-// [의도] 다양성의 하한을 시드마다 본다. 하한은 잰 값(시드 1–24의 최소·최대)에서 여유를 둔 것이고, 고치기 전(2026-12-08의 main)에는
+// [의도] 다양성의 하한을 시드마다 본다. 하한은 잰 값(시드 1–24의 최소·최대)에서 여유를 둔 것이고, 고치기 전(main의 0cc4426)에는
 //        모두 못 미쳤다: 동작 종류 평균 5.9(한 마리)·5.6(2×2), 머문 자세·자리 1가지, 가장 긴 멈춤 74초, 안 바뀐 1초 구간 0.91
 // [이유] 사용자가 "한 동작만 하거나 가만히 있다"고 했고 결과를 같은 시드의 전후 표로 보이기로 했다
 //        (specs/2026-12-09-livelier-resting-and-working-cats.md 지표 1)
@@ -53,9 +53,9 @@ for (const [label, ids, poses, spots] of [
       expect(report.spots, `시드 ${seed}`).toBeGreaterThanOrEqual(spots);
       expect(report.longest, `시드 ${seed}`).toBeLessThanOrEqual(25);
       expect(report.still, `시드 ${seed}`).toBeLessThanOrEqual(0.85);
-      // 한 마리 창은 같은 차례가 잇따르지 않는다(바로 앞 동작을 고르지 않는다, D3). 여러 마리 창의 짝 동작·걸어 돌아가기는
-      // 잇따를 수 있어 보지 않는다(혼자 하는 동작이 잇따르지 않는 것은 resting_cats_take_the_next_turn… 테스트가 본다)
-      if (ids.length === 1) expect(report.repeats, `시드 ${seed}`).toBe(1);
+      // 같은 차례가 잇따르지 않는다. 혼자 하는 동작은 그 창의 바로 앞 동작을 고르지 않고 짝 동작도 잇따라 하지 않는다(D3). 이 창에는
+      // 커서가 없어 눌러앉는 것은 자리 옮기기뿐이고, 그 다음 차례는 늘 그 고양이가 걸어 돌아가기다
+      expect(report.repeats, `시드 ${seed}`).toBe(1);
     }
   }, 120_000);
 }

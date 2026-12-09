@@ -108,3 +108,27 @@ it("D8: 도구 갈래가 바뀌거나 생각으로 돌아갔다 오면 12초를 
   w.apply(session("s1", "r1", "working", { tool: "read" }));
   for (let t = back; t < back + LONG - STEP; t += 500) expect(catOf(w.frame(t, 1)).name).toBe("sniff_floor");
 });
+
+// [의도] 새끼는 엄마 그림이 멈춘 동안 앉아 있는다(작업 변주 스펙 D3, R4). 읽기·웹의 변주(앉아 옆을 봄)는 그림 한 장이라 멈춘
+//        그림이다. 변주가 시작되는 표본에 걸음을 내딛으면, 변주 6초 동안 걷던 그림으로 굳는다
+it("D8: 긴 읽기·웹 도구의 변주(앉아 옆을 봄) 동안 새끼는 걷던 모습으로 굳지 않고 앉아 있다", () => {
+  for (const tool of ["read", "web"] as const) {
+    const w = world();
+    w.setRooms(rooms("r1"), 0);
+    w.apply(session("s1", "r1", "idle"));
+    for (let t = 0; t < T0; t += STEP) w.frame(t, 1);
+    w.apply(session("s1", "r1", "working", { tool, subagents: 3 }));
+    let varied = 0;
+    for (let t = T0; t < T0 + LONG + 2 * SWAP; t += STEP) {
+      const frame = w.frame(t, 1);
+      const cats = frame.sprites.filter((sprite) => sprite.kind === "cat");
+      // 엄마가 먼저이고 새끼가 뒤다
+      expect(cats.length, `${tool} ${t}`).toBe(4);
+      if (cats[0].name !== "sit_look") continue;
+      varied++;
+      for (const kitten of cats.slice(1)) expect(kitten.name, `${tool} ${t - T0}`).toBe("kitten_sit");
+    }
+    // 변주 한 구간(6초)을 다 봤다
+    expect(varied, tool).toBeGreaterThanOrEqual(SWAP / STEP - 1);
+  }
+});

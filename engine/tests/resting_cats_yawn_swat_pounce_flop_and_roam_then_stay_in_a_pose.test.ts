@@ -51,7 +51,7 @@ const STEPPED = {
 for (const [kind, { name, frames, turns }] of Object.entries(STEPPED) as [keyof typeof STEPPED, (typeof STEPPED)[keyof typeof STEPPED]][]) {
   for (const dice of [0, 0.99]) {
     const right = dice >= 0.5;
-    it(`D3: ${kind}은 제자리에서 ${name}를 ${frames.join("·")} 프레임으로 그리고${turns ? `, ${right ? "오른쪽을 보면 뒤집는다" : "왼쪽을 보면 뒤집지 않는다"}` : " 뒤집지 않는다"}`, () => {
+    it(`D3 (굴림 ${dice}): ${kind}은 제자리에서 ${name}를 ${frames.join("·")} 프레임으로 그리고${turns ? `, ${right ? "오른쪽을 보면 뒤집는다" : "왼쪽을 보면 뒤집지 않는다"}` : " 뒤집지 않는다"}`, () => {
       const w = alone(dice);
       order(w, kind);
       const ms = FRAME_MS[name];
@@ -174,6 +174,17 @@ it("D6: 머무는 자세의 고양이는 세션 상태가 바뀌면 자세를 �
   const rested = w.frame(end + 10_000, 1);
   expect(room(rested).situation).toBe("A2");
   expect(cat(rested).name).toBe("idle_loaf");
+});
+
+it("D6: 머무는 자세의 고양이의 방이 가려졌다 돌아오면 자세 없이 제자리의 식빵 자세다", () => {
+  const w = alone(0.99);
+  order(w, "flop");
+  const end = ASK + STEPPED.flop.frames.length * FRAME_MS.flop_side;
+  expect(cat(w.frame(end + STEP, 1)).name).toBe("flop_side");
+  w.setRooms([], end + 2 * STEP);
+  w.frame(end + 2 * STEP, 1);
+  w.setRooms(rooms("r1"), end + 3 * STEP);
+  expect(cat(w.frame(end + 3 * STEP, 1))).toMatchObject({ name: "idle_loaf", x: HOME.x, y: HOME.y });
 });
 
 it("D6: 타자를 치는 동안에는 머무는 자세보다 입력줄 쪽을 보는 자세가 앞이고, 타자가 끝나면 머물던 자세로 돌아간다", () => {

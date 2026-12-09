@@ -114,7 +114,7 @@ for (const [label, ids] of [
       // 짝 동작은 유휴 동작 차례 안에서만 일어난다: 차례 사이가 TUNING.idleChainGapMs[0](10초) 이상이라 30분에 181번을 넘지 않는다
       // [바꿈 2026-12-09] 이전 단언은 차례 사이 45초(idleGapMs[0])로 41번이었다
       for (const { turns } of tallies) expect(turns).toBeLessThanOrEqual(Math.floor((MINUTES * 60_000) / TUNING.idleChainGapMs[0]) + 1);
-      // 시드 1–24의 평균은 두 배치 모두 배율 1에서 1.13(가장 큰 시드 1.39), 배율 2에서 0.97(1.19)이다. 2026-12-09 전(모든 차례 사이
+      // 시드 1–24의 평균은 두 배치 모두 배율 1에서 1.11(가장 큰 시드 1.36), 배율 2에서 0.97(1.17–1.18)이다. 2026-12-09 전(모든 차례 사이
       // 45–75초, 동작 여섯 가지)에는 배율 1에서 0.48, 배율 2에서 0.43이었다(pairChance 0.1. 0.35이면 0.60·0.45였다)
       const mean = tallies.reduce((sum, each) => sum + each.rate, 0) / SEEDS;
       expect(mean).toBeLessThanOrEqual(1.5);

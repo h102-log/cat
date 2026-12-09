@@ -531,6 +531,10 @@ export class World {
   //        것(커서 근접 스펙 D6)과 깨어남·조르기 뒤의 간격은 그대로 두어야 해서 두 단으로 나눴다
   private idleChain = false;
   private lastAct: IdleAct | null = null;
+  // [의도] 그 창의 바로 앞 차례가 짝 동작이었는지. 짝 동작도 잇따라 하지 않는다. 굴림은 그대로 굴리고 결과만 쓰지 않는다
+  // [이유] 같은 두 마리가 10–20초 만에 다시 분할선으로 달려가면 "한 동작만 한다"로 보인다(2×2 30분 시드 1–24에서 두 번 잇따름 16번,
+  //        세 번 2번). 굴리는 차례가 그대로라 짝이 잇따르지 않은 창의 동작은 전과 같다 (specs/2026-12-09-livelier-resting-and-working-cats.md D3)
+  private lastPair = false;
   /** ask()로 시킨 유휴 동작이나 짝 동작, 글자 줄 건너뛰기. 다음 frame()에서 시작한다 */
   private asked = new Map<string, Asked>();
   // [의도] 세션마다 글자 줄을 내는 함수를 받아 둔다. 방 사각형이 바뀌면 엔진이 그 함수를 다시 불러 새 사각형의 글자 줄을 받는다.
@@ -625,6 +629,8 @@ export class World {
         cat.tower = null;
         cat.bump = null;
         cat.run = null;
+        // 머물던 자세도 그만둔다. 돌아온 고양이는 제자리의 식빵 자세다 (specs/2026-12-09-livelier-resting-and-working-cats.md D6)
+        cat.hold = null;
       }
     }
     const breeds = Object.keys(this.atlas.palettes);
@@ -1098,6 +1104,7 @@ export class World {
         squatter.cat.hold = null;
         this.idleDue = null;
         this.idleChain = true;
+        this.lastPair = false;
       } else if (t >= this.idleDue && ready.length > 0) {
         // [의도] 그 차례에 짝이 있으면 TUNING.pairChance의 비율로 혼자 하는 동작 대신 짝 동작을 한다. 짝·종류·앞발을 내미는 쪽은 유휴
         //        동작의 난수(dice)로 고른다. 짝이 없으면 난수를 더 굴리지 않는다
@@ -1106,12 +1113,15 @@ export class World {
         //        혼자 하는 동작이다(눌러앉기의 squatChance와 같은 방식)
         // 글자 줄 위의 고양이는 짝이 되지 않는다 (specs/2026-12-07-text-cat-tower.md D7, 가정)
         const couples = this.couples(ready.filter(({ cat }) => !cat.perch), size);
-        if (couples.length > 0 && this.dice() >= 1 - TUNING.pairChance) {
+        // 바로 앞 차례가 짝 동작이었으면 굴림이 커도 혼자 하는 동작을 한다 (lastPair)
+        if (couples.length > 0 && this.dice() >= 1 - TUNING.pairChance && !this.lastPair) {
           const couple = couples[Math.floor(this.dice() * couples.length)];
           const kind: PairKind = this.dice() < 0.5 ? "boop" : "tap";
           this.pairUp(couple, kind, kind === "tap" ? couple[this.dice() < 0.5 ? 0 : 1].id : null, t);
+          this.lastPair = true;
         } else {
           const actor = ready[Math.floor(this.dice() * ready.length)];
+          this.lastPair = false;
           // [의도] 고른 고양이의 방에 글자 줄이 있으면 TUNING.perchChance의 비율로 혼자 하는 동작 대신 글자 줄을 건너뛰어 올라가
           //        눌러앉는다. 이미 올라앉은 고양이는 다른 줄로 건너뛴다. 갈 줄이 없으면 혼자 하는 동작을 한다(줄 위에서는 어슬렁을
           //        뺀다). 글자 줄이 없는 방에서는 난수를 더 굴리지 않는다
@@ -1752,7 +1762,11 @@ export class World {
       }
       const mother = parts.map((part) => ({ ...part, palette: part.kind === "cat" ? cat.palette : "", x: homeX + part.x * scale, y: homeY + part.y * scale }));
       // 새끼는 parts가 아니라 여기서 따로 낸다. 위의 몸 찾기(cat.away)와 잡히는 칸(spots)은 엄마만 본다
-      const calm = KITTENS_SIT.includes(shown) || (shown === "A4" && session?.view.tool === "shell") || thought?.stage === "doze";
+      // [의도] 읽기·웹 도구가 길어져 엄마가 앉아 옆을 보는 변주(sit_look, 그림 한 장)도 멈춘 상황이다
+      // [이유] specs/2026-12-09-livelier-resting-and-working-cats.md D8. 변주가 시작되는 표본에 걸음을 내디디면 새끼가 변주 동안(6초)
+      //        걷던 그림으로 굳는다. A4에서 sit_look은 이 변주뿐이다
+      const aside = shown === "A4" && parts.some((part) => part.kind === "cat" && part.name === "sit_look");
+      const calm = KITTENS_SIT.includes(shown) || (shown === "A4" && session?.view.tool === "shell") || thought?.stage === "doze" || aside;
       // 새끼는 더한 고양이·소품과 부딪히지 않아 방의 벽으로 잰다 (specs/2026-12-07-add-remove-objects-collision.md 범위 밖)
       const kittens = this.litter(cat, session?.view, shown, calm, JSON.stringify(mother), wallLeft, wallRight, t).map(
         (kitten): Sprite => ({ kind: "cat", ...kitten, palette: cat.palette, x: homeX + kitten.x * scale, y: homeY }),

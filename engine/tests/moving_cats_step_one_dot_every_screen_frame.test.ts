@@ -232,8 +232,8 @@ it("A7: 쉬는 고양이 4마리 30분을 호스트처럼 세어도 그림이 �
     // 어슬렁이 섞인 30분이어야 걷는 동안의 다시 그리기를 센 것이다
     expect(ambles).toBeGreaterThan(1);
     // 걷는 동안에는 도트마다 다시 그려 어슬렁 한 번이 8×걸음 수+3회다. [바꿈 2026-12-09] 상한은 초당 1.5회다(이전 0.5회,
-    // specs/2026-12-09-livelier-resting-and-working-cats.md D1, 답). 시드 1–24로 재면 평균이 배율 1에서 1.13(가장 큰 시드 1.39), 배율 2에서
-    // 0.97(1.19)이다(neighbor_cats_keep_the_idle_redraw_budget.test.ts). 그 전에는 0.48·0.43이었고 어슬렁이 잦은 시드가 0.5를 넘었다
+    // specs/2026-12-09-livelier-resting-and-working-cats.md D1, 답). 시드 1–24로 재면 평균이 배율 1에서 1.11(가장 큰 시드 1.36), 배율 2에서
+    // 0.97(1.17)이다(neighbor_cats_keep_the_idle_redraw_budget.test.ts). 그 전에는 0.48·0.43이었고 어슬렁이 잦은 시드가 0.5를 넘었다
     expect(changes / (minutes * 60)).toBeLessThanOrEqual(1.5);
   }
 });

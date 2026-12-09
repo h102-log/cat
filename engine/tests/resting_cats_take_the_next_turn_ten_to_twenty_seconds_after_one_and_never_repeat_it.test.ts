@@ -3,7 +3,7 @@
 //    시작했을 때와 커서 반응·자리 비움·조르기·구경을 마친 뒤의 첫 차례는 지금처럼 TUNING.idleGapMs(45–75초) 뒤이고, 차례(혼자 하는
 //    동작·짝 동작·오르기·눌러앉은 고양이가 걸어 돌아가기)를 하나 마친 뒤의 다음 차례는 TUNING.idleChainGapMs 뒤다
 // D2 이어지는 차례의 간격은 10–20초다(가정, 시드 1–24 × 배율 1·2의 2×2 30분으로 고름)
-// D3 같은 창은 바로 앞 차례에 시킨 동작을 다시 고르지 않는다. 난수는 더 굴리지 않는다
+// D3 같은 창은 바로 앞 차례에 시킨 동작을 다시 고르지 않는다. 짝 동작도 잇따라 하지 않는다. 난수는 더 굴리지 않는다
 import { expect, it } from "vitest";
 import { oneShotMs, type IdleAct } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
@@ -124,3 +124,17 @@ for (const [label, ids] of [
     }
   }, 60_000);
 }
+
+it("D3: 2×2 창의 쉬는 고양이 30분(시드 1–24)에서 짝 동작은 잇따르지 않는다(바로 앞 차례가 짝 동작이면 혼자 하는 동작을 한다)", () => {
+  let pairs = 0;
+  for (let seed = 1; seed <= 24; seed++) {
+    const order = turns(resting(["r1", "r2", "r3", "r4"], seeded(seed)), 0, 30 * 60_000).map(({ what }) => what);
+    order.forEach((what, i) => {
+      if (what !== "pair") return;
+      pairs++;
+      if (i > 0) expect(order[i - 1], `시드 ${seed}의 ${i}번째 차례`).not.toBe("pair");
+    });
+  }
+  // 짝 동작이 드물지 않게 나온 것을 본 것이다(바뀌기 전 시드 1–24에서 두 번 잇따른 것이 16번, 세 번이 2번이었다)
+  expect(pairs).toBeGreaterThan(100);
+}, 120_000);

@@ -8,7 +8,7 @@
 //        (specs/2026-12-07-zoomies-back-and-forth-steady-run.md D2·D5)에 다시 잰 값이다
 // [바꿈 2026-12-09] 상한은 초당 1.5회(시드 평균은 같은 비율로 0.4 → 1.2)이고, 차례를 마친 뒤의 다음 차례는 TUNING.idleChainGapMs
 //        뒤다(specs/2026-12-09-livelier-resting-and-working-cats.md D1·D2). 그 뒤 잰 값은 시드 1–12에서 배율 1이 평균 0.86(가장 큰
-//        시드 0.96), 배율 2가 평균 0.85(0.93)다. 올라앉은 고양이는 어슬렁·자리 옮기기·짝 동작을 하지 않아 글자 줄이 없는 창(평균 1.13)보다
+//        시드 0.96), 배율 2가 평균 0.85(0.93)다. 올라앉은 고양이는 어슬렁·자리 옮기기·짝 동작을 하지 않아 글자 줄이 없는 창(평균 1.11)보다
 //        적다
 import { expect, it } from "vitest";
 import type { Ledge } from "../src/perch";
