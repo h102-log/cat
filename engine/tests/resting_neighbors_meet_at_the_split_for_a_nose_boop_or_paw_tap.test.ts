@@ -184,9 +184,11 @@ for (const [label, roll, tapper, looker] of [
   });
 }
 
-it("A2·D1: 짝 동작은 유휴 동작 차례 하나다 — 그동안 다른 동작은 없고, 다음 차례는 둘 다 제자리에 달려 돌아온 뒤 45–75초에 온다", () => {
-  // 처음 차례는 짝 동작(코 인사)이고 그 뒤로는 굴림이 0이라, 다음 간격은 하한 45초이고 다음 차례는 혼자 하는 동작이다.
+it("A2·D1: 짝 동작은 유휴 동작 차례 하나다 — 그동안 다른 동작은 없고, 다음 차례는 둘 다 제자리에 달려 돌아온 뒤 10–20초에 온다", () => {
+  // 처음 차례는 짝 동작(코 인사)이고 그 뒤로는 굴림이 0이라, 다음 간격은 하한이고 다음 차례는 혼자 하는 동작이다.
   // 짝 동작은 달려 돌아와 끝나므로(D2) 간격은 둘 다 제자리에 닿은 틱부터 잰다 (specs/2026-12-05-idle-acts.md A3)
+  // [바꿈 2026-12-09] 차례를 마친 뒤의 간격이 45–75초(idleGapMs)에서 10–20초(idleChainGapMs)로 바뀌었다. 하한 45초 → 10초
+  //   (specs/2026-12-09-livelier-resting-and-working-cats.md D1·D2)
   const w = resting(script([0, 0.9, 0, 0.2], 0), pair);
   const t = untilPair(w);
   const homes = [home(RECTS.r1).x, home(RECTS.r2).x];
@@ -205,8 +207,8 @@ it("A2·D1: 짝 동작은 유휴 동작 차례 하나다 — 그동안 다른 �
     if (back && acting) next = u;
   }
   expect(back).toBeGreaterThan(0);
-  expect(next - back).toBeGreaterThanOrEqual(TUNING.idleGapMs[0]);
-  expect(next - back).toBeLessThanOrEqual(TUNING.idleGapMs[0] + 2 * STEP);
+  expect(next - back).toBeGreaterThanOrEqual(TUNING.idleChainGapMs[0]);
+  expect(next - back).toBeLessThanOrEqual(TUNING.idleChainGapMs[0] + 2 * STEP);
 });
 
 /** dice가 늘 0.99인(짝이 있으면 늘 짝 동작인) 창을 4분 돌리며, 짝 동작이 없고 혼자 하는 동작이 나왔는지 본다. */

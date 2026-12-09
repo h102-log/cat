@@ -5,6 +5,7 @@
 // A7 플레이그라운드 타임라인에 쥠(D3)·낙하(D4)·착지(D5)가 나온다
 // 스펙: specs/2026-12-05-idle-acts.md
 // A9 플레이그라운드 타임라인에 여섯 동작이 한 번씩 나온다
+//   [바꿈 2026-12-09] 동작이 열한 가지가 되어 열한 동작이 한 번씩 나온다 (specs/2026-12-09-livelier-resting-and-working-cats.md D3)
 import { expect, it } from "vitest";
 import { TIMELINE } from "../playground/timeline";
 import { IDLE_ACTS } from "../src/situation";
@@ -63,7 +64,7 @@ it("D3–D5: 쥐었다 놓은 방은 모두 쥠 → 낙하 → 착지 순서로 
   expect(falls.map((order) => order.slice(1, -1).join(" ")).sort()).toEqual(["D3 D4 D5", "D3 D4 D5"]);
 });
 
-it("유휴 동작 여섯 가지가 한 번씩 나오고, 그동안 그 방의 상황은 Idle(A2)이다", () => {
+it("유휴 동작 열한 가지가 한 번씩 나오고, 그동안 그 방의 상황은 Idle(A2)이다", () => {
   const acting = log.flatMap((entry) => entry.rooms.flatMap((room) => (room.act ? [{ t: entry.t, room }] : [])));
   // 같은 방의 같은 동작이 틱마다 이어지면 한 번이다
   const runs = acting.filter(({ t, room }, i) => {

@@ -43,11 +43,14 @@ function seeded(seed: number): () => number {
   };
 }
 
-/** 스펙 A4가 참이라고 한 방인지: 낙하·착지, 우다다, 어슬렁, 다가가는 걸음·앞발, 달려 돌아오기. */
+/**
+ * 스펙 A4가 참이라고 한 방인지: 낙하·착지, 우다다, 어슬렁, 다가가는 걸음·앞발, 달려 돌아오기. 2026-12-09에 더한 자리 옮기기도
+ * 어슬렁처럼 걷는다 (specs/2026-12-09-livelier-resting-and-working-cats.md D5)
+ */
 function moving(room: RoomState): boolean {
   return (
     room.situation === "D4" || room.situation === "D5" || room.situation === "A5" ||
-    room.act === "amble" || room.near === "walk" || room.near === "paw" || room.dash === true ||
+    room.act === "amble" || room.act === "roam" || room.near === "walk" || room.near === "paw" || room.dash === true ||
     room.near === "pounce" || room.homing === true ||
     room.pair === "run" || room.watch === "run"
   );
@@ -213,7 +216,7 @@ it("A4·A5: 우다다하는 방 고양이는 smooth이고 한 표본에 1도트 
   host(quiet, RESTING, RESTING + 3000, 1, (frame) => expect(frame.smooth).toBe(false));
 });
 
-it("A7: 쉬는 고양이 4마리 30분을 호스트처럼 세어도 그림이 바뀌는 횟수는 평균 초당 0.5회 이하다", () => {
+it("A7: 쉬는 고양이 4마리 30분을 호스트처럼 세어도 그림이 바뀌는 횟수는 평균 초당 1.5회 이하다", () => {
   const minutes = 30;
   for (const [scale, seed] of [[1, 7], [2, 8], [2, 9]]) {
     const w = resting(FOUR, seeded(seed));
@@ -228,9 +231,9 @@ it("A7: 쉬는 고양이 4마리 30분을 호스트처럼 세어도 그림이 �
     });
     // 어슬렁이 섞인 30분이어야 걷는 동안의 다시 그리기를 센 것이다
     expect(ambles).toBeGreaterThan(1);
-    // 걷는 동안에는 도트마다 다시 그려 어슬렁 한 번이 8×걸음 수+3회다. 시드 1–24로 재면 평균이 배율 1에서 0.48, 배율 2에서 0.43이고
-    // (짝 동작 비율 0.1), 어슬렁이 유난히 잦은 시드는 이 상한을 넘는다(배율 1에서 시드 10·18·20이 0.63–0.65. 스펙의 남은 것,
-    // neighbor_cats_keep_the_idle_redraw_budget.test.ts, specs/2026-12-07-zoomies-back-and-forth-steady-run.md D5)
-    expect(changes / (minutes * 60)).toBeLessThanOrEqual(0.5);
+    // 걷는 동안에는 도트마다 다시 그려 어슬렁 한 번이 8×걸음 수+3회다. [바꿈 2026-12-09] 상한은 초당 1.5회다(이전 0.5회,
+    // specs/2026-12-09-livelier-resting-and-working-cats.md D1, 답). 시드 1–24로 재면 평균이 배율 1에서 1.13(가장 큰 시드 1.39), 배율 2에서
+    // 0.97(1.19)이다(neighbor_cats_keep_the_idle_redraw_budget.test.ts). 그 전에는 0.48·0.43이었고 어슬렁이 잦은 시드가 0.5를 넘었다
+    expect(changes / (minutes * 60)).toBeLessThanOrEqual(1.5);
   }
 });

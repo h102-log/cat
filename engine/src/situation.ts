@@ -137,24 +137,96 @@ export function clockFor(situation: Situation, t: number, stillSince: number): n
 // [의도] 유휴 동작은 상황이 아니다. Idle(A2)인 방 고양이 위에 얹는 연출이고, 상황과 1분 멈춤 시계는 그대로 둔다
 // [이유] 사용자가 "가끔, 유휴 CPU 1% 유지"를 골랐다(specs/2026-12-05-idle-acts.md D1). 상황으로 올리면 동작이 끝날 때마다
 //        꼬리 살랑임 1분(다시 그리기 120회)이 따라붙어 그 기준을 넘고, 세션 상태를 그리는 순서에도 끼어든다(같은 스펙 D4)
-/** 쉬는 고양이가 가끔 혼자 하는 동작: 어슬렁, 그루밍, 기지개, 깜빡임, 눈길, 두리번. */
-export type IdleAct = "amble" | "groom" | "stretch" | "blink" | "gaze" | "look";
-export const IDLE_ACTS: IdleAct[] = ["amble", "groom", "stretch", "blink", "gaze", "look"];
+// [의도] 유휴 동작은 열한 가지다. 처음 여섯(어슬렁·그루밍·기지개·깜빡임·눈길·두리번)에 하품·앞발 휘두르기·덮치기·드러눕기와
+//        자리 옮기기를 더했다. 새 다섯은 있는 그림만 쓴다(하품은 조르기의 yawn, 앞발·덮치기·드러눕기는 커서 반응의 paw_swat·
+//        pounce·flop_side, 자리 옮기기는 어슬렁의 walk_amble). 새 종류는 두리번 앞에 끼워, 난수가 늘 0인 테스트와 늘 0.99인 테스트가
+//        고르는 동작(맨 앞 어슬렁, 맨 뒤 두리번)이 전과 같다
+// [이유] 사용자가 "한 동작만 하거나 가만히 있다"고 해 동작 종류를 늘리기로 했다 (specs/2026-12-09-livelier-resting-and-working-cats.md
+//        D3, 유휴 동작 스펙 D2를 바꿈). 세션 상태를 알리는 그림(꾹꾹이·킁킁·상자·졸기 등)은 쉬는 동작에 쓰지 않는다(같은 스펙 D4)
+/** 쉬는 고양이가 가끔 혼자 하는 동작: 어슬렁, 그루밍, 기지개, 깜빡임, 눈길, 하품, 앞발 휘두르기, 덮치기, 드러눕기, 자리 옮기기, 두리번. */
+export type IdleAct = "amble" | "groom" | "stretch" | "blink" | "gaze" | "yawn" | "swat" | "pounce" | "flop" | "roam" | "look";
+export const IDLE_ACTS: IdleAct[] = ["amble", "groom", "stretch", "blink", "gaze", "yawn", "swat", "pounce", "flop", "roam", "look"];
+
+/** 동작을 마친 쉬는 고양이가 다음 차례까지 머무는 자세(그림 한 장). 없으면 식빵 자세(idle_loaf)다. */
+export interface Hold {
+  name: string;
+  frame: number;
+  flip: boolean;
+}
 
 /** 고양이 한 마리가 지금 하는 유휴 동작. */
 export interface Act {
   kind: IdleAct;
   /** 시작한 시각(ms) */
   since: number;
-  /** 어슬렁이 먼저 가는 쪽이고 기지개가 보는 쪽이다. -1이 왼쪽이다 */
+  /** 어슬렁·자리 옮기기가 먼저 가는 쪽이고 기지개·앞발·덮치기·드러눕기가 보는 쪽이다. -1이 왼쪽이다 */
   dir: -1 | 1;
-  /** 어슬렁이 한쪽으로 걷는 걸음 수 */
+  /** 어슬렁·자리 옮기기가 한쪽으로 걷는 걸음 수 */
   strides: number;
+  /** 동작을 마친 뒤 머물 자세. 없으면 식빵 자세로 돌아간다 (specs/2026-12-09-livelier-resting-and-working-cats.md D6) */
+  then?: Hold;
 }
 
-// 유휴 동작은 길이가 같은 단계 여럿이고 그림은 단계가 넘어갈 때만 바뀐다. 다시 그리는 횟수가 단계 수를 넘지 않는다
+/** 제자리에서 하는 동작의 한 단계. 그림은 단계가 넘어갈 때만 바뀐다. */
+export interface Step {
+  name: string;
+  frame: number;
+  ms: number;
+  flip: boolean;
+}
+
+/** 방 고양이의 유휴 동작과 더한 고양이가 함께 쓰는, 단계를 늘어놓은 제자리 동작. */
+export type SteppedKind = "yawn" | "swat" | "pounce" | "flop";
+const STEPPED: IdleAct[] = ["yawn", "swat", "pounce", "flop"];
+const isStepped = (kind: IdleAct): kind is SteppedKind => STEPPED.includes(kind);
+
+// [의도] 하품·앞발 휘두르기·덮치기·드러눕기의 단계는 더한 고양이의 같은 동작과 하나다. 머리가 왼쪽인 그림(앞발·덮치기·드러눕기)은
+//        dir이 오른쪽이면 뒤집는다
+// [이유] 더한 고양이의 랜덤 동작(specs/2026-12-07-add-remove-objects-collision.md D10)이 이미 같은 그림을 같은 순서로 쓴다. 둘을 따로
+//        두면 한쪽만 고쳐져 방 고양이와 더한 고양이의 같은 동작이 달라진다 (specs/2026-12-09-livelier-resting-and-working-cats.md D3)
+/** 단계로 된 제자리 동작 kind의 단계들. */
+export function steppedOf(kind: SteppedKind, dir: -1 | 1, frameMs: Record<string, number>): Step[] {
+  const turned = (name: string, frames: number[]) => frames.map((frame): Step => ({ name, frame, ms: frameMs[name], flip: dir > 0 }));
+  switch (kind) {
+    case "yawn":
+      return TUNING.yawnFrames.map((frame) => ({ name: "yawn", frame, ms: frameMs.yawn, flip: false }));
+    case "swat":
+      return turned("paw_swat", Array.from({ length: TUNING.guestSwats }, () => TUNING.nearSwatFrames).flat());
+    case "pounce":
+      return turned("pounce", TUNING.pounceFrames);
+    case "flop":
+      return turned("flop_side", TUNING.guestFlopFrames);
+  }
+}
+
+/** 이어지는 같은 그림의 단계를 하나로 합친다. 그림이 바뀌지 않는 때에 호스트를 깨우지 않는다. */
+export function mergeSteps(steps: Step[]): Step[] {
+  const out: Step[] = [];
+  for (const step of steps) {
+    const last = out[out.length - 1];
+    if (last && last.name === step.name && last.frame === step.frame && last.flip === step.flip) last.ms += step.ms;
+    else out.push({ ...step });
+  }
+  return out;
+}
+
+/** 단계들의 길이(ms). */
+export const stepsMs = (steps: Step[]) => steps.reduce((sum, step) => sum + step.ms, 0);
+
+/** 단계로 된 동작이 시작한 지 ms 뒤의 단계와, 그 단계가 끝나는 때(시작에서 잰 ms). */
+export function stepAt(steps: Step[], ms: number): { step: Step; ends: number } {
+  let ends = 0;
+  for (const step of steps) {
+    ends += step.ms;
+    if (ms < ends) return { step, ends };
+  }
+  return { step: steps[steps.length - 1], ends };
+}
+
+// 유휴 동작은 길이가 같은 단계 여럿이고 그림은 단계가 넘어갈 때만 바뀐다. 다시 그리는 횟수가 단계 수를 넘지 않는다.
+// 하품·앞발·덮치기·드러눕기는 길이가 다른 단계들이다(steppedOf)
 function actStepMs(kind: IdleAct, frameMs: Record<string, number>): number {
-  if (kind === "amble") return frameMs.walk_amble;
+  if (kind === "amble" || kind === "roam") return frameMs.walk_amble;
   if (kind === "groom") return frameMs.groom_paw;
   if (kind === "stretch") return frameMs.stretch_bow;
   if (kind === "blink") return frameMs.loaf_blink;
@@ -164,6 +236,8 @@ function actStepMs(kind: IdleAct, frameMs: Record<string, number>): number {
 function actSteps(act: Act): number {
   // 어슬렁: 떠나기 전 한 단계, 갈 때 걸음마다, 돌아선 한 단계, 올 때 걸음마다
   if (act.kind === "amble") return 2 * act.strides + 2;
+  // 자리 옮기기: 갈 때 걸음마다, 닿아서 선 한 단계. 돌아오지 않는다
+  if (act.kind === "roam") return act.strides + 1;
   if (act.kind === "groom") return 2 * TUNING.groomLicks;
   if (act.kind === "stretch") return TUNING.stretchFrames.length;
   if (act.kind === "blink") return TUNING.blinkFrames.length;
@@ -173,7 +247,18 @@ function actSteps(act: Act): number {
 
 /** 유휴 동작의 길이(ms). */
 export function actMs(act: Act, frameMs: Record<string, number>): number {
+  if (isStepped(act.kind)) return stepsMs(steppedOf(act.kind, act.dir, frameMs));
   return actSteps(act) * actStepMs(act.kind, frameMs);
+}
+
+// [의도] 자리 옮기기는 dir 쪽으로 strides걸음(벽이 더 가까우면 벽) 걸어간 자리에서 끝난다. 끝난 뒤 그 자리에 눌러앉는다
+// [이유] 사용자가 "쉬는 자리가 늘 같다"고 해 어슬렁(다녀옴)과 달리 돌아오지 않는 걷기를 더했다
+//        (specs/2026-12-09-livelier-resting-and-working-cats.md D5, 유휴 동작 스펙 D3을 바꿈). 눌러앉은 뒤는 커서 따라오기의 눌러앉은
+//        고양이와 같다(다음 차례에 걸어 돌아감, 상태가 바뀌면 달려 돌아옴. specs/2026-12-06-cursor-follow.md D3)
+/** 자리 옮기기 act가 닿는 가로 자리(제자리에서 잰 도트). left·right는 제자리의 고양이 칸에서 방의 왼쪽·오른쪽 벽까지 남은 도트다. */
+export function roamTo(act: Act, left: number, right: number): number {
+  const room = Math.max(0, act.dir < 0 ? left : right);
+  return act.dir * Math.min(act.strides * TUNING.ambleStepDots, room);
 }
 
 /** 길어지는 생각(A3)의 한 순간. 처음 10초에는 없고(chatter_alert와 `...`), 그 뒤로는 서성이거나 존다. */
@@ -376,6 +461,11 @@ export interface PoseInput {
    */
   rest?: number;
   /**
+   * 동작 없이 쉬는(A2) 고양이가 식빵 자세 대신 머무는 자세. 그림 한 장이라 머무는 동안 다시 그리지 않는다. `!`가 뜨면 그 그림에
+   * `!` 자리가 없을 때 식빵 자세로 그린다 (specs/2026-12-09-livelier-resting-and-working-cats.md D6)
+   */
+  hold?: Hold;
+  /**
    * 우다다(A5)를 시작한 자리와 오갈 두 끝(`zoomiesEnds`). 제자리에서 잰 가로 도트다. 떠나 있던 고양이는 있던 자리에서 달리기
    * 시작한다. 없으면 제자리에서 시작해 지금 방으로 정한 두 끝을 오간다. start는 from에서 달리기 시작한 시각이고 없으면 since다
    * (다른 몸에 부딪혀 멈췄다가, 또는 닿아 돌아서서 그 자리에서 다시 달리는 우다다)
@@ -507,7 +597,19 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
         return near.heart ? [body, prop("bubble_heart", near.name, near.frame, near.x, y)] : [body];
       }
       const rest = input.rest ?? 0;
-      if (!act) return [cat("idle_loaf", loop("idle_loaf"), rest, y)];
+      if (!act) {
+        // [의도] 동작을 마친 고양이는 다음 차례까지 고른 자세로 머문다. `!`가 떴는데 그 그림에 `!` 자리가 없으면 식빵 자세로 그린다
+        // [이유] specs/2026-12-09-livelier-resting-and-working-cats.md D6. `!`가 뜨면 World가 자세를 지우지만(settle), 그 전에 그림에
+        //        없는 `!` 자리를 찾으면 그릴 수 없다
+        const hold = input.hold && !(input.bang && !atlas.anchors[input.hold.name]?.bubble_bang) ? input.hold : undefined;
+        if (hold) return [cat(hold.name, hold.frame, rest, y, hold.flip)];
+        return [cat("idle_loaf", loop("idle_loaf"), rest, y)];
+      }
+      // 하품·앞발·덮치기·드러눕기는 길이가 다른 단계들이고 쉬던 자리(올라앉은 자리 포함)에서 한다
+      if (isStepped(act.kind)) {
+        const { step: now } = stepAt(mergeSteps(steppedOf(act.kind, act.dir, frameMs)), t - act.since);
+        return [cat(now.name, now.frame, rest, y, now.flip)];
+      }
       // 단계로 센 시각. 그림은 단계가 넘어갈 때 바뀐다
       const beat = Math.max(0, (t - act.since) / actStepMs(act.kind, frameMs));
       const step = Math.min(Math.floor(beat), actSteps(act) - 1);
@@ -526,6 +628,12 @@ function situationParts(atlas: SceneAtlas, frameMs: Record<string, number>, inpu
         const room = Math.max(0, act.dir < 0 ? input.left : input.right);
         const frame = (back ? step - act.strides - 1 : step) % atlas.actions.walk_amble.frames;
         return [cat("walk_amble", frame, act.dir * Math.min(dots, room), 0, (back ? -act.dir : act.dir) > 0)];
+      }
+      if (act.kind === "roam") {
+        // 자리 옮기기: 어슬렁의 갈 때와 같고 돌아서지 않는다. 마지막 한 단계는 닿은 자리(roamTo)에 서 있는다
+        const dots = Math.floor(Math.min(beat, act.strides) * TUNING.ambleStepDots);
+        const room = Math.max(0, act.dir < 0 ? input.left : input.right);
+        return [cat("walk_amble", step % atlas.actions.walk_amble.frames, act.dir * Math.min(dots, room), 0, act.dir > 0)];
       }
       if (act.kind === "groom") return [cat("groom_paw", step % atlas.actions.groom_paw.frames, rest, y)];
       // stretch_bow도 머리가 왼쪽이다

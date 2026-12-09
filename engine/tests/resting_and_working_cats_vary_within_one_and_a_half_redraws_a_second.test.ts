@@ -5,12 +5,20 @@
 // VITE_NYANG_VARIETY_REPORT=1을 주면 스펙의 전후 표에 옮길 값을 출력한다
 //    (VITE_NYANG_VARIETY_REPORT=1 npx vitest run --silent=false tests/resting_and_working_cats_vary_within_one_and_a_half_redraws_a_second.test.ts)
 import { expect, it } from "vitest";
-import { measureRest, measureToolTurn, screenRate, type RestReport } from "./variety";
+import { measureRest as measure, measureToolTurn, screenRate, type RestReport } from "./variety";
 
 const SEEDS = Array.from({ length: 24 }, (_, i) => i + 1);
 const ONE = ["r1"];
 const FOUR = ["r1", "r2", "r3", "r4"];
 const REPORT = import.meta.env.VITE_NYANG_VARIETY_REPORT === "1";
+
+// 같은 창·시드·배율의 30분은 한 번만 돌려 테스트끼리 나눠 쓴다
+const measured = new Map<string, RestReport>();
+function measureRest(ids: string[], seed: number, scale: number): RestReport {
+  const key = `${ids.join(",")}:${seed}:${scale}`;
+  if (!measured.has(key)) measured.set(key, measure(ids, seed, scale));
+  return measured.get(key)!;
+}
 
 const mean = (values: number[]) => values.reduce((sum, value) => sum + value, 0) / values.length;
 const fixed = (value: number, digits = 2) => value.toFixed(digits);
@@ -28,6 +36,29 @@ it("지표 2: 쉬는 고양이 4마리 창의 30분은 시드 1–24, 배율 1·
 it("지표 2: 쉬는 고양이 1마리 창도 시드 1–24에서 초당 1.5회 이하로 다시 그린다", () => {
   for (const seed of SEEDS) expect(measureRest(ONE, seed, 1).rate, `시드 ${seed}`).toBeLessThanOrEqual(1.5);
 });
+
+// [의도] 다양성의 하한을 시드마다 본다. 하한은 잰 값(시드 1–24의 최소·최대)에서 여유를 둔 것이고, 고치기 전(2026-12-08의 main)에는
+//        모두 못 미쳤다: 동작 종류 평균 5.9(한 마리)·5.6(2×2), 머문 자세·자리 1가지, 가장 긴 멈춤 74초, 안 바뀐 1초 구간 0.91
+// [이유] 사용자가 "한 동작만 하거나 가만히 있다"고 했고 결과를 같은 시드의 전후 표로 보이기로 했다
+//        (specs/2026-12-09-livelier-resting-and-working-cats.md 지표 1)
+for (const [label, ids, poses, spots] of [
+  ["1마리 창", ONE, 5, 3],
+  ["2×2 4마리 창", FOUR, 3, 2],
+] as const) {
+  it(`지표 1: 쉬는 고양이 ${label}의 30분(시드 1–24)은 동작이 10가지 넘게 나오고, 자세 ${poses}가지·자리 ${spots}가지 넘게 머물며, 25초 넘게 멈추지 않는다`, () => {
+    for (const seed of SEEDS) {
+      const report = measureRest([...ids], seed, 1);
+      expect(report.kinds, `시드 ${seed}`).toBeGreaterThanOrEqual(10);
+      expect(report.poses, `시드 ${seed}`).toBeGreaterThanOrEqual(poses);
+      expect(report.spots, `시드 ${seed}`).toBeGreaterThanOrEqual(spots);
+      expect(report.longest, `시드 ${seed}`).toBeLessThanOrEqual(25);
+      expect(report.still, `시드 ${seed}`).toBeLessThanOrEqual(0.85);
+      // 한 마리 창은 같은 차례가 잇따르지 않는다(바로 앞 동작을 고르지 않는다, D3). 여러 마리 창의 짝 동작·걸어 돌아가기는
+      // 잇따를 수 있어 보지 않는다(혼자 하는 동작이 잇따르지 않는 것은 resting_cats_take_the_next_turn… 테스트가 본다)
+      if (ids.length === 1) expect(report.repeats, `시드 ${seed}`).toBe(1);
+    }
+  }, 120_000);
+}
 
 it.runIf(REPORT)("지표 1·2 보고: 스펙의 전후 표에 옮길 값", () => {
   const lines: string[] = [];

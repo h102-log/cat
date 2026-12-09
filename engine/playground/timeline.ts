@@ -147,14 +147,28 @@ export const TIMELINE: Step[] = [
   { at: 82500, label: "r1 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 다시 잠(A1)", rooms: four({ r1: R1_LANDED }) },
   { at: 85000, label: "r3 고양이를 쥐고 위로 옮김(D3)", rooms: four({ r1: R1_LANDED, r3: R3_HELD }) },
   { at: 87000, label: "r3 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 Idle(A2)", rooms: four({ r1: R1_LANDED, r3: R3_LANDED }) },
-  // 아래 여섯은 쉬는 고양이가 가끔 혼자 하는 유휴 동작이다. 실제로는 창마다 45–75초에 한 번, 한 마리가 하나를 골라 한다.
-  // 여기서는 차례로 시킨다. 그동안에도 상황은 Idle(A2)이다 (specs/2026-12-05-idle-acts.md D1·D2·D4)
+  // 아래 열하나는 쉬는 고양이가 가끔 혼자 하는 유휴 동작이다. 실제로는 쉬기 시작하고 45–75초 뒤에 첫 차례가 오고, 그 뒤로는
+  // 차례를 마칠 때마다 10–20초 뒤에 창마다 한 마리가 하나를 골라 한다. 여기서는 차례로 시킨다. 그동안에도 상황은 Idle(A2)이다
+  // (specs/2026-12-05-idle-acts.md D1·D2·D4, specs/2026-12-09-livelier-resting-and-working-cats.md D1·D3)
+  // [의도] 2026-12-09에 더한 다섯(하품·앞발 휘두르기·덮치기·드러눕기·자리 옮기기)은 처음 여섯 사이의 빈틈과 그 뒤에 끼워, 시킨 동작이
+  //        모두 116초 전에 끝난다
+  // [이유] 71초(탭 복귀)부터 센 저절로 하는 첫 차례가 116초에 온다. 그 전에 시킨 동작을 다 끝내야 재생 기록의 동작이 모두 시킨
+  //        동작이다(timeline_covers_every_situation 테스트). 마지막 자리 옮기기 뒤의 그 차례에는 눌러앉은 고양이가 걸어서 돌아간다
   { at: 89000, label: "r4 쉬다가 어슬렁 — 걸어갔다가 제자리로 돌아옴", act: { room: "r4", kind: "amble" } },
+  { at: 91500, label: "r3 하품 — 입을 크게 벌림", act: { room: "r3", kind: "yawn" } },
+  { at: 93500, label: "r3 앞발 휘두르기 — 앞발을 쳐듦", act: { room: "r3", kind: "swat" } },
   { at: 95000, label: "r4 그루밍 — 앞발을 핥음", act: { room: "r4", kind: "groom" } },
   { at: 99000, label: "r4 기지개", act: { room: "r4", kind: "stretch" } },
   { at: 102000, label: "r3 깜빡임", act: { room: "r3", kind: "blink" } },
   { at: 104000, label: "r3 눈길 — 왼쪽, 오른쪽을 차례로 봄", act: { room: "r3", kind: "gaze" } },
-  { at: 107000, label: "r3 두리번 — 말풍선 없이 좌우를 살핌. 이 뒤로는 저절로 하는 동작이 가끔 나옴", act: { room: "r3", kind: "look" } },
+  { at: 107000, label: "r3 두리번 — 말풍선 없이 좌우를 살핌", act: { room: "r3", kind: "look" } },
+  { at: 109500, label: "r4 덮치기 — 웅크려 엉덩이를 씰룩이다 제자리에서 뛰어듦", act: { room: "r4", kind: "pounce" } },
+  { at: 110500, label: "r4 드러눕기 — 옆으로 누워 꼬리를 툭툭", act: { room: "r4", kind: "flop" } },
+  {
+    at: 114000,
+    label: "r4 자리 옮기기 — 한쪽으로 걸어가 그 자리에 눌러앉고, 다음 차례에 걸어서 돌아감. 이 뒤로는 저절로 하는 동작이 가끔 나옴",
+    act: { room: "r4", kind: "roam" },
+  },
 ];
 
 // [의도] 같이 일하는 리듬은 타임라인 뒤에 단추로 본다. 프롬프트 받기·긴 생각 단추가 아래 각본을 r4의 세션 s4에 재생하고,

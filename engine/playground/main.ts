@@ -73,7 +73,10 @@ const SITUATIONS: Record<Situation, string> = {
   E2: "프롬프트 받기",
 };
 // 쉬는 고양이가 Idle 위에 얹어 하는 유휴 동작의 이름 (sprites/actions/README.md 3장)
-const ACTS: Record<IdleAct, string> = { amble: "어슬렁", groom: "그루밍", stretch: "기지개", blink: "깜빡임", gaze: "눈길", look: "두리번" };
+const ACTS: Record<IdleAct, string> = {
+  amble: "어슬렁", groom: "그루밍", stretch: "기지개", blink: "깜빡임", gaze: "눈길", look: "두리번", yawn: "하품", swat: "앞발 휘두르기",
+  pounce: "덮치기", flop: "드러눕기", roam: "자리 옮기기",
+};
 // 커서에 반응하는 단계의 이름 (specs/2026-12-06-cursor-proximity.md, specs/2026-12-06-cursor-follow.md)
 const NEAR: Record<NearPhase, string> = {
   notice: "알아챔", gaze: "바라봄", walk: "따라 걷기", paw: "앞발", watch: "지켜봄", pounce: "덮치기", sit: "멈춰 앉기", snub: "무시",

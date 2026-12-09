@@ -6,7 +6,7 @@ import { between, hash } from "./dice";
 import { ahead, arrange, pile, reach, type Body } from "./floor";
 import { frameAt } from "./player";
 import { homeOf, type At, type Rect } from "./rooms";
-import { beside, bumpParts, BUMP_ARTS, fallMs, type BumpArt, type Part } from "./situation";
+import { beside, bumpParts, BUMP_ARTS, fallMs, mergeSteps, stepAt, steppedOf, stepsMs, type BumpArt, type Part, type Step } from "./situation";
 import { TUNING } from "./tuning";
 import type { Sprite } from "./world";
 
@@ -35,14 +35,6 @@ export interface Extra {
 /** 더한 고양이가 일정 시간마다 고르는 동작. */
 export type GuestActKind = keyof typeof TUNING.guestActWeights;
 export const GUEST_ACTS = Object.keys(TUNING.guestActWeights) as GuestActKind[];
-
-/** 제자리에서 하는 동작의 한 단계. 그림은 단계가 넘어갈 때만 바뀐다. */
-interface Step {
-  name: string;
-  frame: number;
-  ms: number;
-  flip: boolean;
-}
 
 type GuestAct =
   /** 걷기: from에서 dir 쪽으로 dots 도트를 어슬렁 빠르기로 걷고 그 자리에 머문다 */
@@ -223,17 +215,6 @@ function roller(room: string, guest: Guest): (salt: string) => number {
   return (salt) => hash(`${room}:${guest.id}:${turn}:${salt}`);
 }
 
-/** 이어지는 같은 그림의 단계를 하나로 합친다. 그림이 바뀌지 않는 때에 호스트를 깨우지 않는다. */
-function merged(steps: Step[]): Step[] {
-  const out: Step[] = [];
-  for (const step of steps) {
-    const last = out[out.length - 1];
-    if (last && last.name === step.name && last.frame === step.frame && last.flip === step.flip) last.ms += step.ms;
-    else out.push({ ...step });
-  }
-  return out;
-}
-
 // [의도] 더한 고양이의 제자리 동작은 있는 그림을 단계로 늘어놓은 것이다. 벽·짝·소품이 필요한 그림과 충돌 동작은 쓰지 않는다
 // [이유] 사용자가 "전부 랜덤 동작. 세션에 따른 연기를 안하는 대신 그냥 일정 시간마다 랜덤 동작"을 골랐다
 //        (specs/2026-12-07-add-remove-objects-collision.md D10). 단계의 순서와 길이는 방 고양이의 같은 동작(유휴 동작, 리듬, 커서 반응)에서
@@ -255,7 +236,11 @@ function stepsOf(kind: Exclude<GuestActKind, "amble" | "zoom">, dir: -1 | 1, atl
     case "stretch":
       return turned("stretch_bow", TUNING.stretchFrames);
     case "yawn":
-      return TUNING.yawnFrames.map((frame) => one("yawn", frame));
+    case "swat":
+    case "pounce":
+    case "flop":
+      // 방 고양이의 같은 유휴 동작과 함께 쓴다 (specs/2026-12-09-livelier-resting-and-working-cats.md D3)
+      return steppedOf(kind, dir, frameMs);
     case "knead":
       return loop("knead_sit", TUNING.guestLoops.knead);
     case "sniff":
@@ -274,25 +259,7 @@ function stepsOf(kind: Exclude<GuestActKind, "amble" | "zoom">, dir: -1 | 1, atl
       return loop("annoyed_hiss", TUNING.guestLoops.hiss);
     case "chatter":
       return loop("chatter_alert", TUNING.guestLoops.chatter);
-    case "swat":
-      return turned("paw_swat", Array.from({ length: TUNING.guestSwats }, () => TUNING.nearSwatFrames).flat());
-    case "pounce":
-      return turned("pounce", TUNING.pounceFrames);
-    case "flop":
-      return turned("flop_side", TUNING.guestFlopFrames);
   }
-}
-
-const total = (steps: Step[]) => steps.reduce((sum, step) => sum + step.ms, 0);
-
-/** 단계로 된 동작이 시작한 지 ms 뒤의 단계와, 그 단계가 끝나는 때(시작에서 잰 ms). */
-function stepAt(steps: Step[], ms: number): { step: Step; ends: number } {
-  let ends = 0;
-  for (const step of steps) {
-    ends += step.ms;
-    if (ms < ends) return { step, ends };
-  }
-  return { step: steps[steps.length - 1], ends };
 }
 
 /** step()에 넘기는 방 하나의 지금. */
@@ -393,7 +360,7 @@ export function step(lodge: Lodge, stage: Stage): GuestFrame {
       if (forced === undefined && free(dir) < TUNING.bumpRunDots) return null;
       return { kind, until: t + TUNING.guestZoomMs, leg: { from: guest.x, dir, since: t }, hit: [], stuck: 0 };
     }
-    return { kind, since: t, steps: merged(stepsOf(kind, dir, atlas, frameMs)) };
+    return { kind, since: t, steps: mergeSteps(stepsOf(kind, dir, atlas, frameMs)) };
   };
 
   // 1) 더한 고양이의 동작을 넘긴다: 끝난 충돌 동작·제자리 동작·우다다를 치우고, 시킨 동작이나 때가 된 새 동작을 시작한다
@@ -401,7 +368,7 @@ export function step(lodge: Lodge, stage: Stage): GuestFrame {
     if (guest.kind !== "cat") continue;
     if (guest.bump && t >= guest.bump.since + TUNING.bumpMs) guest.bump = null;
     const { act } = guest;
-    if (act && act.kind !== "amble" && act.kind !== "zoom" && t >= act.since + total(act.steps)) guest.act = null;
+    if (act && act.kind !== "amble" && act.kind !== "zoom" && t >= act.since + stepsMs(act.steps)) guest.act = null;
     if (act?.kind === "zoom" && !guest.bump && t >= act.until) guest.act = null;
     const told = lodge.told.get(guest.id);
     if (told) {
