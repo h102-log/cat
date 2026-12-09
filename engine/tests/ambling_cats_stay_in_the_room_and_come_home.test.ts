@@ -76,8 +76,10 @@ for (const scale of [1, 2]) {
       }
       expect(walk.at(-1)!.x).toBe(home.x);
 
-      // 끝나면 멈춰 있던 그림 그대로다
-      expect(after).toEqual(before);
+      // 끝나면 멈춰 있던 그림 그대로다. [바꿈 2026-12-09] 큰 난수면 동작 뒤 머무는 자세를 골라 제자리에 앉는다(이전 단언은 늘 멈춰 있던
+      // 그림 그대로였다, specs/2026-12-09-livelier-resting-and-working-cats.md D6). 자리는 어느 쪽이든 제자리 픽셀이다
+      if (rng() < 1 - TUNING.holdChance) expect(after).toEqual(before);
+      else expect(after).toMatchObject({ name: "sit_look", x: home.x, y: home.y });
     });
   }
 }

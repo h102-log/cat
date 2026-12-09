@@ -1,5 +1,6 @@
 // 스펙: specs/2026-12-06-work-rhythm.md
 // A10 비용: 쉬는 고양이 4마리 30분 테스트(평균 초당 0.5회 이하)가 그대로 통과하고, `away`인 30분은 그보다 적게 그린다
+//     [바꿈 2026-12-09] 상한은 초당 1.5회다(specs/2026-12-09-livelier-resting-and-working-cats.md D1, 답)
 // A9 … 조는 단계의 다시 그리기는 처음 10초 단계보다 적다
 // D6 … 조는 단계는 프레임 경계와 말풍선이 바뀔 때만 다시 그린다
 // (쉬는 고양이 4마리 30분 테스트는 tests/idle_cats_act_now_and_then_one_at_a_time.test.ts의 A8 그대로다)
@@ -35,12 +36,12 @@ function changesOver30Minutes(seed: number, presence?: Presence): number {
 }
 
 for (const seed of [7, 11]) {
-  it(`A10 (시드 ${seed}): 자리 비움인 30분은 쉬는 고양이 4마리의 30분보다 적게 그리고, 평균 초당 0.5회 이하다`, () => {
+  it(`A10 (시드 ${seed}): 자리 비움인 30분은 쉬는 고양이 4마리의 30분보다 적게 그리고, 평균 초당 1.5회 이하다`, () => {
     const usual = changesOver30Minutes(seed);
     const away = changesOver30Minutes(seed, { away: true });
-    expect(usual / (30 * 60)).toBeLessThanOrEqual(0.5);
+    expect(usual / (30 * 60)).toBeLessThanOrEqual(1.5);
     expect(away).toBeLessThan(usual);
-    expect(away / (30 * 60)).toBeLessThanOrEqual(0.5);
+    expect(away / (30 * 60)).toBeLessThanOrEqual(1.5);
   });
 }
 

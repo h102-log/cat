@@ -7,6 +7,7 @@ import { expect, it } from "vitest";
 import { homeOf } from "../src/rooms";
 import { oneShotMs } from "../src/situation";
 import { FRAME_MS, SHARED_FPS } from "../src/timing";
+import { TUNING } from "../src/tuning";
 import type { Frame, SessionMessage, Sprite, World } from "../src/world";
 import { atlas, RECTS, rooms, session, world } from "./fixtures";
 
@@ -57,11 +58,16 @@ for (const { tool, action, props } of CASES) {
       expect(propsOf(frame).map((sprite) => sprite.name)).toEqual(props);
       frames.add(catOf(frame).frame);
     }
-    // 반복 그림은 모든 프레임을 돈다. 셸은 머리를 내민 1번 프레임 하나이고, 상자는 떨어지지 않고 처음부터 제자리에 열려 있다
+    // 반복 그림은 모든 프레임을 돈다. 상자는 떨어지지 않고 처음부터 제자리에 열려 있다
+    // [바꿈 2026-12-09] 셸은 머리를 내민 1번 프레임 하나였다. 이제 모든 고양이가 함께 쓰는 시계로 머리를 내민 1번(3초)과 쏙 들어간
+    //   0번(0.7초)을 되풀이한다 (specs/2026-12-09-livelier-resting-and-working-cats.md D7, 작업 변주 스펙 D2를 바꿈)
     if (action === "box_peek") {
-      expect(frames).toEqual(new Set([1]));
-      const [bx, by] = atlas.anchors.box_peek.box_open[1];
-      for (const frame of before) expect(propsOf(frame)[0]).toMatchObject({ name: "box_open", x: HOME.x + bx, y: HOME.y + by });
+      const [out, ducked] = TUNING.shellPeekMs;
+      before.forEach((frame, i) => expect(catOf(frame).frame).toBe((T0 + STEP * (i + 1)) % (out + ducked) < out ? 1 : 0));
+      for (const frame of before) {
+        const [bx, by] = atlas.anchors.box_peek.box_open[catOf(frame).frame];
+        expect(propsOf(frame)[0]).toMatchObject({ name: "box_open", x: HOME.x + bx, y: HOME.y + by });
+      }
     } else {
       expect(frames.size).toBe(atlas.actions[action].frames);
     }

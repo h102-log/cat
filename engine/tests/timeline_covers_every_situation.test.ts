@@ -5,6 +5,7 @@
 // A7 플레이그라운드 타임라인에 쥠(D3)·낙하(D4)·착지(D5)가 나온다
 // 스펙: specs/2026-12-05-idle-acts.md
 // A9 플레이그라운드 타임라인에 여섯 동작이 한 번씩 나온다
+//   [바꿈 2026-12-09] 동작이 열한 가지가 되어 열한 동작이 한 번씩 나온다 (specs/2026-12-09-livelier-resting-and-working-cats.md D3)
 import { expect, it } from "vitest";
 import { TIMELINE } from "../playground/timeline";
 import { IDLE_ACTS } from "../src/situation";
@@ -14,11 +15,11 @@ import { world } from "./fixtures";
 
 const STEP = 1000 / SHARED_FPS;
 
-/** 타임라인을 공유 타이머 간격으로 재생하며 표본마다 방의 상황을 적는다. */
-function replay(): { t: number; rooms: RoomState[] }[] {
+/** 타임라인을 공유 타이머 간격으로 재생하며 표본마다 방의 상황을 적는다. dice는 유휴 동작의 난수다. */
+function replay(dice: () => number = () => 0): { t: number; rooms: RoomState[] }[] {
   let pick = 0;
   // 방마다 다른 팔레트가 돌아가며 배정되게 한다
-  const w = world(() => (pick++ % 4) / 4);
+  const w = world(() => (pick++ % 4) / 4, dice);
   const log: { t: number; rooms: RoomState[] }[] = [];
   let next = 0;
   for (let t = 0; t <= TIMELINE.at(-1)!.at + 5000; t += STEP) {
@@ -63,7 +64,7 @@ it("D3–D5: 쥐었다 놓은 방은 모두 쥠 → 낙하 → 착지 순서로 
   expect(falls.map((order) => order.slice(1, -1).join(" ")).sort()).toEqual(["D3 D4 D5", "D3 D4 D5"]);
 });
 
-it("유휴 동작 여섯 가지가 한 번씩 나오고, 그동안 그 방의 상황은 Idle(A2)이다", () => {
+it("유휴 동작 열한 가지가 한 번씩 나오고, 그동안 그 방의 상황은 Idle(A2)이다", () => {
   const acting = log.flatMap((entry) => entry.rooms.flatMap((room) => (room.act ? [{ t: entry.t, room }] : [])));
   // 같은 방의 같은 동작이 틱마다 이어지면 한 번이다
   const runs = acting.filter(({ t, room }, i) => {
@@ -75,6 +76,22 @@ it("유휴 동작 여섯 가지가 한 번씩 나오고, 그동안 그 방의 �
   // 타임라인이 시킨 동작이다. 시킨 방에서 나온다
   const asked = TIMELINE.flatMap((step) => (step.act ? [`${step.act.room} ${step.act.kind}`] : []));
   expect(runs.map(({ room }) => `${room.runtime_id} ${room.act}`)).toEqual(asked);
+});
+
+// 스펙: specs/2026-12-09-livelier-resting-and-working-cats.md
+// 시킨 동작은 창마다 한 마리라 앞 동작을 그만두게 한다. 플레이그라운드(난수는 Math.random)에서 앞 동작이 끊기지 않아야 한다
+it("시킨 유휴 동작은 앞 동작을 끊지 않는다: 어슬렁·자리 옮기기가 가장 많이 걸어도 다음 동작 전에 끝나고, 그 사이 달려 돌아오는 고양이가 없다", () => {
+  // 난수가 늘 큰 값이면 걸음 수가 가장 많다. 저절로 하는 첫 차례는 재생이 끝난 뒤에 온다
+  const longest = replay(() => 0.999);
+  const first = TIMELINE.find((step) => step.act)!.at;
+  const acting = longest.flatMap((entry) => entry.rooms.flatMap((room) => (room.act ? [{ t: entry.t, room }] : [])));
+  const runs = acting.filter(({ t, room }, i) => {
+    const before = acting[i - 1];
+    return !before || before.room.runtime_id !== room.runtime_id || before.room.act !== room.act || t - before.t > STEP;
+  });
+  const asked = TIMELINE.flatMap((step) => (step.act ? [`${step.act.room} ${step.act.kind}`] : []));
+  expect(runs.map(({ room }) => `${room.runtime_id} ${room.act}`)).toEqual(asked);
+  expect(longest.filter((entry) => entry.t >= first).flatMap((entry) => entry.rooms.filter((room) => room.dash))).toEqual([]);
 });
 
 // 스펙: specs/2026-12-04-stage1-3-leftovers.md

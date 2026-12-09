@@ -119,8 +119,10 @@ it("A6·D2: 유휴 동작 차례의 굴림이 0.5 이상이면 저절로 올라�
   const where = body(w.frame(up.t + STEP, 1))!;
   expect(liftOf(where)).toBeGreaterThan(0);
   // 다음 차례에는 올라앉은 자리에서 다른 줄로 건너뛴다. 바닥으로 내려오지 않는다
+  // [바꿈 2026-12-09] 차례를 마친 뒤의 간격이 45–75초(idleGapMs)에서 10–20초(idleChainGapMs)로 바뀌었다. 하한 45초 → 10초
+  //   (specs/2026-12-09-livelier-resting-and-working-cats.md D1·D2)
   const again = until(w, up.t + STEP, up.t + 3 * 60_000, 1, (frame) => room(frame).climb === true);
-  expect(again.t - up.t).toBeGreaterThanOrEqual(TUNING.idleGapMs[0]);
+  expect(again.t - up.t).toBeGreaterThanOrEqual(TUNING.idleChainGapMs[0]);
   let lowest = Infinity;
   const there = until(w, again.t, again.t + 5000, 1, (frame) => {
     lowest = Math.min(lowest, liftOf(body(frame)!));

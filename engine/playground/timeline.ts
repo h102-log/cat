@@ -1,8 +1,8 @@
 // 가짜 방과 가짜 브로커 메시지를 시간 순서로 적은 타임라인. 화면(main.ts)과 테스트가 같은 순서를 재생한다.
 // 03 문서 5.1 표의 행과 sprites/actions/README.md 3장의 상황 A1–A9·B1–B3·C1–C4·D3–D5·E1이 한 번씩 나오고,
-// 끝에 쉬는 고양이의 유휴 동작 여섯 가지가 한 번씩 나온다. 작업 변주(specs/2026-12-06-work-variety.md A7)의 도구 그림(10–13초의 r1,
+// 끝에 쉬는 고양이의 유휴 동작 열한 가지가 한 번씩 나온다. 작업 변주(specs/2026-12-06-work-variety.md A7)의 도구 그림(10–13초의 r1,
 // 37초의 r2), 좌우로 맞닿은 옆방 쪽 벽 두들기기(47.5–56.5초의 r4), 새끼 고양이(56–61초의 r1)도 그 사이에 나온다.
-// 같이 일하는 리듬(turnScript)과 이웃 고양이끼리(pairScript, busyScript), 글자 캣타워(towerScript, textLines), 더한 것의 충돌
+// 같이 일하는 리듬(turnScript)과 도구 많은 턴(toolTurnScript), 이웃 고양이끼리(pairScript, busyScript), 글자 캣타워(towerScript, textLines), 더한 것의 충돌
 // (bumpScript)은 타임라인 뒤에 단추로 재생하는 각본이다.
 import type { Extra, GuestActKind } from "../src/guest";
 import type { PairKind } from "../src/neighbors";
@@ -147,14 +147,30 @@ export const TIMELINE: Step[] = [
   { at: 82500, label: "r1 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 다시 잠(A1)", rooms: four({ r1: R1_LANDED }) },
   { at: 85000, label: "r3 고양이를 쥐고 위로 옮김(D3)", rooms: four({ r1: R1_LANDED, r3: R3_HELD }) },
   { at: 87000, label: "r3 고양이를 놓음 — 바닥까지 낙하(D4), 착지(D5) 뒤 Idle(A2)", rooms: four({ r1: R1_LANDED, r3: R3_LANDED }) },
-  // 아래 여섯은 쉬는 고양이가 가끔 혼자 하는 유휴 동작이다. 실제로는 창마다 45–75초에 한 번, 한 마리가 하나를 골라 한다.
-  // 여기서는 차례로 시킨다. 그동안에도 상황은 Idle(A2)이다 (specs/2026-12-05-idle-acts.md D1·D2·D4)
+  // 아래 열하나는 쉬는 고양이가 가끔 혼자 하는 유휴 동작이다. 실제로는 쉬기 시작하고 45–75초 뒤에 첫 차례가 오고, 그 뒤로는
+  // 차례를 마칠 때마다 10–20초 뒤에 창마다 한 마리가 하나를 골라 한다. 여기서는 차례로 시킨다. 그동안에도 상황은 Idle(A2)이다
+  // (specs/2026-12-05-idle-acts.md D1·D2·D4, specs/2026-12-09-livelier-resting-and-working-cats.md D1·D3)
+  // [의도] 시킨 동작은 앞 동작이 가장 길게 끝나는 때(어슬렁·자리 옮기기는 가장 많은 걸음) 뒤에 시작하고, 모두 116초 전에 끝난다.
+  //        2026-12-09에 더한 다섯(하품·앞발 휘두르기·덮치기·드러눕기·자리 옮기기)을 처음 여섯 사이와 그 뒤에 끼우며 시각을 당겼다
+  // [이유] 시킨 동작은 창마다 한 마리라 앞 동작을 그만두게 한다(걷던 고양이는 달려 돌아옴). 처음에는 91.5초의 하품이 89초의
+  //        어슬렁(5.5초까지)을 끊었다. 71초(탭 복귀)부터 센 저절로 하는 첫 차례가 116초에 오므로 그 전에 시킨 동작을 다 끝내야
+  //        재생 기록의 동작이 모두 시킨 동작이다(timeline_covers_every_situation 테스트). 마지막 자리 옮기기 뒤의 그 차례에는 눌러앉은
+  //        고양이가 걸어서 돌아간다
   { at: 89000, label: "r4 쉬다가 어슬렁 — 걸어갔다가 제자리로 돌아옴", act: { room: "r4", kind: "amble" } },
-  { at: 95000, label: "r4 그루밍 — 앞발을 핥음", act: { room: "r4", kind: "groom" } },
-  { at: 99000, label: "r4 기지개", act: { room: "r4", kind: "stretch" } },
+  { at: 94750, label: "r4 그루밍 — 앞발을 핥음", act: { room: "r4", kind: "groom" } },
+  { at: 98000, label: "r3 하품 — 입을 크게 벌림", act: { room: "r3", kind: "yawn" } },
+  { at: 99750, label: "r4 기지개", act: { room: "r4", kind: "stretch" } },
   { at: 102000, label: "r3 깜빡임", act: { room: "r3", kind: "blink" } },
+  { at: 102750, label: "r3 앞발 휘두르기 — 앞발을 쳐듦", act: { room: "r3", kind: "swat" } },
   { at: 104000, label: "r3 눈길 — 왼쪽, 오른쪽을 차례로 봄", act: { room: "r3", kind: "gaze" } },
-  { at: 107000, label: "r3 두리번 — 말풍선 없이 좌우를 살핌. 이 뒤로는 저절로 하는 동작이 가끔 나옴", act: { room: "r3", kind: "look" } },
+  { at: 106250, label: "r3 두리번 — 말풍선 없이 좌우를 살핌", act: { room: "r3", kind: "look" } },
+  { at: 108500, label: "r4 덮치기 — 웅크려 엉덩이를 씰룩이다 제자리에서 뛰어듦", act: { room: "r4", kind: "pounce" } },
+  { at: 109750, label: "r4 드러눕기 — 옆으로 누워 꼬리를 툭툭", act: { room: "r4", kind: "flop" } },
+  {
+    at: 113000,
+    label: "r4 자리 옮기기 — 한쪽으로 걸어가 그 자리에 눌러앉고, 다음 차례에 걸어서 돌아감. 이 뒤로는 저절로 하는 동작이 가끔 나옴",
+    act: { room: "r4", kind: "roam" },
+  },
 ];
 
 // [의도] 같이 일하는 리듬은 타임라인 뒤에 단추로 본다. 프롬프트 받기·긴 생각 단추가 아래 각본을 r4의 세션 s4에 재생하고,
@@ -184,6 +200,91 @@ export function turnScript(at: number, from: { prompts: number; turns: number } 
     at: at + thinkMs,
     label: `r4 Stop (턴 ${turnMs / 1000}초) — 꼬리 세우기(E1) 뒤 Idle(A2)${toy}`,
     msg: session(RHYTHM_SESSION, RHYTHM_ROOM, "idle", { prompts: prompts + 1, turns: turns + 1, turn_ms: turnMs }),
+  });
+  return steps;
+}
+
+// [의도] 도구 많은 턴 단추는 생각 사이사이에 읽기·셸·편집을 섞은 턴 하나를 r4의 세션 s4에 재생한다. 셸 상자에서 내다봤다 쏙
+//        들어가기, 오래 이어진 도구의 그림 바꾸기, 턴 동안 쌓이는 생각(도구를 써도 0초로 돌아가지 않아 서성임·조는 생각이 나옴)을
+//        한 각본으로 본다
+// [이유] specs/2026-12-09-livelier-resting-and-working-cats.md D7·D8·D9. 같은 턴을 tests/variety.ts가 지표 1의 "도구 많은 턴"으로 잰다
+
+/**
+ * 도구를 연달아 부르는 턴 하나: 프롬프트를 보낸 때부터 잰 시각(ms)과 그때의 세션 모습. 생각 사이사이에 읽기·셸·편집을 섞은 142초다.
+ * 읽기·편집은 1–2초(도구 여러 개를 한 묶음으로 부르는 경우), 셸은 30·40초(빌드·테스트)로 둔다
+ */
+export const TOOL_TURN: [number, "thinking" | "working" | "idle", ("read" | "edit" | "shell")?][] = [
+  [0, "thinking"],
+  [8_000, "working", "read"],
+  [9_500, "thinking"],
+  [15_500, "working", "shell"],
+  [45_500, "thinking"],
+  [52_500, "working", "edit"],
+  [53_500, "thinking"],
+  [58_500, "working", "read"],
+  [60_500, "thinking"],
+  [69_500, "working", "edit"],
+  [71_000, "thinking"],
+  [77_000, "working", "shell"],
+  [117_000, "thinking"],
+  [125_000, "working", "edit"],
+  [126_000, "thinking"],
+  [133_000, "working", "read"],
+  [134_000, "thinking"],
+  [142_000, "idle"],
+];
+
+const [PEEK_OUT, PEEK_DUCKED] = TUNING.shellPeekMs;
+/** 도구 많은 턴의 도구마다 단계 설명에 쓰는 이름, 기본 그림, 오래 이어지면 번갈아 그리는 그림 */
+const TOOL_STEPS = {
+  read: { name: "읽기", picture: "바닥을 킁킁", variant: "앉아 옆을 봄" },
+  edit: { name: "편집", picture: "꾹꾹이", variant: "앞발 그루밍" },
+  shell: { name: "셸", picture: `상자에서 ${PEEK_OUT / 1000}초 내다보고 ${PEEK_DUCKED / 1000}초 쏙 들어가기를 되풀이`, variant: "상자를 돌려 반대쪽을 봄" },
+} as const;
+
+/** 도구 많은 턴에서 다시 생각하는 단계의 설명. before는 이 턴에 앞서 쌓인 생각 시간, ms는 이번에 생각하는 시간이다 */
+function thinkLabel(before: number, ms: number): string {
+  const { thinkPaceMs: pace, thinkDozeMs: doze } = TUNING;
+  const notes: string[] = [];
+  if (before >= doze) notes.push("조는 생각");
+  else if (before >= pace) notes.push("서성임");
+  if (before < pace && before + ms > pace) notes.push(`${pace / 1000}초를 넘으면 서성임`);
+  if (before < doze && before + ms > doze) notes.push(`${doze / 1000}초를 넘으면 조는 생각`);
+  return `r4 다시 생각(A3) — 이 턴에 쌓인 생각 ${before / 1000}초부터 이어 셈${notes.map((note) => `, ${note}`).join("")}`;
+}
+
+/** TOOL_TURN을 at부터 r4의 세션에 재생하는 각본. from은 turnScript와 같다 */
+export function toolTurnScript(at: number, from: { prompts: number; turns: number } | null): Step[] {
+  const { prompts, turns } = from ?? { prompts: 0, turns: 0 };
+  const steps: Step[] = [];
+  if (!from) {
+    steps.push({ at, label: "r4 세션이 프롬프트·턴 횟수를 싣기 시작함 — 그대로 Idle(A2)", msg: session(RHYTHM_SESSION, RHYTHM_ROOM, "idle", { prompts, turns }) });
+  }
+  let thought = 0;
+  TOOL_TURN.forEach(([dt, phase, tool], i) => {
+    const ms = (TOOL_TURN[i + 1]?.[0] ?? dt) - dt;
+    if (phase === "idle") {
+      const toy = dt >= TUNING.toyTurnMs ? ", 2분 넘게 걸린 턴이라 장난감 쥐를 둠(다음 프롬프트에 치움)" : "";
+      steps.push({
+        at: at + dt,
+        label: `r4 Stop (턴 ${dt / 1000}초) — 꼬리 세우기(E1) 뒤 Idle(A2)${toy}`,
+        msg: session(RHYTHM_SESSION, RHYTHM_ROOM, "idle", { prompts: prompts + 1, turns: turns + 1, turn_ms: dt }),
+      });
+      return;
+    }
+    if (phase === "thinking") {
+      const label = i === 0 ? "r4 프롬프트 제출 — 벌떡 일어남(E2) 뒤 Thinking(A3). 생각 시간은 이 턴 동안 쌓여 도구를 써도 0초로 돌아가지 않음" : thinkLabel(thought, ms);
+      thought += ms;
+      steps.push({ at: at + dt, label, msg: session(RHYTHM_SESSION, RHYTHM_ROOM, "thinking", { prompts: prompts + 1, turns }) });
+      return;
+    }
+    const step = TOOL_STEPS[tool ?? "edit"];
+    const long = ms > TUNING.toolLongMs ? `. 같은 도구가 ${TUNING.toolLongMs / 1000}초를 넘으면 ${TUNING.toolSwapMs / 1000}초씩 번갈아 ${step.variant}` : "";
+    steps.push({
+      at: at + dt,
+      label: `r4 ${step.name} ${ms / 1000}초 — 조용한 작업(A4), ${step.picture}(${tool ?? "edit"})${long}`,
+      msg: session(RHYTHM_SESSION, RHYTHM_ROOM, "working", { prompts: prompts + 1, turns, ...(tool ? { tool } : {}) }),
+    });
   });
   return steps;
 }

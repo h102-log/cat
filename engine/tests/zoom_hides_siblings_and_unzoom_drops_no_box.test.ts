@@ -32,7 +32,11 @@ it("zoom을 켜면 확대된 방만 그려지고, 끄면 네 방이 같은 품�
       const frame = w.frame(t, 2);
       expect(frame.rooms).toEqual([before[1]]);
       // 확대된 방의 고양이는 그 방 아랫변 가운데에 선다
-      expect(frame.sprites.filter((s) => s.kind === "cat")).toMatchObject([{ name: "knead_sit", x: (806 - 96) / 2, y: 486 - 96 }]);
+      // [바꿈 2026-12-09] 그림은 꾹꾹이(knead_sit)였다. 같은 도구가 12초 넘게 이어지면 앞발 핥기(groom_paw)와 번갈아 그린다
+      //   (specs/2026-12-09-livelier-resting-and-working-cats.md D8)
+      const cats = frame.sprites.filter((s) => s.kind === "cat");
+      expect(cats).toMatchObject([{ x: (806 - 96) / 2, y: 486 - 96 }]);
+      expect(["knead_sit", "groom_paw"]).toContain(cats[0].name);
     }
 
     const off = on + 3000;

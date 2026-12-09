@@ -3,6 +3,7 @@
 // D3 … 이웃이 쉬게 되면 달려 돌아온다
 // specs/2026-12-04-overlay-idle-cpu.md D3: 오버레이 호스트는 World.frame()이 낸 next 전에는 깨어나지 않는다(입력이 오면 다음 틱)
 // specs/2026-12-05-idle-acts.md A3: 한 동작이 끝난 뒤 다음 동작까지 45초 이상, 창마다 45–75초에 한 번
+//   (2026-12-09부터 차례를 마친 뒤는 10–20초, specs/2026-12-09-livelier-resting-and-working-cats.md D1·D2)
 // 실제 창에서 짝 동작이 끝나 둘이 제자리에 닿은 표본의 next가 무한대여서, next에만 깨어나는 호스트에서는 유휴 동작이 다시 오지 않았다
 import { expect, it } from "vitest";
 import { gridTick } from "../overlay/route";
@@ -67,10 +68,12 @@ function starts(samples: { t: number; frame: Frame }[]): { t: number; what: stri
   return out;
 }
 
-it("A2·D2: next에만 깨어나는 호스트에서도 짝 동작이 끝나 둘이 달려 돌아온 뒤 45–75초에 다음 유휴 동작 차례가 온다", () => {
+it("A2·D2: next에만 깨어나는 호스트에서도 짝 동작이 끝나 둘이 달려 돌아온 뒤 10–20초에 다음 유휴 동작 차례가 온다", () => {
   // 첫 간격 굴림이 0.99라 첫 차례는 쉬기 시작하고 약 75초 뒤, 식빵 그림이 1분 멈춤으로 멈춘 뒤에 온다. 그 차례는 짝 동작이고 그 뒤로는
-  // 굴림이 0이라, 다음 차례는 돌아온 뒤 45초에 혼자 하는 동작이다. 돌아온 표본에 둘 다 이미 1분 넘게 멈춘 그림으로 돌아가므로,
-  // 다음 차례 시각을 그때 이미 잡아 두지 않으면 next가 무한대다
+  // 굴림이 0이라, 다음 차례는 돌아온 뒤 이어지는 차례의 하한에 혼자 하는 동작이다. 돌아온 표본에 둘 다 이미 1분 넘게 멈춘 그림으로
+  // 돌아가므로, 다음 차례 시각을 그때 이미 잡아 두지 않으면 next가 무한대다
+  // [바꿈 2026-12-09] 차례를 마친 뒤의 간격이 45–75초(idleGapMs)에서 10–20초(idleChainGapMs)로 바뀌었다. 아래 두 한계의 간격
+  //   45초·75초 → 10초·20초 (specs/2026-12-09-livelier-resting-and-working-cats.md D1·D2)
   const w = world(() => 0, script([0.99, 0.9, 0, 0.2], 0));
   w.setRooms(pair, 0);
   pair.forEach((room, i) => w.apply(session(`s${i}`, room.runtime_id, "idle")));
@@ -80,10 +83,10 @@ it("A2·D2: next에만 깨어나는 호스트에서도 짝 동작이 끝나 둘�
   expect(first).toBeGreaterThanOrEqual(0);
   const after = acts.slice(first).find(({ what }) => !what.endsWith("짝"));
   expect(after, "짝 동작 뒤의 다음 유휴 동작").toBeDefined();
-  // 짝 동작(달려가기·2초·달려 돌아오기)과 간격 하한 45초를 더한 것보다 늦고, 상한 75초를 더한 것보다 이르다
+  // 짝 동작(달려가기·2초·달려 돌아오기)과 간격 하한을 더한 것보다 늦고, 상한을 더한 것보다 이르다
   const gap = after!.t - acts[first].t;
-  expect(gap).toBeGreaterThan(TUNING.pairMs + TUNING.idleGapMs[0]);
-  expect(gap).toBeLessThan(2 * RUN + TUNING.pairMs + TUNING.idleGapMs[1] + 2 * STEP);
+  expect(gap).toBeGreaterThan(TUNING.pairMs + TUNING.idleChainGapMs[0]);
+  expect(gap).toBeLessThan(2 * RUN + TUNING.pairMs + TUNING.idleChainGapMs[1] + 2 * STEP);
   expect(samples.at(-1)!.t).toBeGreaterThan(after!.t);
 });
 

@@ -45,13 +45,13 @@ export const TUNING = {
   /** D5에서 차례로 보이는 land_squash 프레임 (0 몸을 낮춤, 1 반쯤 일어섬) */
   landFrames: [0, 1],
   /**
-   * 쉬는 고양이가 유휴 동작을 한 번 하고 다음 동작까지 두는 간격의 범위(ms). 창마다 이 사이에서 무작위로 고른다.
-   * 사용자가 "평균 1분에 한 번, 유휴 CPU 1% 유지"를 골랐다 (specs/2026-12-05-idle-acts.md D1·D6).
-   * 아래 유휴 동작 값들은 모두 시작값이고 사용자가 보고 정하지 않았다 (같은 스펙 D7)
+   * 쉬기 시작했을 때와 커서 반응·자리 비움·조르기·구경을 마친 뒤 첫 유휴 동작 차례까지의 간격 범위(ms). 창마다 이 사이에서 무작위로
+   * 고른다. 차례를 하나 마친 뒤의 다음 차례는 idleChainGapMs다 (specs/2026-12-09-livelier-resting-and-working-cats.md D1·D2. 처음에는
+   * 모든 차례가 이 간격이었다, specs/2026-12-05-idle-acts.md D1·D6). 유휴 동작 값들은 모두 시작값이고 사용자가 보고 정하지 않았다
    */
   idleGapMs: [45_000, 75_000],
-  /** 유휴 동작을 고르는 비중. 걸을 틈이 없는 방에서는 어슬렁을 뺀다 */
-  idleActWeights: { amble: 3, groom: 2, stretch: 2, blink: 1, gaze: 1, look: 1 },
+  /** 유휴 동작을 고르는 비중. 걸을 틈이 없는 방에서는 어슬렁·자리 옮기기를, 그 창이 바로 앞 차례에 시킨 종류도 뺀다 */
+  idleActWeights: { amble: 2, groom: 2, stretch: 2, blink: 1, gaze: 1, yawn: 2, swat: 2, pounce: 2, flop: 2, roam: 2, look: 2 },
   /** 어슬렁에서 walk_amble 한 프레임마다 나아가는 도트 수 */
   ambleStepDots: 4,
   /** 어슬렁에서 한쪽으로 걷는 걸음 수의 범위. 벽까지 가장 적은 걸음 수만큼도 틈이 없으면 걷지 않는다 */
@@ -281,6 +281,23 @@ export const TUNING = {
   guestLoops: { knead: 16, sniff: 8, look_up: 8, doze: 8, sleep: 6, hiss: 8, chatter: 12 },
   /** 더한 고양이가 드러누울 때 차례로 보이는 flop_side 프레임 (0 누움, 1 꼬리 툭) */
   guestFlopFrames: [0, 1, 0, 0, 1, 0],
-  /** 더한 고양이가 앞발을 휘두르는 횟수 (한 번은 nearSwatFrames) */
+  /** 더한 고양이가 앞발을 휘두르는 횟수 (한 번은 nearSwatFrames). 방 고양이의 유휴 동작 "앞발 휘두르기"도 같다 */
   guestSwats: 2,
+  // 쉬는·일하는 고양이를 덜 단조롭게(05의 5.2.13). 아래 값은 모두 시작값이며 사용자가 보고 정하지 않았다
+  // (specs/2026-12-09-livelier-resting-and-working-cats.md)
+  /**
+   * 유휴 동작·짝 동작·글자 줄 건너뛰기·걸어 돌아가기 차례를 하나 마친 뒤 다음 차례까지의 간격 범위(ms). 창마다 이 사이에서 무작위로
+   * 고른다. 쉬는 고양이 4마리 30분 평균 초당 1.5회(D1, 답) 안에서 모의 실행의 다시 그리기 횟수로 골랐다 (D2)
+   */
+  idleChainGapMs: [10_000, 20_000],
+  /** 유휴 동작을 마친 고양이가 다음 차례까지 식빵 자세 대신 그 동작에 어울리는 자세로 머무는 비율 (D6) */
+  holdChance: 0.5,
+  /**
+   * 셸(A4 shell)의 상자에서 머리를 내밀고(box_peek 1번) 있는 시간과 쏙 들어가(0번) 있는 시간(ms). 모든 고양이가 함께 쓰는 시계로
+   * 되풀이한다 (D7)
+   */
+  shellPeekMs: [3000, 700],
+  /** 조용한 작업(A4)에서 같은 갈래의 도구가 이만큼(ms) 쉬지 않고 이어지면 기본 그림과 변주를 toolSwapMs마다 번갈아 그린다 (D8) */
+  toolLongMs: 12_000,
+  toolSwapMs: 6000,
 };

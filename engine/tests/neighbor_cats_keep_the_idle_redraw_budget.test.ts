@@ -1,5 +1,7 @@
 // 스펙: specs/2026-12-06-neighbor-cats.md
 // A5 비용: 쉬는 고양이 4마리 30분 테스트(평균 초당 0.5회 이하)가 그대로 통과한다
+//    [바꿈 2026-12-09] 상한은 초당 1.5회다(specs/2026-12-09-livelier-resting-and-working-cats.md D1, 답). 차례를 마친 뒤의 다음 차례는
+//    TUNING.idleChainGapMs 뒤라 30분의 차례 수 상한도 그 간격으로 센다(같은 스펙 D2)
 // D6 짝 동작은 유휴 동작 차례 안에서만 일어나고 달리는 동안만 초당 30번까지 표본을 뜬다
 // (해설) 그대로 통과해야 하는 테스트는 idle_cats_act_now_and_then_one_at_a_time.test.ts(A3·A8·D6, 격자로 셈)와
 // moving_cats_step_one_dot_every_screen_frame.test.ts(A7, 움직이는 동안 144Hz로 셈)다. 이 파일은 짝이 가장 잦은 배치(좌우로 맞닿은
@@ -103,17 +105,19 @@ for (const [label, ids] of [
   ["2×2", ["r1", "r2", "r3", "r4"]],
 ] as const) {
   for (const scale of [1, 2]) {
-    it(`A5·D6: ${label}의 쉬는 고양이 30분을 시드 1–${SEEDS}, 배율 ${scale}로 144Hz로 세면 평균 초당 0.5회 이하이고, 짝 동작 한 번은 ${pairMax(scale)}번 넘게 다시 그리지 않는다`, () => {
+    it(`A5·D6: ${label}의 쉬는 고양이 30분을 시드 1–${SEEDS}, 배율 ${scale}로 144Hz로 세면 평균 초당 1.5회 이하이고, 짝 동작 한 번은 ${pairMax(scale)}번 넘게 다시 그리지 않는다`, () => {
       const tallies = Array.from({ length: SEEDS }, (_, i) => tally([...ids], i + 1, scale));
       const pairs = tallies.flatMap((each) => each.pairs);
       // 짝 동작이 여러 번 나온 30분들이어야 그 비용을 센 것이다
       expect(pairs.length).toBeGreaterThan(5);
       for (const count of pairs) expect(count).toBeLessThanOrEqual(pairMax(scale));
-      // 짝 동작은 유휴 동작 차례 안에서만 일어난다: 차례 사이가 45초 이상이라 30분에 41번을 넘지 않는다
-      for (const { turns } of tallies) expect(turns).toBeLessThanOrEqual(Math.floor((MINUTES * 60_000) / TUNING.idleGapMs[0]) + 1);
-      // 시드 1–24의 평균은 배율 1에서 0.48, 배율 2에서 0.43이다(pairChance 0.1. 0.35이면 0.60·0.45였다)
+      // 짝 동작은 유휴 동작 차례 안에서만 일어난다: 차례 사이가 TUNING.idleChainGapMs[0](10초) 이상이라 30분에 181번을 넘지 않는다
+      // [바꿈 2026-12-09] 이전 단언은 차례 사이 45초(idleGapMs[0])로 41번이었다
+      for (const { turns } of tallies) expect(turns).toBeLessThanOrEqual(Math.floor((MINUTES * 60_000) / TUNING.idleChainGapMs[0]) + 1);
+      // 시드 1–24의 평균은 두 배치 모두 배율 1에서 1.11(가장 큰 시드 1.36), 배율 2에서 0.97(1.17–1.18)이다. 2026-12-09 전(모든 차례 사이
+      // 45–75초, 동작 여섯 가지)에는 배율 1에서 0.48, 배율 2에서 0.43이었다(pairChance 0.1. 0.35이면 0.60·0.45였다)
       const mean = tallies.reduce((sum, each) => sum + each.rate, 0) / SEEDS;
-      expect(mean).toBeLessThanOrEqual(0.5);
+      expect(mean).toBeLessThanOrEqual(1.5);
     }, 60_000);
   }
 }

@@ -19,7 +19,7 @@ import { World, type Frame, type Presence, type Room, type Spot } from "../src/w
 import { paced, sampleClock } from "../overlay/route";
 import { chosen, extraAt, menuItems, type MenuId } from "./extras";
 import {
-  bumpScript, busyScript, pairScript, RHYTHM_ROOM, SCRIPT_EXTRA, SESSIONS, STAGE, textLines, TIMELINE, towerScript, turnScript, type Step,
+  bumpScript, busyScript, pairScript, RHYTHM_ROOM, SCRIPT_EXTRA, SESSIONS, STAGE, textLines, TIMELINE, toolTurnScript, towerScript, turnScript, type Step,
 } from "./timeline";
 
 const atlas: SceneAtlas = atlasJson;
@@ -73,7 +73,10 @@ const SITUATIONS: Record<Situation, string> = {
   E2: "프롬프트 받기",
 };
 // 쉬는 고양이가 Idle 위에 얹어 하는 유휴 동작의 이름 (sprites/actions/README.md 3장)
-const ACTS: Record<IdleAct, string> = { amble: "어슬렁", groom: "그루밍", stretch: "기지개", blink: "깜빡임", gaze: "눈길", look: "두리번" };
+const ACTS: Record<IdleAct, string> = {
+  amble: "어슬렁", groom: "그루밍", stretch: "기지개", blink: "깜빡임", gaze: "눈길", look: "두리번", yawn: "하품", swat: "앞발 휘두르기",
+  pounce: "덮치기", flop: "드러눕기", roam: "자리 옮기기",
+};
 // 커서에 반응하는 단계의 이름 (specs/2026-12-06-cursor-proximity.md, specs/2026-12-06-cursor-follow.md)
 const NEAR: Record<NearPhase, string> = {
   notice: "알아챔", gaze: "바라봄", walk: "따라 걷기", paw: "앞발", watch: "지켜봄", pounce: "덮치기", sit: "멈춰 앉기", snub: "무시",
@@ -511,13 +514,13 @@ document.querySelector<HTMLButtonElement>("#nudge")!.addEventListener("click", (
   resend();
 });
 
-/** r4의 세션에 프롬프트 하나의 턴을 재생한다. 앞서 넣은 각본이 있으면 그 뒤에 이어 붙인다. */
-function playTurn(thinkMs: number, turnMs: number): void {
-  const steps = turnScript(Math.max(clock, script.at(-1)?.at ?? -Infinity), counts, thinkMs, turnMs);
+/** r4의 세션에 프롬프트 하나의 턴(make가 만드는 각본)을 재생한다. 앞서 넣은 각본이 있으면 그 뒤에 이어 붙인다. */
+function playTurn(make: (at: number, from: { prompts: number; turns: number } | null) => Step[]): void {
+  const steps = make(Math.max(clock, script.at(-1)?.at ?? -Infinity), counts);
   counts = { prompts: (counts?.prompts ?? 0) + 1, turns: (counts?.turns ?? 0) + 1 };
   script = [...script, ...steps];
 }
-document.querySelector<HTMLButtonElement>("#prompt")!.addEventListener("click", () => playTurn(3000, 3000));
+document.querySelector<HTMLButtonElement>("#prompt")!.addEventListener("click", () => playTurn((at, from) => turnScript(at, from, 3000, 3000)));
 
 /** 이웃 고양이 각본을 앞서 넣은 이웃 각본과 시각 순서로 섞는다. */
 function playNeighbors(steps: Step[]): void {
@@ -527,7 +530,8 @@ for (const kind of ["boop", "tap"] as const) {
   document.querySelector<HTMLButtonElement>(`#${kind}`)!.addEventListener("click", () => playNeighbors(pairScript(clock, kind)));
 }
 document.querySelector<HTMLButtonElement>("#busy")!.addEventListener("click", () => playNeighbors(busyScript(clock)));
-document.querySelector<HTMLButtonElement>("#long-think")!.addEventListener("click", () => playTurn(50_000, 130_000));
+document.querySelector<HTMLButtonElement>("#long-think")!.addEventListener("click", () => playTurn((at, from) => turnScript(at, from, 50_000, 130_000)));
+document.querySelector<HTMLButtonElement>("#tool-turn")!.addEventListener("click", () => playTurn(toolTurnScript));
 
 const linesBox = document.querySelector<HTMLInputElement>("#lines")!;
 linesBox.addEventListener("change", () => {
