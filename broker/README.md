@@ -174,7 +174,7 @@ POST /ledges        (X-Nyang-Token: <token>, content-type: application/json)
 03 문서 6.2가 로그로 확인하라고 한 세 가지와 결정 8.4의 판단 자료입니다. Claude Code 2.1.335, 2026-12-03.
 
 - **서브에이전트 이벤트의 `session_id`:** 주 세션과 같은 `session_id`에 `agent_id`와 `agent_type`이 붙어 옵니다(`SubagentStart`, `SubagentStop`, `PreToolUse`, `PostToolBatch` 등 28건).
-- **http hook 실패 시 동작:** 브로커가 꺼져 있으면 1–19ms 만에 `ECONNREFUSED`로 실패하고 세션은 그대로 진행됩니다([항목 7 기록](../experiments/07-hook-latency/README.md#브로커가-꺼져-있을-때)).
+- **http hook 실패 시 동작:** 브로커가 꺼져 있으면 1–19ms 만에 `ECONNREFUSED`로 실패하고 세션은 그대로 진행됩니다([항목 7 기록](../experiments/07-hook-latency/README.md#브로커가-꺼져-있을-때)). 다만 Claude Code는 실패할 때마다 transcript에 hook 오류를 띄웁니다(2026-12-13 사용자 보고: 설치한 채 오버레이를 띄우지 않은 동안 "경고 문구가 우수수". Claude Code 2.1.346 실행 파일의 `hook_non_blocking_error`). http hook의 실패를 조용히 넘기는 설정은 공식 문서에 없어서, 오버레이는 hook을 자기가 떠 있는 동안만 둡니다([hook·로그인 질문 스펙](../specs/2026-12-13-hooks-while-running-and-login-question.md), [overlay README](../overlay/README.md#설치제거종료)의 "떠 있는 동안만 hook"). 이 모듈의 `install::refresh`(뜰 때 넣기: 백업 없음, 같으면 다시 쓰지 않음)와 `install::installed`가 그것을 돕습니다.
 - **http 응답의 `terminalSequence`:** `UserPromptSubmit` http hook의 응답에 넣은 `terminalSequence`는 Claude Code가 받아들였지만(debug 로그의 `Hook UserPromptSubmit … success`), 분할 창 제목(`HelpText`)에는 한 번도 보이지 않았습니다. Claude Code가 `UserPromptSubmit` 19ms 뒤에 스피너 제목을 쓰고 약 1초마다 다시 쓰기 때문입니다(40ms 간격 폴링, 1회 시험). 그래서 handshake 표식은 `SessionStart` 응답에서만 보냅니다.
 - **권한 승인 뒤의 이벤트 순서:** `PreToolUse` → `PermissionRequest`(27–212ms 뒤, 3건) → `Notification`(`permission_prompt`, 약 6.0초 뒤, 2건) → 승인 → 도구가 끝날 때까지 이벤트 없음 → `PostToolBatch`.
 - **`claude agents --json`:** 일반 대화형 세션도 `kind=interactive`와 `status`(busy/idle)로 나옵니다. 한 번 부르는 데 171ms가 걸려(1회 측정) 주기적으로 부르지 않고 상태 파일을 읽습니다.
