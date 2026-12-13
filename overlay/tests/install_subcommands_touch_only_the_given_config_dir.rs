@@ -2,6 +2,9 @@
 // A8 `nyang-overlay install`은 `CLAUDE_CONFIG_DIR`의 `settings.json`에만 병합한다(command hook의 실행 파일은 자기 자신이고
 //    포트·토큰은 `install.json`과 같다). `nyang-overlay uninstall`은 그 파일을 설치 전 바이트로 되돌린다
 // D10 명령줄 `nyang-overlay install`·`uninstall`은 대화상자 없이 같은 병합·제거를 하고 종료 코드로 알린다
+// 스펙: specs/2026-12-13-hooks-while-running-and-login-question.md
+// A5 `install`은 `install.json`에 hook을 쓰기로 했다는 것(`hooks: true`)을, `uninstall`은 쓰지 않는다는 것(`hooks: false`)을
+//    저장하고, 둘 다 로그인할 때 시작을 물었는지(`asked_login`)는 바꾸지 않는다
 use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::{Command, Output};
@@ -121,4 +124,29 @@ fn install_fails_without_touching_a_settings_file_it_cannot_read() {
     let out = dirs.run("install");
     assert!(!out.status.success());
     assert_eq!(fs::read(dirs.settings()).unwrap(), original.as_bytes());
+}
+
+#[test]
+fn install_and_uninstall_save_the_hooks_choice_and_keep_the_login_answer() {
+    let dirs = Dirs::new("choice");
+    fs::write(dirs.settings(), USER).unwrap();
+
+    assert!(dirs.run("install").status.success());
+    let saved = json(&dirs.data().join("install.json"));
+    assert_eq!(saved["hooks"], true);
+    assert_eq!(saved["asked_login"], false);
+
+    // 로그인할 때 시작을 이미 물었던 PC(이전 형식에서 넘어온 값도 같다)에서 다시 설치하고 제거해도 그 답은 그대로다.
+    let mut answered = saved.clone();
+    answered["asked_login"] = true.into();
+    fs::write(dirs.data().join("install.json"), answered.to_string()).unwrap();
+
+    assert!(dirs.run("install").status.success());
+    let saved = json(&dirs.data().join("install.json"));
+    assert_eq!((saved["hooks"].clone(), saved["asked_login"].clone()), (true.into(), true.into()));
+
+    assert!(dirs.run("uninstall").status.success());
+    let saved = json(&dirs.data().join("install.json"));
+    assert_eq!((saved["hooks"].clone(), saved["asked_login"].clone(), saved["asked"].clone()), (false.into(), true.into(), true.into()));
+    assert_eq!(fs::read(dirs.settings()).unwrap(), USER.as_bytes());
 }
