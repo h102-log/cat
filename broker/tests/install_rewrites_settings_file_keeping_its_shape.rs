@@ -2,10 +2,13 @@
 // A5 설정이 JSON이 아니거나 `hooks`의 모양이 다르면(객체가 아님, 이벤트 값이 배열이 아님) 설치는 오류를 내고 파일을 바꾸지 않는다
 // A6 파일에 설치·제거하면 CRLF·끝 줄바꿈·BOM이 유지되고, 파일이 없으면 새로 만들며, 고치기 전 내용이 백업 파일에 남는다
 // D9 설정 파일은 키 순서·줄 끝(CRLF)·끝 줄바꿈·BOM을 지키고 2칸 들여쓰기로 다시 쓴다
+// 스펙: specs/2026-12-13-hooks-while-running-and-login-question.md
+// A1 뜰 때 넣는 `refresh`는 `install`과 같이 병합하되 백업을 남기지 않고, 이미 같은 hook이 있으면 파일을 다시 쓰지 않는다
+// A2 `installed`는 설정 파일에 냥터미널 hook이 있을 때만 참이다
 use std::fs;
 use std::path::PathBuf;
 
-use cat_broker::install::{install, uninstall};
+use cat_broker::install::{install, installed, refresh, uninstall};
 use cat_broker::server::hook_settings;
 use serde_json::Value;
 
@@ -140,4 +143,63 @@ fn uninstalling_a_file_without_nyang_hooks_does_not_rewrite_it() {
     dir.write(original.as_bytes());
     uninstall(&dir.settings()).unwrap();
     assert_eq!(fs::read(dir.settings()).unwrap(), original.as_bytes());
+}
+
+#[test]
+fn refreshing_merges_without_a_backup_and_leaves_an_unchanged_file_alone() {
+    let dir = Dir::new("refresh");
+    dir.write(USER.as_bytes());
+
+    assert_eq!(refresh(&dir.settings(), &ours()), Ok(true));
+    let refreshed = fs::read(dir.settings()).unwrap();
+    // 첫 실행 질문이나 트레이로 설치한 것과 글자까지 같다. 백업은 남기지 않는다.
+    let other = Dir::new("refresh-install");
+    other.write(USER.as_bytes());
+    install(&other.settings(), &other.backup(), &ours()).unwrap();
+    assert_eq!(refreshed, fs::read(other.settings()).unwrap());
+    assert!(!dir.backup().exists());
+
+    // 같은 주소로 다시 넣으면 파일을 다시 쓰지 않는다(수정 시각도 그대로).
+    let modified = fs::metadata(dir.settings()).unwrap().modified().unwrap();
+    std::thread::sleep(std::time::Duration::from_millis(20));
+    assert_eq!(refresh(&dir.settings(), &ours()), Ok(false));
+    assert_eq!(fs::read(dir.settings()).unwrap(), refreshed);
+    assert_eq!(fs::metadata(dir.settings()).unwrap().modified().unwrap(), modified);
+
+    // 주소나 실행 파일 경로가 바뀌면 다시 쓴다(폴더를 옮긴 뒤 다시 띄운 경우).
+    let moved = hook_settings(r"D:\moved\nyang-overlay.exe", 23456, TOKEN);
+    assert_eq!(refresh(&dir.settings(), &moved), Ok(true));
+    let text = fs::read_to_string(dir.settings()).unwrap();
+    assert!(text.contains(r"D:\\moved") && !text.contains(r"C:\\nyang"), "{text}");
+
+    // 빼면 설치 전과 글자까지 같다.
+    uninstall(&dir.settings()).unwrap();
+    assert_eq!(fs::read(dir.settings()).unwrap(), USER.as_bytes());
+}
+
+#[test]
+fn refreshing_creates_a_missing_file_and_leaves_an_unreadable_one_untouched() {
+    let dir = Dir::new("refresh-missing");
+    assert_eq!(refresh(&dir.settings(), &ours()), Ok(true));
+    let created: Value = serde_json::from_str(&fs::read_to_string(dir.settings()).unwrap()).unwrap();
+    assert_eq!(created, ours());
+
+    let broken = Dir::new("refresh-broken");
+    broken.write(b"{\"hooks\": []}");
+    assert!(refresh(&broken.settings(), &ours()).is_err());
+    assert_eq!(fs::read(broken.settings()).unwrap(), b"{\"hooks\": []}");
+}
+
+#[test]
+fn installed_is_true_only_when_the_settings_file_holds_a_nyang_hook() {
+    let dir = Dir::new("installed");
+    assert!(!installed(&dir.settings()), "파일 없음");
+    dir.write(USER.as_bytes());
+    assert!(!installed(&dir.settings()), "사용자 hook만");
+    install(&dir.settings(), &dir.backup(), &ours()).unwrap();
+    assert!(installed(&dir.settings()));
+    uninstall(&dir.settings()).unwrap();
+    assert!(!installed(&dir.settings()));
+    dir.write(b"not json");
+    assert!(!installed(&dir.settings()), "JSON 아님");
 }
