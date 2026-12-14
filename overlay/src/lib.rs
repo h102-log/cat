@@ -2,6 +2,7 @@
 //! 웹뷰 페이지는 `engine/overlay.html`(빌드하면 `engine/dist`)이고 브로커의 ws만으로 그릴 것을 받는다.
 pub mod autostart;
 pub mod drag;
+mod endsession;
 pub mod extras;
 pub mod geometry;
 pub mod menu;
@@ -46,17 +47,29 @@ pub fn run(mut opts: server::Options) {
     let (app, port, token) = (bound.app.clone(), bound.port, bound.token.clone());
     // 처음 정한 주소는 곧바로 저장한다. hook을 나중에 설치해도 떠 있는 브로커의 주소와 같아야 한다(설치 스펙 D5).
     if let (Some(dir), None) = (&dir, &saved) {
-        let _ = install::save(dir, &Saved { port, token: token.clone(), asked: false });
+        let _ = install::save(dir, &Saved { port, token: token.clone(), ..Default::default() });
     }
     let asks = install::asks(saved.as_ref(), own);
+    // hook은 냥터미널이 떠 있는 동안만 둔다. 쓰기로 했으면 포트를 잡은 지금 넣고, 트레이의 "종료"와 Windows 종료 때 뺀다
+    // (specs/2026-12-13-hooks-while-running-and-login-question.md D1·D2). 첫 실행이면 첫 실행 질문이 정한다.
+    let wants = own && install::wants_hooks(saved.as_ref(), || install::settings_path().is_some_and(|path| install::installed(&path)));
+    if wants {
+        setup::attach(port, &token);
+    }
+    if own {
+        endsession::start();
+    }
     tauri::async_runtime::spawn(bound.serve());
 
     tauri::Builder::default()
         .setup(move |tauri_app| {
             tracker::spawn(tauri_app.handle().clone(), app, port, token.clone(), dir);
-            setup::tray(tauri_app.handle(), port, token.clone())?;
+            let login = setup::tray(tauri_app.handle(), port, token.clone(), own)?;
             if asks {
-                setup::ask_first_run(port, token);
+                setup::ask_first_run(port, token, login);
+            } else if wants {
+                // 이미 hook을 쓰고 있는 PC에서 아직 묻지 않았으면 로그인할 때 시작을 한 번 묻는다(위 스펙 D6).
+                setup::ask_login_once(login);
             }
             Ok(())
         })

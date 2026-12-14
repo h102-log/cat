@@ -206,7 +206,8 @@ powershell -NoProfile -ExecutionPolicy Bypass -File overlay\package\package.ps1
 1. ZIP을 풀어 나온 `nyang-terminal` 폴더를 계속 둘 곳에 둡니다. 예: `%LOCALAPPDATA%\Programs\nyang-terminal`. 설치한 hook에 이 폴더의 실행 파일 경로가 적히므로, 나중에 옮기면 아래 "폴더를 옮겼을 때"를 따릅니다.
 2. `nyang-overlay.exe`를 실행합니다. 인터넷에서 받은 ZIP이면 서명하지 않은 실행 파일이라 SmartScreen 경고가 뜰 수 있습니다. '추가 정보'를 누른 뒤 '실행'을 누릅니다.
 3. 처음 실행하면 Claude Code hook을 설치할지 묻습니다. '예'를 누르면 Claude Code 사용자 설정에 냥터미널 hook만 더합니다. 기존 hook과 설정은 그대로 두고, 고치기 전 파일을 따로 남깁니다(아래 표). '아니오'를 골랐다면 나중에 트레이 메뉴에서 설치합니다.
-4. 이미 떠 있던 Claude Code 세션은 다시 시작합니다. 그 뒤로 WT에서 `claude`를 실행하면 그 분할 창에 고양이가 삽니다.
+4. hook을 설치하면 이어서 Windows에 로그인할 때 냥터미널을 자동으로 시작할지 묻습니다. '예'면 PC를 켤 때마다 냥터미널이 함께 뜹니다. 나중에 트레이 메뉴의 "로그인할 때 시작"으로 바꿀 수 있습니다. 2026-12-12까지의 버전으로 이미 설치한 PC도 새 버전을 처음 실행할 때 한 번 묻습니다.
+5. 이미 떠 있던 Claude Code 세션은 다시 시작합니다. 그 뒤로 WT에서 `claude`를 실행하면 그 분할 창에 고양이가 삽니다.
 
 ### 3. (선택) 글자 캣타워 플러그인 넣기
 
@@ -227,9 +228,11 @@ powershell -NoProfile -ExecutionPolicy Bypass -File overlay\package\package.ps1
 | 항목 | 하는 일 |
 | --- | --- |
 | Claude Code hook 설치 | 지금 떠 있는 오버레이의 주소와 실행 파일 경로로 hook을 (다시) 설치합니다 |
-| Claude Code hook 제거 | 냥터미널 hook만 지웁니다 |
-| 로그인할 때 시작 | 켜면 Windows에 로그인할 때 냥터미널이 저절로 뜹니다. 처음에는 꺼져 있습니다 |
-| 종료 | 오버레이를 끝냅니다. hook은 지우지 않으며, 오버레이가 꺼져 있는 동안 hook은 곧바로 실패하고 세션은 그대로 진행됩니다 |
+| Claude Code hook 제거 | 냥터미널 hook만 지웁니다. 다음에 실행해도 넣지 않습니다 |
+| 로그인할 때 시작 | 켜면 Windows에 로그인할 때 냥터미널이 저절로 뜹니다. 처음에는 꺼져 있고, hook 설치 직후의 질문에서 '예'를 고르면 켜집니다 |
+| 종료 | 냥터미널 hook을 빼고 오버레이를 끝냅니다. 다시 실행하면 hook을 다시 넣습니다 |
+
+hook은 냥터미널이 떠 있는 동안만 둡니다. 꺼진 오버레이로 보내는 hook은 매번 실패하고, Claude Code는 실패할 때마다 hook 오류를 띄우기 때문입니다. 그래서 hook을 쓰기로 한 PC에서는 냥터미널이 뜰 때 hook을 넣고, "종료"할 때와 Windows를 끌 때 뺍니다. 냥터미널이 강제로 끝나 hook이 남으면 다시 실행하거나 아래 "제거"의 `uninstall` 명령으로 뺍니다.
 
 저장한 주소로 뜨는 오버레이는 한 번에 하나만 뜹니다. 두 번째로 띄우면 메시지 상자로 알리고 끝납니다.
 
@@ -237,17 +240,17 @@ powershell -NoProfile -ExecutionPolicy Bypass -File overlay\package\package.ps1
 
 | 위치 | 언제 | 내용 |
 | --- | --- | --- |
-| `%USERPROFILE%\.claude\settings.json` (`CLAUDE_CONFIG_DIR`이 있으면 그 폴더의 것) | hook 설치 | `hooks`의 이벤트 13개마다 냥터미널 묶음을 사용자의 묶음 뒤에 더합니다. 다른 키·hook·순서는 그대로이고, 파일 전체를 2칸 들여쓰기로 다시 씁니다 |
+| `%USERPROFILE%\.claude\settings.json` (`CLAUDE_CONFIG_DIR`이 있으면 그 폴더의 것) | hook 설치, 냥터미널이 뜰 때(끝날 때 뺌) | `hooks`의 이벤트 13개마다 냥터미널 묶음을 사용자의 묶음 뒤에 더합니다. 다른 키·hook·순서는 그대로이고, 파일 전체를 2칸 들여쓰기로 다시 씁니다 |
 | `%LOCALAPPDATA%\nyang-terminal\settings.before-install.json` | hook 설치 | 고치기 직전 설정 파일의 사본입니다(설치할 때마다 덮어씀) |
-| `%LOCALAPPDATA%\nyang-terminal\install.json` | 처음 실행 | 포트(20000–39999 가운데 하나)와 토큰, 첫 실행 질문에 답했는지. 설치한 hook에 같은 포트·토큰이 적힙니다 |
+| `%LOCALAPPDATA%\nyang-terminal\install.json` | 처음 실행 | 포트(20000–39999 가운데 하나)와 토큰, 첫 실행 질문에 답했는지, hook을 쓰기로 했는지, 로그인할 때 시작을 물었는지. 설치한 hook에 같은 포트·토큰이 적힙니다 |
 | `%LOCALAPPDATA%\nyang-terminal\home.json` | 고양이를 놓을 때 | 마지막에 놓은 자리(세로는 늘 바닥) |
 | `HKCU\Software\Microsoft\Windows\CurrentVersion\Run`의 값 `nyang-terminal` | "로그인할 때 시작"을 켤 때만 | 따옴표로 감싼 실행 파일 경로 |
 
-hook을 설치하면 그 뒤에 시작하는 모든 Claude Code 세션에 hook이 걸립니다(WT 밖에서 띄운 세션 포함).
+hook을 설치하면 냥터미널이 떠 있는 동안 모든 Claude Code 세션에 hook이 걸립니다(WT 밖에서 띄운 세션 포함).
 
 ### 폴더를 옮겼을 때
 
-트레이 메뉴에서 "Claude Code hook 설치"를 다시 고르고, 세션을 다시 시작합니다. "로그인할 때 시작"을 켜 두었다면 옮긴 뒤에는 꺼진 것으로 보이므로 다시 켭니다.
+옮긴 폴더의 `nyang-overlay.exe`를 실행하면 hook이 새 경로로 다시 들어갑니다. 세션은 다시 시작합니다. "로그인할 때 시작"을 켜 두었다면 옮긴 뒤에는 꺼진 것으로 보이므로 트레이 메뉴에서 다시 켭니다.
 
 ### 설치하지 않고 한 번만 써 보기
 
