@@ -1,0 +1,55 @@
+hook 회차 5개, 대조 회차(hook 없음) 3개. 보류: 프롬프트 50ms, 생각 중 중단 300ms
+
+| 사건 | hook | 짝지음 | 빠짐 | 파일에만 | 지연 p50 | p95 | 최소 | 최대 | 파일의 근거 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: | ---: | --- |
+| SessionStart | 10 | 10 | 0 | 0 | -18 | -8 | -27 | -8 | status 새 파일 / status sessionId 바뀜 |
+| UserPromptSubmit | 75 | 75 | 0 | 0 | 61 | 117 | 12 | 118 | 보류 중 사용자 글 줄 / status idle→busy / status busy → waiting |
+| PreToolUse | 70 | 70 | 0 | 0 | 71 | 94 | 10 | 98 | assistant tool_use 줄 |
+| PostToolUseFailure | 5 | 5 | 0 | 0 | 26 | 27 | 23 | 27 | tool_result is_error |
+| PostToolBatch | 55 | 55 | 0 | 0 | 22 | 66 | 7 | 77 | 메시지의 tool_use가 모두 결과를 받음 |
+| PermissionRequest | 20 | 20 | 0 | 0 | 7 | 15 | 5 | 16 | status waiting (permission prompt) / status waiting (input needed) |
+| Stop | 55 | 55 | 0 | 0 | -1 | 0 | -3 | 107 | end_turn 줄 |
+| StopFailure | 5 | 5 | 0 | 0 | 71 | 78 | 68 | 78 | isApiErrorMessage 줄 |
+| Interrupt | 15 | 15 | 0 | 0 | 113 | 328 | 104 | 328 | 중단 줄 / status idle, 턴 끝 줄 없음 |
+| SubagentStart | 10 | 10 | 0 | 0 | 63 | 78 | 45 | 78 | 서브에이전트 기록의 첫 줄 |
+| SubagentStop | 10 | 10 | 0 | 0 | -1 | 0 | -1 | 0 | 서브에이전트 기록의 end_turn 줄 |
+| SessionEnd | 10 | 10 | 0 | 0 | -2 | 19 | -4 | 19 | status sessionId 바뀜 / status 파일 사라짐 |
+
+모든 짝 340개: 지연 p50 32ms, p95 105ms, 최대 328ms. 빠짐 0개, 파일에만 0개
+짝지은 사건을 알게 된 길: watch 301, hold 39 (poll은 운영체제 알림을 놓쳐 1초 훑기로 안 것)
+Notification(permission_prompt) 5개: 그보다 먼저 파일로 PermissionRequest를 낸 것 5개(6559–6568ms 먼저)
+
+각본별 지연(ms, 회차 전체의 최소–최대):
+  start: SessionStart -12–-8
+  text: UserPromptSubmit 46–50, Stop -3–-2
+  bash: UserPromptSubmit 61–67, PreToolUse 47–60, PostToolBatch 18–24, Stop -2–-1
+  tools: UserPromptSubmit 61–64, PreToolUse 10–98, PostToolBatch 12–77, Stop -1–-1
+  fail: UserPromptSubmit 54–64, PreToolUse 42–52, PostToolUseFailure 23–27, PostToolBatch 20–23, Stop -1–0
+  perm: UserPromptSubmit 36–48, PreToolUse 90–93, PostToolBatch 16–19, PermissionRequest 5–8, Stop -1–-1
+  deny: UserPromptSubmit 36–49, PreToolUse 89–92, PermissionRequest 5–8, Interrupt 112–115
+  ask: UserPromptSubmit 30–51, PreToolUse 89–94, PostToolBatch 17–28, PermissionRequest 5–10, Stop -1–0
+  sub: UserPromptSubmit 12–70, PreToolUse 24–87, PostToolBatch 7–41, Stop -2–107, SubagentStart 45–78, SubagentStop -1–0
+  subperm: UserPromptSubmit 15–66, PreToolUse 30–80, PostToolBatch 9–52, PermissionRequest 13–16, Stop -2–0, SubagentStart 63–74, SubagentStop -1–0
+  long: UserPromptSubmit 61–66, PreToolUse 89–92, Interrupt 104–105
+  slow: UserPromptSubmit 62–64, Interrupt 322–328
+  apierr: UserPromptSubmit 115–118, StopFailure 68–78
+  clear: SessionStart -27–-18, SessionEnd 10–19
+  after: UserPromptSubmit 32–35, Stop -3–-2
+  exit: SessionEnd -4–-2
+
+대조 회차(hook 없음)의 사건 수를 hook 회차와 견줌:
+  control-1: 파일로 낸 사건이 각본·사건마다 hooked-1과 같음
+  control-2: 파일로 낸 사건이 각본·사건마다 hooked-1과 같음
+  control-3: 파일로 낸 사건이 각본·사건마다 hooked-1과 같음
+
+기준 시각 → 사건(ms, p50 / p95 / 최대 (표본 수)). 기준: 프롬프트·Esc·/exit는 키를 보낸 때, 나머지는 가짜 API가 답을 보낸 때
+
+| 사건 | hook 회차의 hook | hook 회차의 파일 | 대조 회차의 파일 | hook 없을 때의 늦음 추정 (대조 파일 p50·p95 − hook p50) |
+| --- | --- | --- | --- | --- |
+| UserPromptSubmit | 17 / 29 / 31 (65) | 79 / 132 / 134 (65) | 82 / 167 / 167 (39) | 65 · 150 |
+| PreToolUse | 8 / 11 / 12 (52) | 61 / 101 / 101 (45) | 100 / 109 / 110 (27) | 92 · 101 |
+| PermissionRequest | 22 / 31 / 36 (20) | 29 / 44 / 51 (20) | 28 / 42 / 42 (12) | 6 · 20 |
+| Stop | 12 / 31 / 37 (55) | 11 / 33 / 119 (55) | 76 / 127 / 127 (30) | 64 · 115 |
+| StopFailure | 7 / 8 / 8 (5) | 79 / 83 / 83 (5) | 79 / 82 / 82 (3) | 72 · 75 |
+| Interrupt | 66 / 75 / 75 (15) | 180 / 394 / 394 (15) | 178 / 386 / 386 (9) | 112 · 320 |
+| SessionEnd | 22 / 25 / 25 (5) | 19 / 21 / 21 (5) | 16 / 19 / 19 (3) | -6 · -3 |
